@@ -6,34 +6,45 @@ import android.net.wifi.ScanResult
 import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSuggestion
 import android.os.Build
+import android.util.Log
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.types.Promise
 
 class WifiScannerModule : Module() {
 
+  private val TAG = "WifiScannerModule"
+
   override fun definition() = ModuleDefinition {
     Name("WifiScanner")
 
     AsyncFunction("isWifiEnabled") { promise: Promise ->
+      Log.d(TAG, "isWifiEnabled called")
       val wifiManager = appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-      promise.resolve(wifiManager.isWifiEnabled)
+      val enabled = wifiManager.isWifiEnabled
+      Log.d(TAG, "isWifiEnabled result: $enabled")
+      promise.resolve(enabled)
     }
 
     AsyncFunction("requestWifiPermission") { promise: Promise ->
+      Log.d(TAG, "requestWifiPermission called")
       val hasLocation = appContext.checkSelfPermission(
         android.Manifest.permission.ACCESS_FINE_LOCATION
       ) == PackageManager.PERMISSION_GRANTED
       val hasNearbyWifi = appContext.checkSelfPermission(
         android.Manifest.permission.NEARBY_WIFI_DEVICES
       ) == PackageManager.PERMISSION_GRANTED
+      Log.d(TAG, "requestWifiPermission: ACCESS_FINE_LOCATION=$hasLocation, NEARBY_WIFI_DEVICES=$hasNearbyWifi")
       promise.resolve(hasLocation || hasNearbyWifi)
     }
 
     AsyncFunction("scanNetworks") { options: Map<String, Any?>?, promise: Promise ->
+      Log.d(TAG, "scanNetworks called with options=$options")
       val wifiManager = appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
 
+      Log.d(TAG, "scanNetworks: isWifiEnabled=${wifiManager.isWifiEnabled}")
       if (!wifiManager.isWifiEnabled) {
+        Log.e(TAG, "scanNetworks: Wi-Fi is not enabled")
         promise.reject("WIFI_DISABLED", "Wi-Fi is not enabled")
         return@AsyncFunction
       }
@@ -45,75 +56,100 @@ class WifiScannerModule : Module() {
         android.Manifest.permission.NEARBY_WIFI_DEVICES
       ) == PackageManager.PERMISSION_GRANTED
 
+      Log.d(TAG, "scanNetworks: ACCESS_FINE_LOCATION=$hasLocation, NEARBY_WIFI_DEVICES=$hasNearbyWifi")
+
       if (!hasLocation && !hasNearbyWifi) {
+        Log.e(TAG, "scanNetworks: Permission denied - location or nearby wifi required")
         promise.reject("PERMISSION_DENIED", "Location or Nearby Wi-Fi permission required")
         return@AsyncFunction
       }
 
+      Log.d(TAG, "scanNetworks: calling wifiManager.startScan()")
       val success = wifiManager.startScan()
 
       if (!success) {
+        Log.e(TAG, "scanNetworks: startScan returned false")
         val results = wifiManager.scanResults
+        Log.d(TAG, "scanNetworks: cached results count=${results.size}")
         promise.resolve(mapScanResults(results, throttled = true, fresh = false))
         return@AsyncFunction
       }
 
+      Log.d(TAG, "scanNetworks: startScan returned true")
       val results = wifiManager.scanResults
+      Log.d(TAG, "scanNetworks: results count=${results.size}")
       promise.resolve(mapScanResults(results, throttled = false, fresh = success))
     }
 
     AsyncFunction("startScan") { options: Map<String, Any?>?, listenerId: String, promise: Promise ->
+      Log.d(TAG, "startScan (continuous) called with options=$options, listenerId=$listenerId")
       val wifiManager = appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
 
+      Log.d(TAG, "startScan: isWifiEnabled=${wifiManager.isWifiEnabled}")
       if (!wifiManager.isWifiEnabled) {
+        Log.e(TAG, "startScan: Wi-Fi is not enabled")
         promise.reject("WIFI_DISABLED", "Wi-Fi is not enabled")
         return@AsyncFunction
       }
 
+      Log.d(TAG, "startScan: calling wifiManager.startScan()")
       val success = wifiManager.startScan()
+      Log.d(TAG, "startScan: startScan returned $success")
       promise.resolve(success)
     }
 
     AsyncFunction("stopScan") { promise: Promise ->
+      Log.d(TAG, "stopScan called")
       promise.resolve()
     }
 
     AsyncFunction("getSSIDs") { promise: Promise ->
+      Log.d(TAG, "getSSIDs called")
       val wifiManager = appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
       val results = wifiManager.scanResults
       val ssids = results.mapNotNull { it.SSID }.distinct()
+      Log.d(TAG, "getSSIDs: found ${ssids.size} SSIDs: $ssids")
       promise.resolve(ssids)
     }
 
     AsyncFunction("getCurrentNetwork") { promise: Promise ->
+      Log.d(TAG, "getCurrentNetwork called")
       val wifiManager = appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
       val info = wifiManager.connectionInfo
+      Log.d(TAG, "getCurrentNetwork: connectionInfo=$info")
       if (info == null || info.SSID.isNullOrBlank() || info.SSID == "<unknown ssid>") {
+        Log.d(TAG, "getCurrentNetwork: no current network")
         promise.resolve(null)
         return@AsyncFunction
       }
+      Log.d(TAG, "getCurrentNetwork: current network=${info.SSID}")
       promise.resolve(mapToNetworkMap(info))
     }
 
     AsyncFunction("getWifiCapabilityStatus") { promise: Promise ->
+      Log.d(TAG, "getWifiCapabilityStatus called")
+      val locationPerm = if (
+        appContext.checkSelfPermission(
+          android.Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+      ) "granted" else "notDetermined"
+      val nearbyWifiPerm = if (
+        appContext.checkSelfPermission(
+          android.Manifest.permission.NEARBY_WIFI_DEVICES
+        ) == PackageManager.PERMISSION_GRANTED
+      ) "granted" else "notDetermined"
+      Log.d(TAG, "getWifiCapabilityStatus: location=$locationPerm, nearbyWifi=$nearbyWifiPerm")
       promise.resolve(mapOf(
         "platform" to "android",
         "scan" to "supported",
-        "locationPermission" to if (
-          appContext.checkSelfPermission(
-            android.Manifest.permission.ACCESS_FINE_LOCATION
-          ) == PackageManager.PERMISSION_GRANTED
-        ) "granted" else "notDetermined",
-        "nearbyWifiPermission" to if (
-          appContext.checkSelfPermission(
-            android.Manifest.permission.NEARBY_WIFI_DEVICES
-          ) == PackageManager.PERMISSION_GRANTED
-        ) "granted" else "notDetermined",
+        "locationPermission" to locationPerm,
+        "nearbyWifiPermission" to nearbyWifiPerm,
         "wifiInformationPermission" to "notDetermined",
       ))
     }
 
     AsyncFunction("getScanThrottleStatus") { promise: Promise ->
+      Log.d(TAG, "getScanThrottleStatus called")
       promise.resolve(mapOf(
         "maxScans" to 4,
         "windowMs" to 120000,
@@ -123,38 +159,62 @@ class WifiScannerModule : Module() {
     }
 
     AsyncFunction("connectToNetwork") { options: Map<String, Any?>?, promise: Promise ->
+      Log.d(TAG, "connectToNetwork called with options=$options")
       val ssid = options?.get("ssid") as? String ?: ""
       val password = options?.get("password") as? String
       val security = options?.get("security") as? String ?: "wpa2"
 
+      Log.d(TAG, "connectToNetwork: ssid='$ssid', password=${if (password != null) "provided" else "null"} ($password), security=$security")
+
       if (ssid.isBlank()) {
+        Log.e(TAG, "connectToNetwork: SSID is blank")
         promise.reject("INVALID_SSID", "SSID is required")
         return@AsyncFunction
       }
 
       val wifiManager = appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
 
+      Log.d(TAG, "connectToNetwork: isWifiEnabled=${wifiManager.isWifiEnabled}")
       if (!wifiManager.isWifiEnabled) {
+        Log.e(TAG, "connectToNetwork: Wi-Fi is not enabled")
         promise.reject("WIFI_DISABLED", "Wi-Fi is not enabled")
         return@AsyncFunction
       }
 
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        val suggestion = WifiNetworkSuggestion.Builder()
+        Log.d(TAG, "connectToNetwork: using WifiNetworkSuggestion (Android Q+)")
+        val builder = WifiNetworkSuggestion.Builder()
           .setSsid(ssid)
+          Log.d(TAG, "connectToNetwork: setSsid($ssid)")
           .apply {
             if (password != null && password.isNotEmpty()) {
+              Log.d(TAG, "connectToNetwork: setting passphrase with security=$security")
               when (security) {
-                "wpa2", "wpa3" -> setWpa2Passphrase(password)
-                "wep" -> setWepPassphrase(password)
-                "open" -> {}
-                else -> setWpa2Passphrase(password)
+                "wpa2", "wpa3" -> {
+                  Log.d(TAG, "connectToNetwork: setWpa2Passphrase")
+                  setWpa2Passphrase(password)
+                }
+                "wep" -> {
+                  Log.d(TAG, "connectToNetwork: setWepPassphrase")
+                  setWepPassphrase(password)
+                }
+                "open" -> {
+                  Log.d(TAG, "connectToNetwork: open network, no passphrase")
+                }
+                else -> {
+                  Log.d(TAG, "connectToNetwork: default setWpa2Passphrase")
+                  setWpa2Passphrase(password)
+                }
               }
+            } else {
+              Log.d(TAG, "connectToNetwork: no password provided")
             }
           }
           .build()
 
+        Log.d(TAG, "connectToNetwork: calling wifiManager.addNetworkSuggestions()")
         val success = wifiManager.addNetworkSuggestions(listOf(suggestion))
+        Log.d(TAG, "connectToNetwork: addNetworkSuggestions returned $success")
         if (success) {
           promise.resolve(mapOf(
             "status" to "presented",
@@ -162,29 +222,38 @@ class WifiScannerModule : Module() {
             "message" to "System dialog shown to confirm connection",
           ))
         } else {
+          Log.e(TAG, "connectToNetwork: addNetworkSuggestions failed")
           promise.reject("SUGGESTION_FAILED", "Failed to add network suggestion")
         }
       } else {
+        Log.d(TAG, "connectToNetwork: using legacy WifiConfiguration (Android < Q)")
         val config = android.net.wifi.WifiConfiguration().apply {
           this.SSID = "\"$ssid\""
+          Log.d(TAG, "connectToNetwork: legacy SSID=\"$ssid\"")
           if (password != null && password.isNotEmpty()) {
             this.preSharedKey = "\"$password\""
             this.allowedKeyManagement.set(android.net.wifi.WifiConfiguration.KeyMgmt.WPA_PSK)
+            Log.d(TAG, "connectToNetwork: legacy WPA_PSK set")
           } else {
             this.allowedKeyManagement.set(android.net.wifi.WifiConfiguration.KeyMgmt.NONE)
+            Log.d(TAG, "connectToNetwork: legacy NONE key mgmt")
           }
         }
+        Log.d(TAG, "connectToNetwork: calling wifiManager.addNetwork()")
         val netId = wifiManager.addNetwork(config)
+        Log.d(TAG, "connectToNetwork: addNetwork returned netId=$netId")
         if (netId != -1) {
           wifiManager.disconnect()
           wifiManager.enableNetwork(netId, true)
           wifiManager.reconnect()
+          Log.d(TAG, "connectToNetwork: legacy connect sequence executed")
           promise.resolve(mapOf(
             "status" to "connected",
             "ssid" to ssid,
             "message" to "Connected to $ssid",
           ))
         } else {
+          Log.e(TAG, "connectToNetwork: addNetwork returned -1")
           promise.reject("CONNECT_FAILED", "Failed to add network configuration")
         }
       }
@@ -196,6 +265,7 @@ class WifiScannerModule : Module() {
     throttled: Boolean,
     fresh: Boolean
   ): List<Map<String, Any?>> {
+    Log.d(TAG, "mapScanResults: mapping ${results.size} results, throttled=$throttled, fresh=$fresh")
     return results.map { result ->
       mapOf(
         "ssid" to result.SSID,
@@ -222,6 +292,7 @@ class WifiScannerModule : Module() {
   }
 
   private fun mapToNetworkMap(info: android.net.wifi.WifiInfo): Map<String, Any?> {
+    Log.d(TAG, "mapToNetworkMap: SSID=${info.SSID}, BSSID=${info.BSSID}")
     return mapOf(
       "ssid" to info.SSID.replace("\"", ""),
       "bssid" to info.BSSID,

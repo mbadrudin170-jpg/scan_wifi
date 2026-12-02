@@ -16,6 +16,7 @@ import {
 } from '@/lib/wifi-scanner'
 
 export default function HomeScreen() {
+  console.log('[HomeScreen] render started')
   const theme = useTheme()
   const [networks, setNetworks] = useState<WifiNetwork[]>([])
   const [scanning, setScanning] = useState(false)
@@ -33,45 +34,63 @@ export default function HomeScreen() {
   const [connectResult, setConnectResult] = useState<ConnectionOutcome | null>(null)
 
   const requestPermissions = useCallback(async () => {
+    console.log('[HomeScreen] requestPermissions called')
     setError(null)
     try {
+      console.log('[HomeScreen] calling requestWifiPermission()')
       const granted = await requestWifiPermission()
+      console.log('[HomeScreen] requestWifiPermission result:', granted)
+      console.log('[HomeScreen] calling isWifiEnabled()')
       const enabled = await isWifiEnabled()
+      console.log('[HomeScreen] isWifiEnabled result:', enabled)
       setPermissionGranted(granted)
       setWifiEnabled(enabled)
     } catch (err) {
+      console.log('[HomeScreen] requestPermissions error:', err)
       setError(err instanceof Error ? err.message : String(err))
     }
   }, [])
 
   const loadCapability = useCallback(async () => {
+    console.log('[HomeScreen] loadCapability called')
     try {
+      console.log('[HomeScreen] calling getWifiCapabilityStatus()')
       const cap = await getWifiCapabilityStatus()
+      console.log('[HomeScreen] getWifiCapabilityStatus result:', cap)
       setCapability({
         scan: cap.scan,
         locationPermission: cap.locationPermission,
         nearbyWifiPermission: cap.nearbyWifiPermission,
       })
     } catch {
-      // capability check is informational only
+      console.log('[HomeScreen] loadCapability error (informational only)')
     }
   }, [])
 
   const handleScan = useCallback(async () => {
+    console.log('[HomeScreen] handleScan called')
     setError(null)
     setScanning(true)
     try {
+      console.log('[HomeScreen] calling scanNetworks()')
       const result = await scanNetworks({ allowCached: false, maxAge: 0 })
+      console.log('[HomeScreen] scanNetworks result:', result, 'count:', result.length)
       setNetworks(result)
     } catch (err) {
+      console.log('[HomeScreen] handleScan error:', err)
       setError(err instanceof Error ? err.message : String(err))
     } finally {
+      console.log('[HomeScreen] handleScan finally: setting scanning=false')
       setScanning(false)
     }
   }, [])
 
   const handleConnect = useCallback(async () => {
-    if (!selectedNetwork) return
+    console.log('[HomeScreen] handleConnect called')
+    if (!selectedNetwork) {
+      console.log('[HomeScreen] handleConnect: no selectedNetwork, returning')
+      return
+    }
     setError(null)
     setConnecting(true)
     setConnectResult(null)
@@ -82,27 +101,35 @@ export default function HomeScreen() {
         security: selectedNetwork.securityType,
         bssid: selectedNetwork.bssid,
       }
+      console.log('[HomeScreen] handleConnect options:', options)
+      console.log('[HomeScreen] calling connectToNetwork()')
       const result: ConnectionOutcome = await connectToNetwork(options)
+      console.log('[HomeScreen] connectToNetwork result:', result)
       setConnectResult(result)
     } catch (err) {
+      console.log('[HomeScreen] handleConnect error:', err)
       setError(err instanceof Error ? err.message : String(err))
     } finally {
+      console.log('[HomeScreen] handleConnect finally: setting connecting=false')
       setConnecting(false)
     }
   }, [selectedNetwork, password])
 
   const closeConnect = useCallback(() => {
+    console.log('[HomeScreen] closeConnect called')
     setSelectedNetwork(null)
     setPassword('')
     setConnectResult(null)
   }, [])
 
   useEffect(() => {
+    console.log('[HomeScreen] useEffect: running initial setup')
     requestPermissions()
     loadCapability()
   }, [requestPermissions, loadCapability])
 
   if (Platform.OS !== 'android') {
+    console.log('[HomeScreen] not android, returning android-only message')
     return (
       <ThemedView style={{ flex: 1, padding: Spacing.six }}>
         <ThemedText type="title" style={{ textAlign: 'center', marginBottom: Spacing.four }}>
@@ -221,6 +248,7 @@ export default function HomeScreen() {
             renderItem={({ item }) => (
               <TouchableOpacity
                 onPress={() => {
+                  console.log('[HomeScreen] network tapped:', item.ssid)
                   setSelectedNetwork(item)
                   setPassword('')
                   setConnectResult(null)
