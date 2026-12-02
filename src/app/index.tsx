@@ -1,9 +1,10 @@
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, Platform, StatusBar, KeyboardAvoidingView, TextInput } from 'react-native'
+import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, Platform, StatusBar, KeyboardAvoidingView, TextInput, Switch } from 'react-native'
 import { useEffect, useState, useCallback } from 'react'
 import { ThemedText } from '@/components/themed-text'
 import { ThemedView } from '@/components/themed-view'
 import { BottomTabInset, Spacing } from '@/constants/theme'
 import { useTheme } from '@/hooks/use-theme'
+import * as SecureStore from 'expo-secure-store'
 import {
   scanNetworks,
   requestWifiPermission,
@@ -14,6 +15,27 @@ import {
   type ConnectionOptions,
   type ConnectionOutcome,
 } from '@/lib/wifi-scanner'
+
+const PASSWORD_KEY_PREFIX = 'wifi_password_'
+
+function passwordKey(ssid: string) {
+  return PASSWORD_KEY_PREFIX + ssid
+}
+
+export async function saveWifiPassword(ssid: string, password: string) {
+  console.log('[wifi-password] saveWifiPassword ssid=', ssid)
+  await SecureStore.setItemAsync(passwordKey(ssid), password)
+}
+
+export async function getWifiPassword(ssid: string): Promise<string | null> {
+  console.log('[wifi-password] getWifiPassword ssid=', ssid)
+  return await SecureStore.getItemAsync(passwordKey(ssid))
+}
+
+export async function removeWifiPassword(ssid: string) {
+  console.log('[wifi-password] removeWifiPassword ssid=', ssid)
+  await SecureStore.deleteItemAsync(passwordKey(ssid))
+}
 
 export default function HomeScreen() {
   console.log('[HomeScreen] render started')
@@ -30,6 +52,7 @@ export default function HomeScreen() {
   } | null>(null)
   const [selectedNetwork, setSelectedNetwork] = useState<WifiNetwork | null>(null)
   const [password, setPassword] = useState('')
+  const [rememberPassword, setRememberPassword] = useState(false)
   const [connecting, setConnecting] = useState(false)
   const [connectResult, setConnectResult] = useState<ConnectionOutcome | null>(null)
 
@@ -106,6 +129,13 @@ export default function HomeScreen() {
       const result: ConnectionOutcome = await connectToNetwork(options)
       console.log('[HomeScreen] connectToNetwork result:', result)
       setConnectResult(result)
+      if (rememberPassword && selectedNetwork?.ssid && result.status !== 'failed') {
+        console.log('[HomeScreen] saving password for', selectedNetwork.ssid)
+        await saveWifiPassword(selectedNetwork.ssid, password)
+      }
+      if (!rememberPassword && selectedNetwork?.ssid && result.status === 'failed') {
+        await removeWifiPassword(selectedNetwork.ssid)
+      }
     } catch (err) {
       console.log('[HomeScreen] handleConnect error:', err)
       setError(err instanceof Error ? err.message : String(err))
@@ -247,11 +277,23 @@ export default function HomeScreen() {
             keyExtractor={(item) => item.bssid || item.ssid}
             renderItem={({ item }) => (
               <TouchableOpacity
-                onPress={() => {
+                onPress={async () => {
                   console.log('[HomeScreen] network tapped:', item.ssid)
                   setSelectedNetwork(item)
-                  setPassword('')
                   setConnectResult(null)
+                  setRememberPassword(false)
+                  try {
+                    const saved = await getWifiPassword(item.ssid || '')
+                    if (saved) {
+                      console.log('[HomeScreen] loaded saved password for', item.ssid)
+                      setPassword(saved)
+                      setRememberPassword(true)
+                    } else {
+                      setPassword('')
+                    }
+                  } catch {
+                    setPassword('')
+                  }
                 }}
                 style={{
                   flexDirection: 'row',
@@ -317,6 +359,20 @@ export default function HomeScreen() {
                     fontSize: 14,
                   }}
                 />
+              )}
+              {!isOpen && (
+                <ThemedView style={{ flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.two }}>
+                  <Switch
+                    value={rememberPassword}
+                    onValueChange={setRememberPassword}
+                    trackColor={{ false: '#cccccc', true: theme.text === '#000000' ? '#000000' : '#ffffff' }}
+                    thumbColor={rememberPassword ? (theme.text === '#000000' ? '#000000' : '#ffffff') : '#f4f4f4'}
+                    ios_backgroundColor="#3e3e3e"
+                  />
+                  <ThemedText type="small" style={{ color: theme.textSecondary, marginLeft: Spacing.two }}>
+                    Ingat sandi
+                  </ThemedText>
+                </ThemedView>
               )}
               {!isOpen && (
                 <ThemedText type="small" style={{ color: theme.textSecondary, marginBottom: Spacing.two }}>
