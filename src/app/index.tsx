@@ -13,13 +13,14 @@ import {
   type WifiNetwork,
 } from '@/lib/wifi-scanner';
 import * as SecureStore from 'expo-secure-store';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
   Platform,
   StatusBar,
+  StyleSheet,
   Switch,
   TextInput,
   TouchableOpacity,
@@ -92,6 +93,7 @@ export async function removeCandidatePassword(ssid: string, password: string) {
 export default function HomeScreen() {
   console.log('[HomeScreen] render started');
   const theme = useTheme();
+  const styles = useMemo(() => homeScreenStyles(theme), [theme]);
   const [networks, setNetworks] = useState<WifiNetwork[]>([]);
   const [scanning, setScanning] = useState(false);
   const [permissionGranted, setPermissionGranted] = useState<boolean | null>(null);
@@ -350,40 +352,31 @@ export default function HomeScreen() {
   if (Platform.OS !== 'android') {
     console.log('[HomeScreen] not android, returning android-only message');
     return (
-      <ThemedView style={{ flex: 1, padding: Spacing.six }}>
-        <ThemedText type="title" style={{ textAlign: 'center', marginBottom: Spacing.four }}>
+      <ThemedView style={styles.nonAndroidContainer}>
+        <ThemedText type="title" style={styles.nonAndroidTitle}>
           Scan WiFi
         </ThemedText>
-        <ThemedText type="small" style={{ textAlign: 'center', marginBottom: Spacing.six }}>
+        <ThemedText type="small" style={styles.nonAndroidSubtitle}>
           Pemindaian WiFi sekitar hanya tersedia di Android.
         </ThemedText>
       </ThemedView>
     );
   }
 
-  const buttonColor = theme.text === '#000000' ? '#000000' : '#ffffff';
-  const buttonTextColor = theme.text === '#000000' ? '#ffffff' : '#000000';
   const isOpen = selectedNetwork?.securityType === 'open';
 
   return (
-    <ThemedView style={{ flex: 1 }}>
+    <ThemedView style={styles.container}>
       <StatusBar barStyle="dark-content" />
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-        <ThemedView style={{ paddingTop: Spacing.six, paddingHorizontal: Spacing.six }}>
-          <ThemedText type="title" style={{ marginBottom: Spacing.three }}>
+      <KeyboardAvoidingView behavior="padding" style={styles.keyboardAvoiding}>
+        <ThemedView style={styles.content}>
+          <ThemedText type="title" style={styles.title}>
             Scan WiFi Sekitar
           </ThemedText>
 
           {capability && (
-            <ThemedView
-              style={{
-                marginBottom: Spacing.four,
-                padding: Spacing.three,
-                borderRadius: Spacing.three,
-                backgroundColor: theme.backgroundElement,
-              }}
-            >
-              <ThemedText type="small" style={{ marginBottom: Spacing.two }}>
+            <ThemedView style={styles.capabilityBox}>
+              <ThemedText type="small" style={styles.sectionLabel}>
                 Status Pemindaian
               </ThemedText>
               <ThemedText type="smallBold">Scan: {capability.scan}</ThemedText>
@@ -396,47 +389,28 @@ export default function HomeScreen() {
 
           {!permissionGranted && !wifiEnabled ? (
             <TouchableOpacity
-              style={{
-                backgroundColor: buttonColor,
-                paddingVertical: Spacing.three,
-                borderRadius: Spacing.three,
-                alignItems: 'center',
-                marginBottom: Spacing.three,
-              }}
+              style={styles.primaryButton}
               onPress={requestPermissions}
               disabled={scanning || connecting || autoConnecting}
             >
-              <ThemedText type="smallBold" style={{ color: buttonTextColor }}>
+              <ThemedText type="smallBold" style={styles.primaryButtonText}>
                 Izinkan Akses WiFi
               </ThemedText>
             </TouchableOpacity>
           ) : error ? (
-            <ThemedView
-              style={{
-                marginBottom: Spacing.three,
-                padding: Spacing.three,
-                borderRadius: Spacing.three,
-                backgroundColor: '#fdecea',
-              }}
-            >
-              <ThemedText type="smallBold" style={{ color: '#b3261e' }}>
+            <ThemedView style={styles.errorBox}>
+              <ThemedText type="smallBold" style={styles.errorText}>
                 {error}
               </ThemedText>
             </ThemedView>
           ) : (
             <>
               <TouchableOpacity
-                style={{
-                  backgroundColor: buttonColor,
-                  paddingVertical: Spacing.three,
-                  borderRadius: Spacing.three,
-                  alignItems: 'center',
-                  marginBottom: Spacing.three,
-                }}
+                style={styles.primaryButton}
                 onPress={handleScan}
                 disabled={scanning || connecting || autoConnecting}
               >
-                <ThemedText type="smallBold" style={{ color: buttonTextColor }}>
+                <ThemedText type="smallBold" style={styles.primaryButtonText}>
                   {scanning ? 'Memindai...' : 'Mulai Pemindaian'}
                 </ThemedText>
               </TouchableOpacity>
@@ -444,26 +418,19 @@ export default function HomeScreen() {
           )}
 
           {scanning && (
-            <View style={{ marginBottom: Spacing.three, alignItems: 'center' }}>
+            <View style={styles.scanningIndicator}>
               <ActivityIndicator size="small" color={theme.text} />
             </View>
           )}
 
           {networks.length === 0 && !scanning && !error && permissionGranted && wifiEnabled ? (
-            <ThemedText
-              type="small"
-              style={{
-                textAlign: 'center',
-                color: theme.textSecondary,
-                marginBottom: Spacing.three,
-              }}
-            >
+            <ThemedText type="small" style={styles.emptyText}>
               Tekan "Mulai Pemindaian" untuk mencari jaringan WiFi di sekitar.
             </ThemedText>
           ) : null}
 
           {networks.length > 0 && (
-            <ThemedText type="smallBold" style={{ marginBottom: Spacing.three }}>
+            <ThemedText type="smallBold" style={styles.foundText}>
               Ditemukan {networks.length} jaringan
             </ThemedText>
           )}
@@ -499,20 +466,13 @@ export default function HomeScreen() {
                     setPassword('');
                   }
                 }}
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  paddingVertical: Spacing.two,
-                  paddingHorizontal: Spacing.three,
-                  borderBottomWidth: 1,
-                  borderBottomColor: theme.backgroundElement,
-                }}
+                style={styles.networkItem}
               >
                 <ThemedView>
-                  <ThemedText type="smallBold" style={{ marginBottom: Spacing.one }}>
+                  <ThemedText type="smallBold" style={styles.networkSsid}>
                     {item.ssid || '(tidak diketahui)'}
                   </ThemedText>
-                  <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                  <ThemedText type="small" style={styles.networkBssid}>
                     BSSID: {item.bssid}
                   </ThemedText>
                 </ThemedView>
@@ -520,35 +480,22 @@ export default function HomeScreen() {
                   <ThemedText type="smallBold">
                     {item.rssi != null ? `${item.rssi} dBm` : '—'}
                   </ThemedText>
-                  <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                  <ThemedText type="small" style={styles.networkFrequency}>
                     {item.frequency != null ? `${item.frequency} MHz` : '—'}
                     {item.channel != null ? ` (ch ${item.channel})` : ''}
                   </ThemedText>
-                  <ThemedText
-                    type="small"
-                    style={{ color: theme.textSecondary, marginTop: Spacing.one }}
-                  >
+                  <ThemedText type="small" style={styles.networkSecurity}>
                     {item.securityType}
                   </ThemedText>
                 </ThemedView>
               </TouchableOpacity>
             )}
-            contentContainerStyle={{
-              paddingHorizontal: Spacing.six,
-              paddingBottom: Spacing.six + BottomTabInset,
-            }}
+            contentContainerStyle={styles.flatListContentContainer}
           />
 
           {selectedNetwork && (
-            <ThemedView
-              style={{
-                marginTop: Spacing.three,
-                padding: Spacing.three,
-                borderRadius: Spacing.three,
-                backgroundColor: theme.backgroundElement,
-              }}
-            >
-              <ThemedText type="smallBold" style={{ marginBottom: Spacing.two }}>
+            <ThemedView style={styles.connectCard}>
+              <ThemedText type="smallBold" style={styles.connectCardTitle}>
                 Sambungkan ke {selectedNetwork.ssid}
               </ThemedText>
 
@@ -559,60 +506,27 @@ export default function HomeScreen() {
                     secureTextEntry
                     value={password}
                     onChangeText={setPassword}
-                    style={{
-                      borderWidth: 1,
-                      borderColor: theme.backgroundElement,
-                      borderRadius: Spacing.two,
-                      paddingHorizontal: Spacing.two,
-                      paddingVertical: Spacing.two,
-                      marginBottom: Spacing.two,
-                      color: theme.text,
-                      fontSize: 14,
-                    }}
+                    style={styles.passwordInput}
                   />
 
-                  <ThemedView style={{ marginBottom: Spacing.two }}>
-                    <ThemedText type="smallBold" style={{ marginBottom: Spacing.one }}>
+                  <ThemedView style={styles.marginBottomTwo}>
+                    <ThemedText type="smallBold" style={styles.candidatesLabel}>
                       Daftar sandi untuk dicoba otomatis
                     </ThemedText>
-                    <ThemedView
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        marginBottom: Spacing.two,
-                      }}
-                    >
+                    <ThemedView style={styles.candidatesRow}>
                       <TextInput
                         placeholder="Tambah sandi baru"
                         secureTextEntry
                         value={newCandidatePassword}
                         onChangeText={setNewCandidatePassword}
-                        style={{
-                          flex: 1,
-                          borderWidth: 1,
-                          borderColor: theme.backgroundElement,
-                          borderRadius: Spacing.two,
-                          paddingHorizontal: Spacing.two,
-                          paddingVertical: Spacing.two,
-                          color: theme.text,
-                          fontSize: 14,
-                        }}
+                        style={styles.candidateInput}
                       />
                       <TouchableOpacity
-                        style={{
-                          backgroundColor: buttonColor,
-                          paddingHorizontal: Spacing.three,
-                          paddingVertical: Spacing.two,
-                          borderRadius: Spacing.two,
-                          marginLeft: Spacing.two,
-                        }}
+                        style={styles.addCandidateButton}
                         onPress={addCandidate}
                         disabled={autoConnecting || !newCandidatePassword.trim()}
                       >
-                        <ThemedText
-                          type="smallBold"
-                          style={{ color: buttonTextColor, fontSize: 12 }}
-                        >
+                        <ThemedText type="smallBold" style={styles.addCandidateText}>
                           Tambah
                         </ThemedText>
                       </TouchableOpacity>
@@ -623,27 +537,17 @@ export default function HomeScreen() {
                         {candidatePasswords.map((pwd, idx) => (
                           <ThemedView
                             key={pwd}
-                            style={{
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              paddingVertical: Spacing.one,
-                              borderBottomWidth: 1,
-                              borderBottomColor: theme.backgroundElement,
-                            }}
+                            style={styles.candidateItem}
                           >
-                            <ThemedText
-                              type="small"
-                              style={{ color: theme.textSecondary, flex: 1 }}
-                            >
+                            <ThemedText type="small" style={styles.candidateText}>
                               Sandi {idx + 1}: {pwd}
                             </ThemedText>
                             <TouchableOpacity
                               onPress={() => removeCandidate(pwd)}
                               disabled={autoConnecting}
-                              style={{ paddingHorizontal: Spacing.two }}
+                              style={styles.deleteTouch}
                             >
-                              <ThemedText type="smallBold" style={{ color: '#b3261e' }}>
+                              <ThemedText type="smallBold" style={styles.deleteText}>
                                 Hapus
                               </ThemedText>
                             </TouchableOpacity>
@@ -653,13 +557,7 @@ export default function HomeScreen() {
                     )}
                   </ThemedView>
 
-                  <ThemedView
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      marginBottom: Spacing.two,
-                    }}
-                  >
+                  <ThemedView style={styles.switchRow}>
                     <Switch
                       value={rememberPassword}
                       onValueChange={setRememberPassword}
@@ -676,19 +574,13 @@ export default function HomeScreen() {
                       }
                       ios_backgroundColor="#3e3e3e"
                     />
-                    <ThemedText
-                      type="small"
-                      style={{ color: theme.textSecondary, marginLeft: Spacing.two }}
-                    >
+                    <ThemedText type="small" style={styles.switchLabel}>
                       Simpan sandi yang berhasil
                     </ThemedText>
                   </ThemedView>
 
                   {!isOpen && (
-                    <ThemedText
-                      type="small"
-                      style={{ color: theme.textSecondary, marginBottom: Spacing.two }}
-                    >
+                    <ThemedText type="small" style={styles.securityNote}>
                       Sandi diperlukan untuk {selectedNetwork.securityType}
                     </ThemedText>
                   )}
@@ -696,69 +588,38 @@ export default function HomeScreen() {
               )}
 
               {autoConnecting && (
-                <ThemedView
-                  style={{
-                    marginBottom: Spacing.three,
-                    padding: Spacing.three,
-                    borderRadius: Spacing.three,
-                    backgroundColor: '#fff3e0',
-                  }}
-                >
-                  <ThemedText
-                    type="smallBold"
-                    style={{ color: '#e65100', marginBottom: Spacing.one }}
-                  >
+                <ThemedView style={styles.autoConnectingBox}>
+                  <ThemedText type="smallBold" style={styles.autoConnectingTitle}>
                     Mencoba sandi otomatis ({currentTryingIndex + 1} / {candidatePasswords.length})
                   </ThemedText>
-                  <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                  <ThemedText type="small" style={styles.autoConnectingSubtitle}>
                     Harap tunggu, jangan menutup layar ini.
                   </ThemedText>
                 </ThemedView>
               )}
 
-              <ThemedView
-                style={{ flexDirection: 'row', gap: Spacing.two, marginBottom: Spacing.three }}
-              >
+              <ThemedView style={styles.buttonRow}>
                 <TouchableOpacity
-                  style={{
-                    backgroundColor: buttonColor,
-                    paddingVertical: Spacing.three,
-                    borderRadius: Spacing.three,
-                    alignItems: 'center',
-                    flex: 1,
-                  }}
+                  style={styles.manualButton}
                   onPress={handleConnectManual}
                   disabled={connecting || autoConnecting || !password.trim()}
                 >
-                  <ThemedText type="smallBold" style={{ color: buttonTextColor, fontSize: 12 }}>
+                  <ThemedText type="smallBold" style={styles.manualText}>
                     Sambungkan Manual
                   </ThemedText>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={{
-                    backgroundColor: '#ff9800',
-                    paddingVertical: Spacing.three,
-                    borderRadius: Spacing.three,
-                    alignItems: 'center',
-                    flex: 1,
-                  }}
+                  style={styles.autoButton}
                   onPress={handleConnectAuto}
                   disabled={connecting || autoConnecting || candidatePasswords.length === 0}
                 >
-                  <ThemedText type="smallBold" style={{ color: '#ffffff', fontSize: 12 }}>
+                  <ThemedText type="smallBold" style={styles.autoText}>
                     Coba Otomatis
                   </ThemedText>
                 </TouchableOpacity>
               </ThemedView>
-              <TouchableOpacity
-                style={{
-                  paddingVertical: Spacing.three,
-                  borderRadius: Spacing.three,
-                  alignItems: 'center',
-                }}
-                onPress={closeConnect}
-              >
-                <ThemedText type="smallBold" style={{ color: theme.textSecondary }}>
+              <TouchableOpacity style={styles.batalButton} onPress={closeConnect}>
+                <ThemedText type="smallBold" style={styles.batalText}>
                   Batal
                 </ThemedText>
               </TouchableOpacity>
@@ -767,19 +628,25 @@ export default function HomeScreen() {
 
           {connectResult && (
             <ThemedView
-              style={{
-                marginTop: Spacing.three,
-                padding: Spacing.three,
-                borderRadius: Spacing.three,
-                backgroundColor:
-                  connectResult.status === 'presented' || connectResult.status === 'connected'
-                    ? '#e6f4ea'
-                    : '#fdecea',
-              }}
+              style={[
+                styles.connectResultCard,
+                {
+                  backgroundColor:
+                    connectResult.status === 'presented' || connectResult.status === 'connected'
+                      ? '#e6f4ea'
+                      : '#fdecea',
+                },
+              ]}
             >
               <ThemedText
                 type="smallBold"
-                style={{ color: connectResult.status === 'failed' ? '#b3261e' : '#1e7a34' }}
+                style={[
+                  styles.connectResultTitle,
+                  {
+                    color:
+                      connectResult.status === 'failed' ? '#b3261e' : '#1e7a34',
+                  },
+                ]}
               >
                 {connectResult.status === 'presented'
                   ? 'Dialog sambungan ditampilkan'
@@ -790,18 +657,12 @@ export default function HomeScreen() {
                       : connectResult.status}
               </ThemedText>
               {connectResult.ssid && (
-                <ThemedText
-                  type="small"
-                  style={{ color: theme.textSecondary, marginTop: Spacing.one }}
-                >
+                <ThemedText type="small" style={styles.connectResultSsid}>
                   {connectResult.ssid}
                 </ThemedText>
               )}
               {connectResult.message && (
-                <ThemedText
-                  type="small"
-                  style={{ color: theme.textSecondary, marginTop: Spacing.one }}
-                >
+                <ThemedText type="small" style={styles.connectResultMessage}>
                   {connectResult.message}
                 </ThemedText>
               )}
@@ -811,4 +672,158 @@ export default function HomeScreen() {
       </KeyboardAvoidingView>
     </ThemedView>
   );
+}
+
+function homeScreenStyles(theme: ReturnType<typeof useTheme>) {
+  const buttonColor = theme.text === '#000000' ? '#000000' : '#ffffff';
+  const buttonTextColor = theme.text === '#000000' ? '#ffffff' : '#000000';
+
+  return StyleSheet.create({
+    nonAndroidContainer: { flex: 1, padding: Spacing.six },
+    nonAndroidTitle: { textAlign: 'center', marginBottom: Spacing.four },
+    nonAndroidSubtitle: { textAlign: 'center', marginBottom: Spacing.six },
+
+    container: { flex: 1 },
+    keyboardAvoiding: { flex: 1 },
+    content: { paddingTop: Spacing.six, paddingHorizontal: Spacing.six },
+    title: { marginBottom: Spacing.three },
+
+    capabilityBox: {
+      marginBottom: Spacing.four,
+      padding: Spacing.three,
+      borderRadius: Spacing.three,
+      backgroundColor: theme.backgroundElement,
+    },
+    sectionLabel: { marginBottom: Spacing.two },
+
+    primaryButton: {
+      backgroundColor: buttonColor,
+      paddingVertical: Spacing.three,
+      borderRadius: Spacing.three,
+      alignItems: 'center',
+      marginBottom: Spacing.three,
+    },
+    primaryButtonText: { color: buttonTextColor },
+
+    errorBox: {
+      marginBottom: Spacing.three,
+      padding: Spacing.three,
+      borderRadius: Spacing.three,
+      backgroundColor: '#fdecea',
+    },
+    errorText: { color: '#b3261e' },
+
+    scanningIndicator: { marginBottom: Spacing.three, alignItems: 'center' },
+    emptyText: { textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.three },
+    foundText: { marginBottom: Spacing.three },
+
+    networkItem: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingVertical: Spacing.two,
+      paddingHorizontal: Spacing.three,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.backgroundElement,
+    },
+    networkSsid: { marginBottom: Spacing.one },
+    networkBssid: { color: theme.textSecondary },
+    networkFrequency: { color: theme.textSecondary },
+    networkSecurity: { color: theme.textSecondary, marginTop: Spacing.one },
+    flatListContentContainer: {
+      paddingHorizontal: Spacing.six,
+      paddingBottom: Spacing.six + BottomTabInset,
+    },
+
+    connectCard: {
+      marginTop: Spacing.three,
+      padding: Spacing.three,
+      borderRadius: Spacing.three,
+      backgroundColor: theme.backgroundElement,
+    },
+    connectCardTitle: { marginBottom: Spacing.two },
+
+    passwordInput: {
+      borderWidth: 1,
+      borderColor: theme.backgroundElement,
+      borderRadius: Spacing.two,
+      paddingHorizontal: Spacing.two,
+      paddingVertical: Spacing.two,
+      marginBottom: Spacing.two,
+      color: theme.text,
+      fontSize: 14,
+    },
+    marginBottomTwo: { marginBottom: Spacing.two },
+    candidatesLabel: { marginBottom: Spacing.one },
+    candidatesRow: { flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.two },
+    candidateInput: {
+      flex: 1,
+      borderWidth: 1,
+      borderColor: theme.backgroundElement,
+      borderRadius: Spacing.two,
+      paddingHorizontal: Spacing.two,
+      paddingVertical: Spacing.two,
+      color: theme.text,
+      fontSize: 14,
+    },
+    addCandidateButton: {
+      backgroundColor: buttonColor,
+      paddingHorizontal: Spacing.three,
+      paddingVertical: Spacing.two,
+      borderRadius: Spacing.two,
+      marginLeft: Spacing.two,
+    },
+    addCandidateText: { color: buttonTextColor, fontSize: 12 },
+    candidateItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: Spacing.one,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.backgroundElement,
+    },
+    candidateText: { color: theme.textSecondary, flex: 1 },
+    deleteTouch: { paddingHorizontal: Spacing.two },
+    deleteText: { color: '#b3261e' },
+    switchRow: { flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.two },
+    switchLabel: { color: theme.textSecondary, marginLeft: Spacing.two },
+    securityNote: { color: theme.textSecondary, marginBottom: Spacing.two },
+
+    autoConnectingBox: {
+      marginBottom: Spacing.three,
+      padding: Spacing.three,
+      borderRadius: Spacing.three,
+      backgroundColor: '#fff3e0',
+    },
+    autoConnectingTitle: { color: '#e65100', marginBottom: Spacing.one },
+    autoConnectingSubtitle: { color: theme.textSecondary },
+
+    buttonRow: { flexDirection: 'row', gap: Spacing.two, marginBottom: Spacing.three },
+    manualButton: {
+      backgroundColor: buttonColor,
+      paddingVertical: Spacing.three,
+      borderRadius: Spacing.three,
+      alignItems: 'center',
+      flex: 1,
+    },
+    manualText: { color: buttonTextColor, fontSize: 12 },
+    autoButton: {
+      backgroundColor: '#ff9800',
+      paddingVertical: Spacing.three,
+      borderRadius: Spacing.three,
+      alignItems: 'center',
+      flex: 1,
+    },
+    autoText: { color: '#ffffff', fontSize: 12 },
+    batalButton: { paddingVertical: Spacing.three, borderRadius: Spacing.three, alignItems: 'center' },
+    batalText: { color: theme.textSecondary },
+
+    connectResultCard: {
+      marginTop: Spacing.three,
+      padding: Spacing.three,
+      borderRadius: Spacing.three,
+    },
+    connectResultTitle: {},
+    connectResultSsid: { color: theme.textSecondary, marginTop: Spacing.one },
+    connectResultMessage: { color: theme.textSecondary, marginTop: Spacing.one },
+  });
 }
