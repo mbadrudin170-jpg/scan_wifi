@@ -1,0 +1,17 @@
+{
+  "name": "wifi-scanner",
+  "version": "1.0.0",
+  "description": "Local Expo module for WiFi scanning and connection",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "expo",
+    "wifi",
+    "scanner",
+    "android"
+  ],
+  "author": "",
+  "license": "MIT"
+}
