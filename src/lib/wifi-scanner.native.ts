@@ -16,6 +16,15 @@ const { WifiScanner } = NativeModules
 
 console.log('[wifi-scanner.native] WifiScanner NativeModules:', WifiScanner)
 
+function requireNative() {
+  if (!WifiScanner) {
+    const msg = 'Native module WifiScanner is not available. Pastikan development build sudah termasuk module native wifi-scanner (build ulang via GitHub Actions android-debug.yml).'
+    console.error('[wifi-scanner.native] ' + msg)
+    throw new Error(msg)
+  }
+  return WifiScanner
+}
+
 const eventEmitter = new NativeEventEmitter()
 
 let scanListeners: Map<string, WifiScanCallback> = new Map()
@@ -27,6 +36,7 @@ export function isWifiEnabled(): Promise<boolean> {
     console.log('[wifi-scanner.native] isWifiEnabled: not android, returning false')
     return Promise.resolve(false)
   }
+  requireNative()
   const result = WifiScanner.isWifiEnabled()
   console.log('[wifi-scanner.native] isWifiEnabled result:', result)
   return result
@@ -38,6 +48,7 @@ export function requestWifiPermission(): Promise<boolean> {
     console.log('[wifi-scanner.native] requestWifiPermission: not android, returning false')
     return Promise.resolve(false)
   }
+  requireNative()
   const result = WifiScanner.requestWifiPermission()
   console.log('[wifi-scanner.native] requestWifiPermission result:', result)
   return result
@@ -49,6 +60,7 @@ export function scanNetworks(options?: ScanOptions): Promise<WifiNetwork[]> {
     console.log('[wifi-scanner.native] scanNetworks: not android, returning []')
     return Promise.resolve([])
   }
+  requireNative()
   const result = WifiScanner.scanNetworks(options ?? {})
   console.log('[wifi-scanner.native] scanNetworks promise returned')
   return result.then((networks: any) => {
@@ -70,6 +82,8 @@ export function startScan(
     console.log('[wifi-scanner.native] startScan: not android, returning')
     return
   }
+
+  requireNative()
 
   const listenerId = Math.random().toString(36).slice(2)
   console.log('[wifi-scanner.native] startScan: listenerId=', listenerId)
@@ -105,6 +119,7 @@ export function startScan(
 export function stopScan(): void {
   console.log('[wifi-scanner.native] stopScan called')
   if (Platform.OS !== 'android') return
+  requireNative()
   WifiScanner.stopScan()
   scanListeners.clear()
   errorListeners.clear()
@@ -117,6 +132,7 @@ export function getSSIDs(): Promise<string[]> {
     console.log('[wifi-scanner.native] getSSIDs: not android, returning []')
     return Promise.resolve([])
   }
+  requireNative()
   const result = WifiScanner.getSSIDs()
   console.log('[wifi-scanner.native] getSSIDs promise returned')
   return result.then((ssids: any) => {
@@ -134,6 +150,7 @@ export function getCurrentNetwork(): Promise<any | null> {
     console.log('[wifi-scanner.native] getCurrentNetwork: not android, returning null')
     return Promise.resolve(null)
   }
+  requireNative()
   const result = WifiScanner.getCurrentNetwork()
   console.log('[wifi-scanner.native] getCurrentNetwork promise returned')
   return result.then((network: any) => {
@@ -157,6 +174,7 @@ export function getWifiCapabilityStatus(): Promise<WifiCapabilityStatus> {
       wifiInformationPermission: 'unavailable',
     })
   }
+  requireNative()
   const result = WifiScanner.getWifiCapabilityStatus()
   console.log('[wifi-scanner.native] getWifiCapabilityStatus promise returned')
   return result.then((cap: any) => {
@@ -185,6 +203,7 @@ export function getScanThrottleStatus(): Promise<{
       nextScanAllowedAt: 0,
     })
   }
+  requireNative()
   const result = WifiScanner.getScanThrottleStatus()
   console.log('[wifi-scanner.native] getScanThrottleStatus promise returned')
   return result.then((status: any) => {
@@ -202,6 +221,7 @@ export function connectToNetwork(options: ConnectionOptions): Promise<Connection
     console.log('[wifi-scanner.native] connectToNetwork: not android')
     return Promise.resolve({ status: 'unsupported', ssid: options.ssid })
   }
+  requireNative()
   const result = WifiScanner.connectToNetwork(options)
   console.log('[wifi-scanner.native] connectToNetwork promise returned')
   return result.then((outcome: any) => {
