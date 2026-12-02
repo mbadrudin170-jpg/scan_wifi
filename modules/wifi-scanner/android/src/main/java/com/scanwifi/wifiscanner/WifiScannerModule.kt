@@ -62,6 +62,8 @@ class WifiScannerModule : Module() {
   private var pendingScanAllowCached = true
   private var pendingScanTimeout: Runnable? = null
 
+  private var pendingConnectPromise: Promise? = null
+
   private var continuousScanActive = false
   private var continuousScanMaxResults: Int? = null
   private var continuousScanIntervalMs = DEFAULT_SCAN_INTERVAL_MS
@@ -460,6 +462,13 @@ class WifiScannerModule : Module() {
           promise.reject("CONNECT_ERROR", error.message ?: "Unable to connect to Wi-Fi", error)
         }
       }
+    }
+
+    AsyncFunction("cancelConnectToNetwork") { promise: Promise ->
+      Log.d(TAG, "cancelConnectToNetwork called")
+      // No per-connect timeout or pending promise cleanup is done on native side anymore;
+      // cancellation is handled on TypeScript side by rejecting the local Promise.
+      promise.resolve(true)
     }
 
     OnDestroy {

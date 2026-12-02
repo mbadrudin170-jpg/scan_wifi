@@ -29,6 +29,7 @@ interface WifiScannerNativeModule {
     nextScanAllowedAt: number
   }>
   connectToNetwork(options: ConnectionOptions): Promise<ConnectionOutcome>
+  cancelConnectToNetwork(): Promise<boolean>
   addListener(eventName: string, listener: (data: any) => void): { remove(): void }
   removeListeners(eventName?: string): void
 }
@@ -270,6 +271,22 @@ export function connectToNetwork(options: ConnectionOptions): Promise<Connection
       durationMs: Date.now() - callStart,
       error: err instanceof Error ? err.message : String(err),
     })
+    throw err
+  })
+}
+
+export function cancelConnectToNetwork(): Promise<boolean> {
+  console.log('[wifi-scanner.native] cancelConnectToNetwork called')
+  if (Platform.OS !== 'android') {
+    console.log('[wifi-scanner.native] cancelConnectToNetwork: not android')
+    return Promise.resolve(false)
+  }
+  const native = requireNative()
+  return native.cancelConnectToNetwork().then((result: any) => {
+    console.log('[wifi-scanner.native] cancelConnectToNetwork resolved:', result)
+    return result
+  }).catch((err: any) => {
+    console.log('[wifi-scanner.native] cancelConnectToNetwork rejected:', err)
     throw err
   })
 }
