@@ -17,9 +17,14 @@ import {
 } from '@/lib/wifi-scanner'
 
 const PASSWORD_KEY_PREFIX = 'wifi_password_'
+const CANDIDATES_KEY_PREFIX = 'wifi_candidates_'
 
 function passwordKey(ssid: string) {
   return PASSWORD_KEY_PREFIX + ssid
+}
+
+function candidatesKey(ssid: string) {
+  return CANDIDATES_KEY_PREFIX + ssid
 }
 
 export async function saveWifiPassword(ssid: string, password: string) {
@@ -35,6 +40,43 @@ export async function getWifiPassword(ssid: string): Promise<string | null> {
 export async function removeWifiPassword(ssid: string) {
   console.log('[wifi-password] removeWifiPassword ssid=', ssid)
   await SecureStore.deleteItemAsync(passwordKey(ssid))
+}
+
+export async function saveCandidatePasswords(ssid: string, passwords: string[]) {
+  console.log('[wifi-password] saveCandidatePasswords ssid=', ssid, 'count=', passwords.length)
+  await SecureStore.setItemAsync(candidatesKey(ssid), JSON.stringify(passwords))
+}
+
+export async function getCandidatePasswords(ssid: string): Promise<string[]> {
+  console.log('[wifi-password] getCandidatePasswords ssid=', ssid)
+  const raw = await SecureStore.getItemAsync(candidatesKey(ssid))
+  if (!raw) return []
+  try {
+    return JSON.parse(raw)
+  } catch {
+    console.log('[wifi-password] getCandidatePasswords: invalid JSON, returning []')
+    return []
+  }
+}
+
+export async function addCandidatePassword(ssid: string, password: string) {
+  console.log('[wifi-password] addCandidatePassword ssid=', ssid, 'password=', password)
+  const existing = await getCandidatePasswords(ssid)
+  if (!existing.includes(password)) {
+    const updated = [...existing, password]
+    await saveCandidatePasswords(ssid, updated)
+    console.log('[wifi-password] addCandidatePassword: added, new count=', updated.length)
+  } else {
+    console.log('[wifi-password] addCandidatePassword: password already exists, skipping')
+  }
+}
+
+export async function removeCandidatePassword(ssid: string, password: string) {
+  console.log('[wifi-password] removeCandidatePassword ssid=', ssid, 'password=', password)
+  const existing = await getCandidatePasswords(ssid)
+  const updated = existing.filter(p => p !== password)
+  await saveCandidatePasswords(ssid, updated)
+  console.log('[wifi-password] removeCandidatePassword: removed, new count=', updated.length)
 }
 
 export default function HomeScreen() {
@@ -53,6 +95,10 @@ export default function HomeScreen() {
   const [selectedNetwork, setSelectedNetwork] = useState<WifiNetwork | null>(null)
   const [password, setPassword] = useState('')
   const [rememberPassword, setRememberPassword] = useState(false)
+  const [candidatePasswords, setCandidatePasswords] = useState<string[]>([])
+  const [newCandidatePassword, setNewCandidatePassword] = useState('')
+  const [autoConnecting, setAutoConnecting] = useState(false)
+  const [currentTryingIndex, setCurrentTryingIndex] = useState(0)
   const [connecting, setConnecting] = useState(false)
   const [connectResult, setConnectResult] = useState<ConnectionOutcome | null>(null)
 
@@ -108,6 +154,77 @@ export default function HomeScreen() {
     }
   }, [])
 
+  const tryConnectWithPasswords = useCallback(async (passwords: string[]) => {
+    console.log('[HomeScreen] tryConnectWithPasswords called, count=', passwords.length)
+    if (!selectedNetwork) {
+      console.log('[HomeScreen] tryConnectWithPasswords: no selectedNetwork, returning')
+      return
+    }
+    if (passwords.length === 0) {
+      console.log('[HomeScreen] tryConnectWithPasswords: no passwords to try')
+      setError('Tidak ada sandi yang dicoba')
+      setConnecting(false)
+      setAutoConnecting(false)
+      return
+    }
+
+    setAutoConnecting(true)
+    setCurrentTryingIndex(0)
+
+    for (let i = 0; i < passwords.length; i++) {
+      const pwd = passwords[i]
+      console.log('[HomeScreen] trying password index=', i, 'password=', pwd)
+      setCurrentTryingIndex(i)
+      setPassword(pwd)
+
+      const options: ConnectionOptions = {
+        ssid: selectedNetwork.ssid,
+        password: pwd || undefined,
+        security: selectedNetwork.securityType,
+        bssid: selectedNetwork.bssid,
+      }
+      console.log('[HomeScreen] calling connectToNetwork() with password index=', i)
+      try {
+        const result: ConnectionOutcome = await connectToNetwork(options)
+        console.log('[HomeScreen] connectToNetwork result for index', i, ':', result)
+        setConnectResult(result)
+
+        if (result.status === 'connected' || result.status === 'presented') {
+          console.log('[HomeScreen] connection succeeded with password index=', i)
+          await saveWifiPassword(selectedNetwork.ssid, pwd)
+          await saveCandidatePasswords(selectedNetwork.ssid, passwords)
+          setRememberPassword(true)
+          setAutoConnecting(false)
+          setConnecting(false)
+          return
+        } else if (result.status === 'failed') {
+          console.log('[HomeScreen] connection failed with password index=', i, ', trying next')
+          if (i === passwords.length - 1) {
+            console.log('[HomeScreen] all passwords exhausted')
+            setError('Semua sandi gagal mencoba terhubung')
+            setAutoConnecting(false)
+            setConnecting(false)
+          }
+        } else {
+          console.log('[HomeScreen] unexpected status:', result.status, ', treating as failure')
+          if (i === passwords.length - 1) {
+            setError('Semua sandi gagal mencoba terhubung')
+            setAutoConnecting(false)
+            setConnecting(false)
+          }
+        }
+      } catch (err) {
+        console.log('[HomeScreen] connectToNetwork threw error for index', i, ':', err)
+        if (i === passwords.length - 1) {
+          console.log('[HomeScreen] all passwords exhausted after errors')
+          setError(err instanceof Error ? err.message : 'Semua sandi gagal mencoba terhubung')
+          setAutoConnecting(false)
+          setConnecting(false)
+        }
+      }
+    }
+  }, [selectedNetwork])
+
   const handleConnect = useCallback(async () => {
     console.log('[HomeScreen] handleConnect called')
     if (!selectedNetwork) {
@@ -117,40 +234,53 @@ export default function HomeScreen() {
     setError(null)
     setConnecting(true)
     setConnectResult(null)
-    try {
-      const options: ConnectionOptions = {
-        ssid: selectedNetwork.ssid,
-        password: password || undefined,
-        security: selectedNetwork.securityType,
-        bssid: selectedNetwork.bssid,
-      }
-      console.log('[HomeScreen] handleConnect options:', options)
-      console.log('[HomeScreen] calling connectToNetwork()')
-      const result: ConnectionOutcome = await connectToNetwork(options)
-      console.log('[HomeScreen] connectToNetwork result:', result)
-      setConnectResult(result)
-      if (rememberPassword && selectedNetwork?.ssid && result.status !== 'failed') {
-        console.log('[HomeScreen] saving password for', selectedNetwork.ssid)
-        await saveWifiPassword(selectedNetwork.ssid, password)
-      }
-      if (!rememberPassword && selectedNetwork?.ssid && result.status === 'failed') {
-        await removeWifiPassword(selectedNetwork.ssid)
-      }
-    } catch (err) {
-      console.log('[HomeScreen] handleConnect error:', err)
-      setError(err instanceof Error ? err.message : String(err))
-    } finally {
-      console.log('[HomeScreen] handleConnect finally: setting connecting=false')
-      setConnecting(false)
+    setAutoConnecting(false)
+
+    const passwordsToTry: string[] = []
+    if (password) {
+      passwordsToTry.push(password)
     }
-  }, [selectedNetwork, password])
+    const saved = await getCandidatePasswords(selectedNetwork.ssid)
+    for (const p of saved) {
+      if (!passwordsToTry.includes(p)) {
+        passwordsToTry.push(p)
+      }
+    }
+
+    console.log('[HomeScreen] handleConnect passwords to try:', passwordsToTry)
+    await tryConnectWithPasswords(passwordsToTry)
+  }, [selectedNetwork, password, tryConnectWithPasswords])
 
   const closeConnect = useCallback(() => {
     console.log('[HomeScreen] closeConnect called')
     setSelectedNetwork(null)
     setPassword('')
+    setCandidatePasswords([])
+    setNewCandidatePassword('')
+    setAutoConnecting(false)
+    setCurrentTryingIndex(0)
     setConnectResult(null)
   }, [])
+
+  const addCandidate = useCallback(async () => {
+    console.log('[HomeScreen] addCandidate called, password=', newCandidatePassword)
+    if (!selectedNetwork) return
+    if (!newCandidatePassword.trim()) return
+    await addCandidatePassword(selectedNetwork.ssid, newCandidatePassword)
+    const updated = await getCandidatePasswords(selectedNetwork.ssid)
+    setCandidatePasswords(updated)
+    setNewCandidatePassword('')
+    console.log('[HomeScreen] addCandidate done, count=', updated.length)
+  }, [selectedNetwork, newCandidatePassword])
+
+  const removeCandidate = useCallback(async (pwd: string) => {
+    console.log('[HomeScreen] removeCandidate called, password=', pwd)
+    if (!selectedNetwork) return
+    await removeCandidatePassword(selectedNetwork.ssid, pwd)
+    const updated = await getCandidatePasswords(selectedNetwork.ssid)
+    setCandidatePasswords(updated)
+    console.log('[HomeScreen] removeCandidate done, count=', updated.length)
+  }, [selectedNetwork])
 
   useEffect(() => {
     console.log('[HomeScreen] useEffect: running initial setup')
@@ -217,7 +347,7 @@ export default function HomeScreen() {
                 marginBottom: Spacing.three,
               }}
               onPress={requestPermissions}
-              disabled={scanning || connecting}
+              disabled={scanning || connecting || autoConnecting}
             >
               <ThemedText type="smallBold" style={{ color: buttonTextColor }}>
                 Izinkan Akses WiFi
@@ -245,7 +375,7 @@ export default function HomeScreen() {
                   marginBottom: Spacing.three,
                 }}
                 onPress={handleScan}
-                disabled={scanning || connecting}
+                disabled={scanning || connecting || autoConnecting}
               >
                 <ThemedText type="smallBold" style={{ color: buttonTextColor }}>
                   {scanning ? 'Memindai...' : 'Mulai Pemindaian'}
@@ -282,16 +412,19 @@ export default function HomeScreen() {
                   setSelectedNetwork(item)
                   setConnectResult(null)
                   setRememberPassword(false)
+                  setAutoConnecting(false)
+                  setCurrentTryingIndex(0)
                   try {
-                    const saved = await getWifiPassword(item.ssid || '')
-                    if (saved) {
-                      console.log('[HomeScreen] loaded saved password for', item.ssid)
-                      setPassword(saved)
-                      setRememberPassword(true)
+                    const saved = await getCandidatePasswords(item.ssid || '')
+                    setCandidatePasswords(saved)
+                    if (saved.length > 0) {
+                      console.log('[HomeScreen] loaded', saved.length, 'candidate passwords for', item.ssid)
+                      setPassword(saved[0])
                     } else {
                       setPassword('')
                     }
                   } catch {
+                    setCandidatePasswords([])
                     setPassword('')
                   }
                 }}
@@ -342,43 +475,137 @@ export default function HomeScreen() {
               <ThemedText type="smallBold" style={{ marginBottom: Spacing.two }}>
                 Sambungkan ke {selectedNetwork.ssid}
               </ThemedText>
-              {selectedNetwork.securityType !== 'open' && (
-                <TextInput
-                  placeholder="Masukkan sandi"
-                  secureTextEntry
-                  value={password}
-                  onChangeText={setPassword}
-                  style={{
-                    borderWidth: 1,
-                    borderColor: theme.backgroundElement,
-                    borderRadius: Spacing.two,
-                    paddingHorizontal: Spacing.two,
-                    paddingVertical: Spacing.two,
-                    marginBottom: Spacing.two,
-                    color: theme.text,
-                    fontSize: 14,
-                  }}
-                />
-              )}
+
               {!isOpen && (
-                <ThemedView style={{ flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.two }}>
-                  <Switch
-                    value={rememberPassword}
-                    onValueChange={setRememberPassword}
-                    trackColor={{ false: '#cccccc', true: theme.text === '#000000' ? '#000000' : '#ffffff' }}
-                    thumbColor={rememberPassword ? (theme.text === '#000000' ? '#000000' : '#ffffff') : '#f4f4f4'}
-                    ios_backgroundColor="#3e3e3e"
+                <>
+                  <TextInput
+                    placeholder="Masukkan sandi (atau tambahkan di bawah)"
+                    secureTextEntry
+                    value={password}
+                    onChangeText={setPassword}
+                    style={{
+                      borderWidth: 1,
+                      borderColor: theme.backgroundElement,
+                      borderRadius: Spacing.two,
+                      paddingHorizontal: Spacing.two,
+                      paddingVertical: Spacing.two,
+                      marginBottom: Spacing.two,
+                      color: theme.text,
+                      fontSize: 14,
+                    }}
                   />
-                  <ThemedText type="small" style={{ color: theme.textSecondary, marginLeft: Spacing.two }}>
-                    Ingat sandi
+
+                  <ThemedView style={{ marginBottom: Spacing.two }}>
+                    <ThemedText type="smallBold" style={{ marginBottom: Spacing.one }}>
+                      Daftar sandi yang akan dicoba otomatis
+                    </ThemedText>
+                    <ThemedView style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      marginBottom: Spacing.two,
+                    }}>
+                      <TextInput
+                        placeholder="Tambah sandi baru"
+                        secureTextEntry
+                        value={newCandidatePassword}
+                        onChangeText={setNewCandidatePassword}
+                        style={{
+                          flex: 1,
+                          borderWidth: 1,
+                          borderColor: theme.backgroundElement,
+                          borderRadius: Spacing.two,
+                          paddingHorizontal: Spacing.two,
+                          paddingVertical: Spacing.two,
+                          color: theme.text,
+                          fontSize: 14,
+                        }}
+                      />
+                      <TouchableOpacity
+                        style={{
+                          backgroundColor: buttonColor,
+                          paddingHorizontal: Spacing.three,
+                          paddingVertical: Spacing.two,
+                          borderRadius: Spacing.two,
+                          marginLeft: Spacing.two,
+                        }}
+                        onPress={addCandidate}
+                        disabled={autoConnecting || !newCandidatePassword.trim()}
+                      >
+                        <ThemedText type="smallBold" style={{ color: buttonTextColor, fontSize: 12 }}>
+                          Tambah
+                        </ThemedText>
+                      </TouchableOpacity>
+                    </ThemedView>
+
+                    {candidatePasswords.length > 0 && (
+                      <ThemedView>
+                        {candidatePasswords.map((pwd, idx) => (
+                          <ThemedView
+                            key={pwd}
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              paddingVertical: Spacing.one,
+                              borderBottomWidth: 1,
+                              borderBottomColor: theme.backgroundElement,
+                            }}
+                          >
+                            <ThemedText type="small" style={{ color: theme.textSecondary, flex: 1 }}>
+                              Sandi {idx + 1}: {pwd}
+                            </ThemedText>
+                            <TouchableOpacity
+                              onPress={() => removeCandidate(pwd)}
+                              disabled={autoConnecting}
+                              style={{ paddingHorizontal: Spacing.two }}
+                            >
+                              <ThemedText type="smallBold" style={{ color: '#b3261e' }}>
+                                Hapus
+                              </ThemedText>
+                            </TouchableOpacity>
+                          </ThemedView>
+                        ))}
+                      </ThemedView>
+                    )}
+                  </ThemedView>
+
+                  <ThemedView style={{ flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.two }}>
+                    <Switch
+                      value={rememberPassword}
+                      onValueChange={setRememberPassword}
+                      trackColor={{ false: '#cccccc', true: theme.text === '#000000' ? '#000000' : '#ffffff' }}
+                      thumbColor={rememberPassword ? (theme.text === '#000000' ? '#000000' : '#ffffff') : '#f4f4f4'}
+                      ios_backgroundColor="#3e3e3e"
+                    />
+                    <ThemedText type="small" style={{ color: theme.textSecondary, marginLeft: Spacing.two }}>
+                      Ingat sandi yang berhasil
+                    </ThemedText>
+                  </ThemedView>
+
+                  {!isOpen && (
+                    <ThemedText type="small" style={{ color: theme.textSecondary, marginBottom: Spacing.two }}>
+                      Sandi diperlukan untuk {selectedNetwork.securityType}
+                    </ThemedText>
+                  )}
+                </>
+              )}
+
+              {autoConnecting && (
+                <ThemedView style={{
+                  marginBottom: Spacing.three,
+                  padding: Spacing.three,
+                  borderRadius: Spacing.three,
+                  backgroundColor: '#fff3e0',
+                }}>
+                  <ThemedText type="smallBold" style={{ color: '#e65100', marginBottom: Spacing.one }}>
+                    Mencoba sandi otomatis ({currentTryingIndex + 1} / {candidatePasswords.length})
+                  </ThemedText>
+                  <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                    Harap tunggu, jangan menutup layar ini.
                   </ThemedText>
                 </ThemedView>
               )}
-              {!isOpen && (
-                <ThemedText type="small" style={{ color: theme.textSecondary, marginBottom: Spacing.two }}>
-                  Sandi diperlukan untuk {selectedNetwork.securityType}
-                </ThemedText>
-              )}
+
               <TouchableOpacity
                 style={{
                   backgroundColor: buttonColor,
@@ -388,10 +615,10 @@ export default function HomeScreen() {
                   marginRight: Spacing.two,
                 }}
                 onPress={handleConnect}
-                disabled={connecting}
+                disabled={connecting || autoConnecting}
               >
                 <ThemedText type="smallBold" style={{ color: buttonTextColor }}>
-                  {connecting ? 'Menghubungkan...' : 'Sambungkan'}
+                  {connecting ? 'Menghubungkan...' : autoConnecting ? 'Mencoba...' : 'Sambungkan'}
                 </ThemedText>
               </TouchableOpacity>
               <TouchableOpacity
