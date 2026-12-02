@@ -4,6 +4,7 @@ import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
   connectToNetwork,
+  cancelConnectToNetwork,
   getCurrentNetwork,
   getWifiCapabilityStatus,
   isWifiEnabled,
@@ -826,6 +827,35 @@ export default function HomeScreen() {
       appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
     });
   }, [selectedNetwork, tryConnectWithPasswords]);
+
+  const cancelAutoConnect = useCallback(async () => {
+    const invocationId = debugId();
+    debugLog('HomeScreen', 'call_requested', {
+      function: 'cancelAutoConnect',
+      invocationId,
+      previousInvocationId: autoConnectRef.current?.invocationId ?? null,
+    });
+    console.log('[HomeScreen] cancelAutoConnect called');
+    cancelAutoConnectRef.current = true;
+    setAutoConnecting(false);
+    setConnecting(false);
+    try {
+      await cancelConnectToNetwork();
+      debugLog('HomeScreen', 'completed', {
+        function: 'cancelAutoConnect',
+        invocationId,
+        status: 'native_cancelled',
+      });
+    } catch (err) {
+      debugLog('HomeScreen', 'failed', {
+        function: 'cancelAutoConnect',
+        invocationId,
+        exception: err instanceof Error ? err.message : String(err),
+      });
+    }
+    autoConnectInvocationId = null;
+    autoConnectRef.current = null;
+  }, []);
 
   const closeConnect = useCallback(() => {
     const invocationId = debugId();

@@ -421,6 +421,7 @@ class WifiScannerModule : Module() {
           val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
               super.onAvailable(network)
+              pendingConnectPromise = null
               Log.d(
                 TAG,
                 "connectToNetwork onAvailable: traceId=$traceId ssid=$ssid durationMs=${System.currentTimeMillis() - connectStart}"
@@ -436,6 +437,7 @@ class WifiScannerModule : Module() {
 
             override fun onUnavailable() {
               super.onUnavailable()
+              pendingConnectPromise = null
               Log.w(
                 TAG,
                 "connectToNetwork onUnavailable: traceId=$traceId ssid=$ssid durationMs=${System.currentTimeMillis() - connectStart}"
@@ -452,8 +454,10 @@ class WifiScannerModule : Module() {
             }
           }
 
+          pendingConnectPromise = promise
           connectivityManager.requestNetwork(request, callback)
         } catch (error: Exception) {
+          pendingConnectPromise = null
           Log.e(
             TAG,
             "connectToNetwork failed: traceId=$traceId ssid=$ssid durationMs=${System.currentTimeMillis() - connectStart}",
@@ -466,8 +470,8 @@ class WifiScannerModule : Module() {
 
     AsyncFunction("cancelConnectToNetwork") { promise: Promise ->
       Log.d(TAG, "cancelConnectToNetwork called")
-      // No per-connect timeout or pending promise cleanup is done on native side anymore;
-      // cancellation is handled on TypeScript side by rejecting the local Promise.
+      pendingConnectPromise?.reject("CONNECT_CANCELLED", "Connect attempt cancelled by user", null)
+      pendingConnectPromise = null
       promise.resolve(true)
     }
 

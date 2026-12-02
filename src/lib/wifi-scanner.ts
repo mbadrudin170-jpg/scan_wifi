@@ -99,6 +99,7 @@ export interface WifiScanner {
     cachedResultsAgeMs?: number
   }>
   connectToNetwork(options: ConnectionOptions): Promise<ConnectionOutcome>
+  cancelConnectToNetwork(): Promise<boolean>
 }
 
 // Re-export native implementations (platform-specific)
@@ -113,4 +114,5 @@ export {
   getWifiCapabilityStatus,
   getScanThrottleStatus,
   connectToNetwork,
+  cancelConnectToNetwork,
 } from './wifi-scanner.native'
