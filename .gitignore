@@ -42,3 +42,5 @@ example
 /ios
 /android
 referensi_github
+# Gradle caches
+**/.gradle/

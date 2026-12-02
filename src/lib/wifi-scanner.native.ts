@@ -230,7 +230,11 @@ export function getScanThrottleStatus(): Promise<{
 }
 
 export function connectToNetwork(options: ConnectionOptions): Promise<ConnectionOutcome> {
-  console.log('[wifi-scanner.native] connectToNetwork called with:', options)
+  console.log('[wifi-scanner.native] connectToNetwork called:', {
+    ssid: options.ssid,
+    security: options.security,
+    passwordProvided: Boolean(options.password),
+  })
   if (Platform.OS !== 'android') {
     console.log('[wifi-scanner.native] connectToNetwork: not android')
     return Promise.resolve({ status: 'unsupported', ssid: options.ssid })

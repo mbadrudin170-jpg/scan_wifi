@@ -25,23 +25,20 @@ class WifiScannerModule : Module() {
   private var pendingPermissionPromise: Promise? = null
   private lateinit var permissionLauncher: ActivityResultLauncher<Array<String>>
 
-  init {
-    val activity = appContext.currentActivity
-    if (activity != null) {
-      permissionLauncher = activity.registerForActivityResult(
+  override fun definition() = ModuleDefinition {
+    Name("WifiScanner")
+    Events("onNetworksFound", "onScanError")
+
+    RegisterActivityContracts {
+      permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
       ) { results ->
-        val granted = results.values.all { it == true }
-        Log.d(TAG, "requestWifiPermission callback: granted=$granted")
+        val granted = results[android.Manifest.permission.ACCESS_FINE_LOCATION] == true
+        Log.d(TAG, "requestWifiPermission callback: fineLocationGranted=$granted")
         pendingPermissionPromise?.resolve(granted)
         pendingPermissionPromise = null
       }
     }
-  }
-
-  override fun definition() = ModuleDefinition {
-    Name("WifiScanner")
-    Events("onNetworksFound", "onScanError")
 
     AsyncFunction("isWifiEnabled") { promise: Promise ->
       Log.d(TAG, "isWifiEnabled called")
@@ -53,14 +50,18 @@ class WifiScannerModule : Module() {
 
     AsyncFunction("requestWifiPermission") { promise: Promise ->
       Log.d(TAG, "requestWifiPermission called")
-      val permissions = arrayOf(
-        android.Manifest.permission.ACCESS_FINE_LOCATION,
-        android.Manifest.permission.NEARBY_WIFI_DEVICES
-      )
-
-      val allGranted = permissions.all {
-        appContext.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
+      // Wi-Fi scanning requires ACCESS_FINE_LOCATION on Android versions including 13+.
+      val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        arrayOf(
+          android.Manifest.permission.ACCESS_FINE_LOCATION,
+          android.Manifest.permission.NEARBY_WIFI_DEVICES
+        )
+      } else {
+        arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION)
       }
+      val allGranted = appContext.checkSelfPermission(
+        android.Manifest.permission.ACCESS_FINE_LOCATION
+      ) == PackageManager.PERMISSION_GRANTED
       Log.d(TAG, "requestWifiPermission: allGranted=$allGranted")
 
       if (allGranted) {
@@ -81,6 +82,10 @@ class WifiScannerModule : Module() {
         return@AsyncFunction
       }
 
+      if (!::permissionLauncher.isInitialized) {
+        promise.reject("PERMISSION_LAUNCHER_UNAVAILABLE", "Permission launcher is not ready")
+        return@AsyncFunction
+      }
       pendingPermissionPromise = promise
       permissionLauncher.launch(permissions)
     }
@@ -105,27 +110,51 @@ class WifiScannerModule : Module() {
 
       Log.d(TAG, "scanNetworks: ACCESS_FINE_LOCATION=$hasLocation, NEARBY_WIFI_DEVICES=$hasNearbyWifi")
 
-      if (!hasLocation && !hasNearbyWifi) {
-        Log.e(TAG, "scanNetworks: Permission denied - location or nearby wifi required")
-        promise.reject("PERMISSION_DENIED", "Location or Nearby Wi-Fi permission required")
+      if (!hasLocation) {
+        Log.e(TAG, "scanNetworks: ACCESS_FINE_LOCATION is required")
+        promise.reject("PERMISSION_DENIED", "Precise location permission is required to scan Wi-Fi networks")
         return@AsyncFunction
       }
 
-      Log.d(TAG, "scanNetworks: calling wifiManager.startScan()")
-      val success = wifiManager.startScan()
+      // Scan results arrive asynchronously. Immediate reads may return stale cache.
+      val receiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+          if (intent?.action != WifiManager.SCAN_RESULTS_AVAILABLE_ACTION) return
+          val updated = intent.getBooleanExtra(WifiManager.EXTRA_RESULTS_UPDATED, false)
+          try { appContext.unregisterReceiver(this) } catch (error: Exception) {
+            Log.w(TAG, "scanNetworks: receiver cleanup failed", error)
+          }
+          val results = try {
+            wifiManager.scanResults
+          } catch (error: SecurityException) {
+            promise.reject("SCAN_PERMISSION_DENIED", error.message ?: "Cannot read Wi-Fi scan results", error)
+            return
+          }
+          Log.d(TAG, "scanNetworks: scan broadcast updated=$updated count=${results.size}")
+          promise.resolve(mapScanResults(results, throttled = !updated, fresh = updated))
+        }
+      }
+      val filter = IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        appContext.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+      } else {
+        @Suppress("DEPRECATION")
+        appContext.registerReceiver(receiver, filter)
+      }
 
-      if (!success) {
-        Log.e(TAG, "scanNetworks: startScan returned false")
+      val started = try {
+        wifiManager.startScan()
+      } catch (error: SecurityException) {
+        try { appContext.unregisterReceiver(receiver) } catch (_: Exception) {}
+        promise.reject("SCAN_PERMISSION_DENIED", error.message ?: "Wi-Fi scan permission denied", error)
+        return@AsyncFunction
+      }
+      if (!started) {
+        try { appContext.unregisterReceiver(receiver) } catch (_: Exception) {}
         val results = wifiManager.scanResults
-        Log.d(TAG, "scanNetworks: cached results count=${results.size}")
+        Log.w(TAG, "scanNetworks: request throttled/rejected; cached count=${results.size}")
         promise.resolve(mapScanResults(results, throttled = true, fresh = false))
-        return@AsyncFunction
       }
-
-      Log.d(TAG, "scanNetworks: startScan returned true")
-      val results = wifiManager.scanResults
-      Log.d(TAG, "scanNetworks: results count=${results.size}")
-      promise.resolve(mapScanResults(results, throttled = false, fresh = success))
     }
 
     AsyncFunction("startScan") { options: Map<String, Any?>?, listenerId: String, promise: Promise ->
@@ -146,9 +175,9 @@ class WifiScannerModule : Module() {
         android.Manifest.permission.NEARBY_WIFI_DEVICES
       ) == PackageManager.PERMISSION_GRANTED
 
-      if (!hasLocation && !hasNearbyWifi) {
-        Log.e(TAG, "startScan: Permission denied - location or nearby wifi required")
-        promise.reject("PERMISSION_DENIED", "Location or Nearby Wi-Fi permission required")
+      if (!hasLocation) {
+        Log.e(TAG, "startScan: ACCESS_FINE_LOCATION is required")
+        promise.reject("PERMISSION_DENIED", "Precise location permission is required to scan Wi-Fi networks")
         return@AsyncFunction
       }
 
@@ -172,7 +201,12 @@ class WifiScannerModule : Module() {
 
       scanReceiver = receiver
       val filter = IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION)
-      appContext.registerReceiver(receiver, filter)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        appContext.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+      } else {
+        @Suppress("DEPRECATION")
+        appContext.registerReceiver(receiver, filter)
+      }
       Log.d(TAG, "startScan: BroadcastReceiver registered")
 
       Log.d(TAG, "startScan: calling wifiManager.startScan()")
@@ -247,7 +281,7 @@ class WifiScannerModule : Module() {
     }
 
     AsyncFunction("connectToNetwork") { options: Map<String, Any?>?, promise: Promise ->
-      Log.d(TAG, "connectToNetwork called with options=$options")
+      Log.d(TAG, "connectToNetwork called (credentials redacted)")
       val ssid = options?.get("ssid") as? String ?: ""
       val password = options?.get("password") as? String
       val security = options?.get("security") as? String ?: "wpa2"
@@ -278,9 +312,17 @@ class WifiScannerModule : Module() {
             if (password != null && password.isNotEmpty()) {
               Log.d(TAG, "connectToNetwork: setting passphrase with security=$security")
               when (security) {
-                "wpa2", "wpa3" -> {
+                "wpa2" -> {
                   Log.d(TAG, "connectToNetwork: setWpa2Passphrase")
                   setWpa2Passphrase(password)
+                }
+                "wpa3" -> {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    Log.d(TAG, "connectToNetwork: setWpa3Passphrase")
+                    setWpa3Passphrase(password)
+                  } else {
+                    throw IllegalArgumentException("WPA3 suggestions require Android 11 or newer")
+                  }
                 }
                 "wep" -> {
                   Log.d(TAG, "connectToNetwork: setWepPassphrase")
@@ -405,19 +447,25 @@ class WifiScannerModule : Module() {
   }
 
   private fun isSecure(capabilities: String?): Boolean {
-    return capabilities?.isNotEmpty() == true && !capabilities.matches(Regex("^\\[.*\\]$"))
+    if (capabilities.isNullOrBlank()) return false
+    // Capability strings are bracketed tokens, e.g. [WPA2-PSK-CCMP][ESS].
+    return capabilities.contains("WEP", ignoreCase = true) ||
+      capabilities.contains("PSK", ignoreCase = true) ||
+      capabilities.contains("EAP", ignoreCase = true) ||
+      capabilities.contains("SAE", ignoreCase = true) ||
+      capabilities.contains("OWE", ignoreCase = true)
   }
 
   private fun securityType(capabilities: String?): String {
     return when {
       capabilities == null || capabilities.isEmpty() -> "unknown"
-      capabilities.contains("WPA3") -> "wpa3"
-      capabilities.contains("WPA2") -> "wpa2"
-      capabilities.contains("WEP") -> "wep"
-      capabilities.contains("EAP") -> "enterprise"
-      capabilities.contains("OWE") -> "owe"
-      capabilities.contains("PASSPOINT") -> "passpoint"
-      capabilities.contains("[ESS]") && !capabilities.contains("WPA") -> "open"
+      capabilities.contains("EAP", ignoreCase = true) -> "enterprise"
+      capabilities.contains("SAE", ignoreCase = true) || capabilities.contains("WPA3", ignoreCase = true) -> "wpa3"
+      capabilities.contains("WEP", ignoreCase = true) -> "wep"
+      capabilities.contains("OWE", ignoreCase = true) -> "owe"
+      capabilities.contains("PASSPOINT", ignoreCase = true) -> "passpoint"
+      capabilities.contains("PSK", ignoreCase = true) || capabilities.contains("WPA2", ignoreCase = true) || capabilities.contains("WPA", ignoreCase = true) -> "wpa2"
+      capabilities.contains("[ESS]") -> "open"
       else -> "unknown"
     }
   }
