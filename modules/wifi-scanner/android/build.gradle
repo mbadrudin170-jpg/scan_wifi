@@ -28,6 +28,9 @@ android {
       java {
         srcDirs 'src/main/java'
       }
+      kotlin {
+        srcDirs 'src/main/java'
+      }
     }
   }
 }
