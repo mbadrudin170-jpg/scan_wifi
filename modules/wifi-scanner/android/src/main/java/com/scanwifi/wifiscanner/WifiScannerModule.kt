@@ -9,9 +9,9 @@ import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.net.MacAddress
 import android.net.wifi.ScanResult
+import android.net.wifi.WifiConfiguration
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
-import android.net.wifi.WifiNetworkSuggestion
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -322,7 +322,7 @@ class WifiScannerModule : Module() {
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
         promise.reject(
           "UNSUPPORTED_ANDROID_VERSION",
-          "Wi-Fi suggestions require Android 10 or newer",
+          "Wi-Fi connection requires Android 10 or newer",
           null
         )
         return@AsyncFunction
@@ -335,38 +335,31 @@ class WifiScannerModule : Module() {
             return@requestNearbyPermissionIfRequired
           }
 
-          val suggestion = createNetworkSuggestion(ssid, password, security, bssid)
-          val status = wifiManager.addNetworkSuggestions(listOf(suggestion))
+          val config = createWifiConfiguration(ssid, password, security, bssid)
+          val netId = wifiManager.addNetwork(config)
 
-          if (status == WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS) {
+          if (netId == -1) {
+            promise.reject("CONNECT_ERROR", "Gagal menambahkan konfigurasi jaringan Wi-Fi", null)
+            return@requestNearbyPermissionIfRequired
+          }
+
+          val enabled = wifiManager.enableNetwork(netId, true)
+          val reconnected = wifiManager.reconnect()
+
+          if (enabled && reconnected) {
             promise.resolve(
               mapOf(
-                "status" to "presented",
+                "status" to "connected",
                 "ssid" to ssid,
-                "message" to "Wi-Fi suggestion submitted. Android decides whether and when to connect."
+                "message" to "Sedang menyambungkan ke $ssid"
               )
             )
           } else {
-                    val detail = when {
-              status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_DUPLICATE ->
-                "This Wi-Fi suggestion is already registered"
-              status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_APP_DISALLOWED ->
-                "Wi-Fi suggestions are not allowed for this application"
-              status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_EXCEEDS_MAX_PER_APP ->
-                "The application has reached the maximum number of Wi-Fi suggestions"
-              Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_NOT_ALLOWED ->
-                "Android does not allow this Wi-Fi suggestion"
-              Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_INVALID ->
-                "Android rejected the Wi-Fi suggestion as invalid"
-              else -> "Android rejected the Wi-Fi suggestion"
-            }
-            promise.reject("SUGGESTION_FAILED", "$detail (status=$status)", null)
+            promise.reject("CONNECT_ERROR", "Gagal menyambungkan ke $ssid", null)
           }
         } catch (error: Exception) {
           Log.e(TAG, "connectToNetwork failed", error)
-          promise.reject("CONNECT_ERROR", error.message ?: "Unable to submit Wi-Fi suggestion", error)
+          promise.reject("CONNECT_ERROR", error.message ?: "Unable to connect to Wi-Fi", error)
         }
       }
     }
@@ -439,44 +432,51 @@ class WifiScannerModule : Module() {
     }
   }
 
-  private fun createNetworkSuggestion(
+  private fun createWifiConfiguration(
     ssid: String,
     password: String?,
     security: String,
     bssid: String?
-  ): WifiNetworkSuggestion {
-    val builder = WifiNetworkSuggestion.Builder().setSsid(ssid)
+  ): WifiConfiguration {
+    val config = WifiConfiguration()
+    config.SSID = "\"$ssid\""
+    config.BSSID = bssid
 
     when (security) {
-      "wpa2" -> {
-        require(!password.isNullOrEmpty()) { "A password is required for WPA2 networks" }
-        builder.setWpa2Passphrase(password)
-      }
-      "wpa3" -> {
-        require(!password.isNullOrEmpty()) { "A password is required for WPA3 networks" }
-        builder.setWpa3Passphrase(password)
+      "wpa2", "wpa3" -> {
+        require(!password.isNullOrEmpty()) { "A password is required for $security networks" }
+        config.preSharedKey = "\"$password\""
+        config.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.WPA_PSK)
+        config.allowedGroupCiphers.set(WifiConfiguration.GroupCipher.TKIP)
+        config.allowedGroupCiphers.set(WifiConfiguration.GroupCipher.CCMP)
+        config.allowedPairwiseCiphers.set(WifiConfiguration.PairwiseCipher.TKIP)
+        config.allowedPairwiseCiphers.set(WifiConfiguration.PairwiseCipher.CCMP)
+        config.allowedProtocols.set(WifiConfiguration.Protocol.RSN)
+        config.allowedProtocols.set(WifiConfiguration.Protocol.WPA)
       }
       "open" -> {
         require(password.isNullOrEmpty()) { "Open networks must not include a password" }
+        config.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.NONE)
       }
       "owe" -> {
         require(password.isNullOrEmpty()) { "Enhanced Open networks must not include a password" }
-        builder.setIsEnhancedOpen(true)
+        config.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.OWE)
       }
-      "wep" -> throw IllegalArgumentException(
-        "WEP is not supported by WifiNetworkSuggestion. Select a supported network security type."
-      )
+      "wep" -> {
+        config.preSharedKey = "\"${password ?: ""}\""
+        config.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.NONE)
+        config.allowedGroupCiphers.set(WifiConfiguration.GroupCipher.WEP40)
+        config.allowedGroupCiphers.set(WifiConfiguration.GroupCipher.WEP104)
+        config.allowedPairwiseCiphers.set(WifiConfiguration.PairwiseCipher.WEP40)
+        config.allowedPairwiseCiphers.set(WifiConfiguration.PairwiseCipher.WEP104)
+      }
       "enterprise", "passpoint" -> throw IllegalArgumentException(
         "Enterprise and Passpoint networks require additional configuration that is not available."
       )
       else -> throw IllegalArgumentException("Unsupported Wi-Fi security type: $security")
     }
 
-    if (!bssid.isNullOrBlank()) {
-      builder.setBssid(MacAddress.fromString(bssid))
-    }
-
-    return builder.build()
+    return config
   }
 
   private fun ensureScanReceiverRegistered() {
