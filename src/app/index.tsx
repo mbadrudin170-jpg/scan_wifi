@@ -824,35 +824,34 @@ export default function HomeScreen() {
             </ThemedView>
           )}
 
-          {!permissionGranted && !wifiEnabled ? (
-            <TouchableOpacity
-              style={styles.primaryButton}
-              onPress={requestPermissions}
-              disabled={scanning || connecting || autoConnecting}
-            >
-              <ThemedText type="smallBold" style={styles.primaryButtonText}>
-                Izinkan Akses WiFi
-              </ThemedText>
-            </TouchableOpacity>
-          ) : error ? (
+          <TouchableOpacity
+            style={styles.primaryButton}
+            onPress={
+              permissionGranted && wifiEnabled ? handleScan : requestPermissions
+            }
+            disabled={
+              scanning ||
+              connecting ||
+              autoConnecting ||
+              !(permissionGranted && wifiEnabled)
+            }
+          >
+            <ThemedText type="smallBold" style={styles.primaryButtonText}>
+              {!permissionGranted || !wifiEnabled
+                ? 'Izinkan Akses WiFi'
+                : scanning
+                  ? 'Memindai...'
+                  : 'Mulai Pemindaian'}
+            </ThemedText>
+          </TouchableOpacity>
+
+          {error ? (
             <ThemedView style={styles.errorBox}>
               <ThemedText type="smallBold" style={styles.errorText}>
                 {error}
               </ThemedText>
             </ThemedView>
-          ) : (
-            <>
-              <TouchableOpacity
-                style={styles.primaryButton}
-                onPress={handleScan}
-                disabled={scanning || connecting || autoConnecting}
-              >
-                <ThemedText type="smallBold" style={styles.primaryButtonText}>
-                  {scanning ? 'Memindai...' : 'Mulai Pemindaian'}
-                </ThemedText>
-              </TouchableOpacity>
-            </>
-          )}
+          ) : null}
 
           {scanning && (
             <View style={styles.scanningIndicator}>
