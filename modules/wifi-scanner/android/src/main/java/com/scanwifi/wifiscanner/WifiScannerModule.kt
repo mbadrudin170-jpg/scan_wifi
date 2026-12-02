@@ -244,11 +244,10 @@ class WifiScannerModule : Module() {
         @Suppress("DEPRECATION")
         val info = wifiManager.connectionInfo
 
-        val currentSsid = info?.getSSID()
         if (
           info == null ||
-          currentSsid.isNullOrBlank() ||
-          currentSsid == WifiManager.UNKNOWN_SSID
+          info.networkSSID.isNullOrBlank() ||
+          info.networkSSID == WifiManager.UNKNOWN_SSID
         ) {
           promise.resolve(null)
           return@AsyncFunction
@@ -347,21 +346,19 @@ class WifiScannerModule : Module() {
               )
             )
           } else {
-                    val detail = when {
-              status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_DUPLICATE ->
-                "This Wi-Fi suggestion is already registered"
-              status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_APP_DISALLOWED ->
-                "Wi-Fi suggestions are not allowed for this application"
-              status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_EXCEEDS_MAX_PER_APP ->
-                "The application has reached the maximum number of Wi-Fi suggestions"
-              Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_NOT_ALLOWED ->
-                "Android does not allow this Wi-Fi suggestion"
-              Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_INVALID ->
-                "Android rejected the Wi-Fi suggestion as invalid"
-              else -> "Android rejected the Wi-Fi suggestion"
-            }
+              val detail = when (status) {
+                WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_DUPLICATE ->
+                  "This Wi-Fi suggestion is already registered"
+                WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_APP_DISALLOWED ->
+                  "Wi-Fi suggestions are not allowed for this application"
+                WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_EXCEEDS_MAX_PER_APP ->
+                  "The application has reached the maximum number of Wi-Fi suggestions"
+                WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_NOT_ALLOWED ->
+                  "Android does not allow this Wi-Fi suggestion"
+                WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_INVALID ->
+                  "Android rejected the Wi-Fi suggestion as invalid"
+                else -> "Android rejected the Wi-Fi suggestion"
+              }
             promise.reject("SUGGESTION_FAILED", "$detail (status=$status)", null)
           }
         } catch (error: Exception) {
@@ -695,8 +692,8 @@ class WifiScannerModule : Module() {
 
   private fun mapToNetworkMap(info: WifiInfo): Map<String, Any?> =
     mapOf(
-      "ssid" to info.getSSID().orEmpty().replace("\"", ""),
-      "bssid" to info.getBSSID(),
+      "ssid" to info.networkSSID.orEmpty().replace("\"", ""),
+      "bssid" to info.bssid,
       "rssi" to info.rssi,
       "frequency" to info.frequency,
       "channel" to frequencyToChannel(info.frequency),
