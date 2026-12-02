@@ -1,0 +1,63 @@
+name: Release APK Android
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout dengan submodule
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependency
+        run: npm ci
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-release-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-release-
+
+      - name: Expo Prebuild
+        run: CI=1 npx expo prebuild --platform android
+
+      - name: Build APK release arm64-v8a
+        run: cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+
+      - name: Cari APK
+        run: find android/app/build/outputs/apk -type f -name '*.apk'
+
+      - name: Upload APK ke GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: android/app/build/outputs/apk/release/*.apk
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: false
