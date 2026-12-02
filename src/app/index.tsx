@@ -483,6 +483,7 @@ export default function HomeScreen() {
           security: selectedNetwork.securityType,
           bssid: selectedNetwork.bssid,
           traceId: connectInvocationId,
+          timeout: 10000,
         };
         console.log('[HomeScreen] calling connectToNetwork() with password index=', i);
         debugLog('HomeScreen', 'call_requested', {
@@ -680,6 +681,7 @@ export default function HomeScreen() {
         security: selectedNetwork.securityType,
         bssid: selectedNetwork.bssid,
         traceId: invocationId,
+        timeout: 10000,
       };
       console.log('[HomeScreen] handleConnectManual options:', {
         ssid: options.ssid,

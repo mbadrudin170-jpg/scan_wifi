@@ -230,18 +230,32 @@ export function getScanThrottleStatus(): Promise<{
 
 export function connectToNetwork(options: ConnectionOptions): Promise<ConnectionOutcome> {
   const callStart = Date.now()
+  const timeoutMs = options.timeout ?? 10000
   console.log('[wifi-scanner.native] connectToNetwork called:', {
     ssid: options.ssid,
     security: options.security,
     passwordProvided: Boolean(options.password),
     traceId: options.traceId,
+    timeoutMs,
   })
   if (Platform.OS !== 'android') {
     console.log('[wifi-scanner.native] connectToNetwork: not android')
     return Promise.resolve({ status: 'unsupported', ssid: options.ssid })
   }
   const native = requireNative()
-  return native.connectToNetwork(options).then((outcome: any) => {
+  const nativePromise = native.connectToNetwork(options)
+  const timeoutPromise = new Promise<never>((_resolve, reject) => {
+    setTimeout(() => {
+      console.log('[wifi-scanner.native] connectToNetwork timeout:', {
+        ssid: options.ssid,
+        traceId: options.traceId,
+        durationMs: Date.now() - callStart,
+        timeoutMs,
+      })
+      reject(new Error(`CONNECT_TIMEOUT: no result from native within ${timeoutMs}ms`))
+    }, timeoutMs)
+  })
+  return Promise.race([nativePromise, timeoutPromise]).then((outcome: any) => {
     console.log('[wifi-scanner.native] connectToNetwork resolved:', {
       ssid: options.ssid,
       traceId: options.traceId,
