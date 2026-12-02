@@ -44,3 +44,4 @@ example
 # referensi_github
 # Gradle caches
 **/.gradle/
+apk/**
