@@ -442,6 +442,7 @@ class WifiScannerModule : Module() {
     } catch (error: Exception) {
       Log.e(TAG, "Unable to launch WRITE_SETTINGS settings activity", error)
     }
+  }
 
   private fun ensureCanScan() {
     check(wifiManager.isWifiEnabled) { "Wi-Fi is disabled" }
