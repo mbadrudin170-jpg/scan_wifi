@@ -244,10 +244,11 @@ class WifiScannerModule : Module() {
         @Suppress("DEPRECATION")
         val info = wifiManager.connectionInfo
 
+        val currentSsid = info?.getSSID()
         if (
           info == null ||
-          info.SSID.isNullOrBlank() ||
-          info.SSID == WifiManager.UNKNOWN_SSID
+          currentSsid.isNullOrBlank() ||
+          currentSsid == WifiManager.UNKNOWN_SSID
         ) {
           promise.resolve(null)
           return@AsyncFunction
@@ -346,12 +347,12 @@ class WifiScannerModule : Module() {
               )
             )
           } else {
-            val detail = when (status) {
-              WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_DUPLICATE ->
+                    val detail = when {
+              status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_DUPLICATE ->
                 "This Wi-Fi suggestion is already registered"
-              WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_APP_DISALLOWED ->
+              status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_APP_DISALLOWED ->
                 "Wi-Fi suggestions are not allowed for this application"
-              WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_EXCEEDS_MAX_PER_APP ->
+              status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_EXCEEDS_MAX_PER_APP ->
                 "The application has reached the maximum number of Wi-Fi suggestions"
               Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
                 status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_NOT_ALLOWED ->
@@ -694,8 +695,8 @@ class WifiScannerModule : Module() {
 
   private fun mapToNetworkMap(info: WifiInfo): Map<String, Any?> =
     mapOf(
-      "ssid" to info.SSID.orEmpty().replace("\"", ""),
-      "bssid" to info.BSSID,
+      "ssid" to info.getSSID().orEmpty().replace("\"", ""),
+      "bssid" to info.getBSSID(),
       "rssi" to info.rssi,
       "frequency" to info.frequency,
       "channel" to frequencyToChannel(info.frequency),
