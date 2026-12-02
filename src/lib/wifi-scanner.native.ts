@@ -229,10 +229,12 @@ export function getScanThrottleStatus(): Promise<{
 }
 
 export function connectToNetwork(options: ConnectionOptions): Promise<ConnectionOutcome> {
+  const callStart = Date.now()
   console.log('[wifi-scanner.native] connectToNetwork called:', {
     ssid: options.ssid,
     security: options.security,
     passwordProvided: Boolean(options.password),
+    traceId: options.traceId,
   })
   if (Platform.OS !== 'android') {
     console.log('[wifi-scanner.native] connectToNetwork: not android')
@@ -240,10 +242,20 @@ export function connectToNetwork(options: ConnectionOptions): Promise<Connection
   }
   const native = requireNative()
   return native.connectToNetwork(options).then((outcome: any) => {
-    console.log('[wifi-scanner.native] connectToNetwork resolved:', outcome)
+    console.log('[wifi-scanner.native] connectToNetwork resolved:', {
+      ssid: options.ssid,
+      traceId: options.traceId,
+      durationMs: Date.now() - callStart,
+      outcome,
+    })
     return outcome
   }).catch((err: any) => {
-    console.log('[wifi-scanner.native] connectToNetwork rejected:', err)
+    console.log('[wifi-scanner.native] connectToNetwork rejected:', {
+      ssid: options.ssid,
+      traceId: options.traceId,
+      durationMs: Date.now() - callStart,
+      error: err instanceof Error ? err.message : String(err),
+    })
     throw err
   })
 }

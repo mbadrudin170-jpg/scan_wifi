@@ -66,6 +66,8 @@ export interface ConnectionOptions {
   security?: WifiSecurityType
   bssid?: string
   timeout?: number
+  /** ID korelasi untuk instrumentasi debugging (TS <-> native). Opsional, hanya untuk log. */
+  traceId?: string
 }
 
 // Connection outcome (mirrors munim-wifi ConnectionOutcome)

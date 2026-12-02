@@ -319,13 +319,22 @@ class WifiScannerModule : Module() {
       val password = options?.get("password") as? String
       val security = (options?.get("security") as? String ?: "wpa2").lowercase()
       val bssid = options?.get("bssid") as? String
+      val traceId = options?.get("traceId") as? String
+      val connectStart = System.currentTimeMillis()
+
+      Log.d(
+        TAG,
+        "connectToNetwork called: traceId=$traceId ssid=$ssid security=$security bssid=$bssid passwordProvided=${password != null}"
+      )
 
       if (ssid.isBlank()) {
+        Log.w(TAG, "connectToNetwork skipped: traceId=$traceId reason=INVALID_SSID")
         promise.reject("INVALID_SSID", "SSID is required", null)
         return@AsyncFunction
       }
 
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+        Log.w(TAG, "connectToNetwork skipped: traceId=$traceId reason=UNSUPPORTED_ANDROID_VERSION")
         promise.reject(
           "UNSUPPORTED_ANDROID_VERSION",
           "Wi-Fi connection requires Android 10 or newer",
@@ -335,12 +344,21 @@ class WifiScannerModule : Module() {
       }
 
       requestNearbyPermissionIfRequired(promise) {
+        Log.d(
+          TAG,
+          "connectToNetwork nearby permission resolved: traceId=$traceId ssid=$ssid"
+        )
         try {
           if (!wifiManager.isWifiEnabled) {
+            Log.w(TAG, "connectToNetwork rejected: traceId=$traceId reason=WIFI_DISABLED ssid=$ssid")
             promise.reject("WIFI_DISABLED", "Wi-Fi is disabled", null)
             return@requestNearbyPermissionIfRequired
           }
 
+          Log.d(
+            TAG,
+            "connectToNetwork building specifier: traceId=$traceId ssid=$ssid security=$security bssid=$bssid"
+          )
           val builder = WifiNetworkSpecifier.Builder().setSsid(ssid)
           when (security) {
             "wpa2" -> {
@@ -381,6 +399,10 @@ class WifiScannerModule : Module() {
           val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
           if (!hasWriteSettingsPermission()) {
+            Log.w(
+              TAG,
+              "connectToNetwork blocked: traceId=$traceId ssid=$ssid reason=WRITE_SETTINGS_REQUIRED"
+            )
             requestWriteSettingsPermission()
             promise.reject(
               "WRITE_SETTINGS_REQUIRED",
@@ -390,9 +412,17 @@ class WifiScannerModule : Module() {
             return@requestNearbyPermissionIfRequired
           }
 
+          Log.d(
+            TAG,
+            "connectToNetwork requestNetwork: traceId=$traceId ssid=$ssid security=$security"
+          )
           val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
               super.onAvailable(network)
+              Log.d(
+                TAG,
+                "connectToNetwork onAvailable: traceId=$traceId ssid=$ssid durationMs=${System.currentTimeMillis() - connectStart}"
+              )
               promise.resolve(
                 mapOf(
                   "status" to "connected",
@@ -404,17 +434,29 @@ class WifiScannerModule : Module() {
 
             override fun onUnavailable() {
               super.onUnavailable()
+              Log.w(
+                TAG,
+                "connectToNetwork onUnavailable: traceId=$traceId ssid=$ssid durationMs=${System.currentTimeMillis() - connectStart}"
+              )
               promise.reject("CONNECT_ERROR", "Gagal menyambungkan ke $ssid", null)
             }
 
             override fun onLost(network: Network) {
               super.onLost(network)
+              Log.w(
+                TAG,
+                "connectToNetwork onLost: traceId=$traceId ssid=$ssid durationMs=${System.currentTimeMillis() - connectStart}"
+              )
             }
           }
 
           connectivityManager.requestNetwork(request, callback)
         } catch (error: Exception) {
-          Log.e(TAG, "connectToNetwork failed", error)
+          Log.e(
+            TAG,
+            "connectToNetwork failed: traceId=$traceId ssid=$ssid durationMs=${System.currentTimeMillis() - connectStart}",
+            error
+          )
           promise.reject("CONNECT_ERROR", error.message ?: "Unable to connect to Wi-Fi", error)
         }
       }
@@ -471,12 +513,16 @@ class WifiScannerModule : Module() {
       Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
       hasPermission(Manifest.permission.NEARBY_WIFI_DEVICES)
     ) {
+      Log.d(TAG, "requestNearbyPermissionIfRequired: already granted, proceeding")
       onGranted()
       return
     }
 
+    Log.d(TAG, "requestNearbyPermissionIfRequired: NEARBY_WIFI_DEVICES not granted, asking user")
+
     val permissionsManager = appContext.permissions
     if (permissionsManager == null) {
+      Log.e(TAG, "requestNearbyPermissionIfRequired: permissions manager unavailable")
       promise.reject("PERMISSIONS_UNAVAILABLE", "Expo Permissions manager is unavailable", null)
       return
     }
@@ -486,9 +532,14 @@ class WifiScannerModule : Module() {
         PermissionsResponseListener { results ->
           val granted =
             results[Manifest.permission.NEARBY_WIFI_DEVICES]?.status == PermissionsStatus.GRANTED
+          Log.d(
+            TAG,
+            "requestNearbyPermissionIfRequired callback: granted=$granted"
+          )
           if (granted) {
             onGranted()
           } else {
+            Log.w(TAG, "requestNearbyPermissionIfRequired: permission denied by user")
             promise.reject(
               "PERMISSION_DENIED",
               "NEARBY_WIFI_DEVICES permission is required to manage Wi-Fi connections",

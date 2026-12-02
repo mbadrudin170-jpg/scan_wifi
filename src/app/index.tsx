@@ -13,9 +13,11 @@ import {
   type WifiNetwork,
 } from '@/lib/wifi-scanner';
 import * as SecureStore from 'expo-secure-store';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
+  AppStateStatus,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -84,15 +86,46 @@ export async function addCandidatePassword(ssid: string, password: string) {
 }
 
 export async function removeCandidatePassword(ssid: string, password: string) {
-  console.log('[wifi-password] removeCandidatePassword ssid=', ssid, 'password=', password);
+  console.log('[wifi-password] removeCandidatePassword ssid=', ssid, 'password= <redacted>');
   const existing = await getCandidatePasswords(ssid);
   const updated = existing.filter((p) => p !== password);
   await saveCandidatePasswords(ssid, updated);
   console.log('[wifi-password] removeCandidatePassword: removed, new count=', updated.length);
 }
 
+/* ===== Debug instrumentation (auto-connect / background) ===== */
+let debugRenderCount = 0
+let autoConnectInvocationId: string | null = null
+
+function debugId(): string {
+  return `wc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+}
+
+function debugLog(tag: string, event: string, extra?: Record<string, unknown>) {
+  const fields = {
+    event,
+    ts: new Date().toISOString(),
+    ...extra,
+  }
+  console.log(`[${tag}]`, JSON.stringify(fields))
+}
+
+function appStateLabel(state: AppStateStatus): string {
+  switch (state) {
+    case 'active':
+      return 'foreground'
+    case 'background':
+      return 'background'
+    case 'inactive':
+      return 'inactive'
+    default:
+      return state
+  }
+}
+
 export default function HomeScreen() {
   console.log('[HomeScreen] render started');
+  debugLog('HomeScreen', 'render', { renderIndex: ++debugRenderCount });
   const theme = useTheme();
   const inset = useSafeAreaInsets();
   const styles = useMemo(() => homeScreenStyles(theme, inset), [theme, inset]);
@@ -116,63 +149,167 @@ export default function HomeScreen() {
   const [connecting, setConnecting] = useState(false);
   const [connectResult, setConnectResult] = useState<ConnectionOutcome | null>(null);
 
+  const appStateRef = useRef<AppStateStatus | null>(null)
+  const autoConnectRef = useRef<{ invocationId: string; startedAt: number } | null>(null)
+
   const requestPermissions = useCallback(async () => {
-    console.log('[HomeScreen] requestPermissions called');
-    setError(null);
+    const invocationId = debugId()
+    debugLog('HomeScreen', 'call_requested', { function: 'requestPermissions', invocationId })
+    console.log('[HomeScreen] requestPermissions called')
+    setError(null)
+    const startedAt = Date.now()
+    debugLog('HomeScreen', 'started', { function: 'requestPermissions', invocationId })
     try {
-      console.log('[HomeScreen] calling requestWifiPermission()');
-      const granted = await requestWifiPermission();
-      console.log('[HomeScreen] requestWifiPermission result:', granted);
-      console.log('[HomeScreen] calling isWifiEnabled()');
-      const enabled = await isWifiEnabled();
-      console.log('[HomeScreen] isWifiEnabled result:', enabled);
-      setPermissionGranted(granted);
-      setWifiEnabled(enabled);
+      console.log('[HomeScreen] calling requestWifiPermission()')
+      debugLog('HomeScreen', 'call_requested', { function: 'requestWifiPermission', parentInvocationId: invocationId })
+      const permStart = Date.now()
+      const granted = await requestWifiPermission()
+      debugLog('HomeScreen', 'completed', {
+        function: 'requestWifiPermission',
+        parentInvocationId: invocationId,
+        durationMs: Date.now() - permStart,
+        result: granted,
+      })
+      console.log('[HomeScreen] requestWifiPermission result:', granted)
+
+      console.log('[HomeScreen] calling isWifiEnabled()')
+      debugLog('HomeScreen', 'call_requested', { function: 'isWifiEnabled', parentInvocationId: invocationId })
+      const enabledStart = Date.now()
+      const enabled = await isWifiEnabled()
+      debugLog('HomeScreen', 'completed', {
+        function: 'isWifiEnabled',
+        parentInvocationId: invocationId,
+        durationMs: Date.now() - enabledStart,
+        result: enabled,
+      })
+      console.log('[HomeScreen] isWifiEnabled result:', enabled)
+      setPermissionGranted(granted)
+      setWifiEnabled(enabled)
+      debugLog('HomeScreen', 'completed', {
+        function: 'requestPermissions',
+        invocationId,
+        durationMs: Date.now() - startedAt,
+        result: { granted, enabled },
+      })
     } catch (err) {
-      console.log('[HomeScreen] requestPermissions error:', err);
-      setError(err instanceof Error ? err.message : String(err));
+      debugLog('HomeScreen', 'failed', {
+        function: 'requestPermissions',
+        invocationId,
+        durationMs: Date.now() - startedAt,
+        exception: err instanceof Error ? err.message : String(err),
+      })
+      console.log('[HomeScreen] requestPermissions error:', err)
+      setError(err instanceof Error ? err.message : String(err))
     }
-  }, []);
+  }, [])
 
   const loadCapability = useCallback(async () => {
+    const invocationId = debugId()
+    debugLog('HomeScreen', 'call_requested', { function: 'loadCapability', invocationId })
     console.log('[HomeScreen] loadCapability called');
     try {
       console.log('[HomeScreen] calling getWifiCapabilityStatus()');
+      debugLog('HomeScreen', 'call_requested', { function: 'getWifiCapabilityStatus', parentInvocationId: invocationId })
+      const capStart = Date.now()
       const cap = await getWifiCapabilityStatus();
+      debugLog('HomeScreen', 'completed', {
+        function: 'getWifiCapabilityStatus',
+        parentInvocationId: invocationId,
+        durationMs: Date.now() - capStart,
+        result: cap,
+      })
       console.log('[HomeScreen] getWifiCapabilityStatus result:', cap);
       setCapability({
         scan: cap.scan,
         locationPermission: cap.locationPermission,
         nearbyWifiPermission: cap.nearbyWifiPermission,
       });
+      debugLog('HomeScreen', 'completed', {
+        function: 'loadCapability',
+        invocationId,
+        durationMs: Date.now() - capStart,
+        result: { scan: cap.scan, locationPermission: cap.locationPermission, nearbyWifiPermission: cap.nearbyWifiPermission },
+      })
     } catch {
+      debugLog('HomeScreen', 'failed', {
+        function: 'loadCapability',
+        invocationId,
+        reason: 'getWifiCapabilityStatus threw (informational only)',
+      })
       console.log('[HomeScreen] loadCapability error (informational only)');
     }
   }, []);
 
   const handleScan = useCallback(async () => {
+    const invocationId = debugId()
+    debugLog('HomeScreen', 'call_requested', { function: 'handleScan', invocationId })
     console.log('[HomeScreen] handleScan called');
     setError(null);
     setScanning(true);
+    const startedAt = Date.now()
     try {
       console.log('[HomeScreen] calling scanNetworks()');
+      debugLog('HomeScreen', 'call_requested', { function: 'scanNetworks', parentInvocationId: invocationId, options: { allowCached: false, maxAge: 0 } })
+      const scanStart = Date.now()
       const result = await scanNetworks({ allowCached: false, maxAge: 0 });
+      debugLog('HomeScreen', 'completed', {
+        function: 'scanNetworks',
+        parentInvocationId: invocationId,
+        durationMs: Date.now() - scanStart,
+        resultCount: result.length,
+      })
       console.log('[HomeScreen] scanNetworks result:', result, 'count:', result.length);
       setNetworks(result);
+      debugLog('HomeScreen', 'completed', {
+        function: 'handleScan',
+        invocationId,
+        durationMs: Date.now() - startedAt,
+        resultCount: result.length,
+      })
     } catch (err) {
+      debugLog('HomeScreen', 'failed', {
+        function: 'handleScan',
+        invocationId,
+        durationMs: Date.now() - startedAt,
+        exception: err instanceof Error ? err.message : String(err),
+      })
       console.log('[HomeScreen] handleScan error:', err);
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       console.log('[HomeScreen] handleScan finally: setting scanning=false');
       setScanning(false);
+      debugLog('HomeScreen', 'completed', {
+        function: 'handleScan',
+        invocationId,
+        status: 'finally_scanning_false',
+        durationMs: Date.now() - startedAt,
+      })
     }
   }, []);
 
   const tryConnectWithPasswords = useCallback(
     async (passwords: string[]) => {
+      const invocationId = debugId()
+      autoConnectInvocationId = invocationId
+      autoConnectRef.current = { invocationId, startedAt: Date.now() }
+      debugLog('HomeScreen', 'call_requested', {
+        function: 'tryConnectWithPasswords',
+        invocationId,
+        passwordCount: passwords.length,
+        selectedNetworkSsid: selectedNetwork?.ssid ?? null,
+        appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+      })
       console.log('[HomeScreen] tryConnectWithPasswords called, count=', passwords.length);
       if (!selectedNetwork) {
+        debugLog('HomeScreen', 'skipped', {
+          function: 'tryConnectWithPasswords',
+          invocationId,
+          reason: 'no selectedNetwork',
+          appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+        })
         console.log('[HomeScreen] tryConnectWithPasswords: no selectedNetwork, returning');
+        autoConnectInvocationId = null
+        autoConnectRef.current = null
         return;
       }
       if (passwords.length === 0) {
@@ -180,15 +317,43 @@ export default function HomeScreen() {
         setError('Tidak ada sandi yang dicoba');
         setConnecting(false);
         setAutoConnecting(false);
+        debugLog('HomeScreen', 'completed', {
+          function: 'tryConnectWithPasswords',
+          invocationId,
+          status: 'no_passwords',
+          errorSet: 'Tidak ada sandi yang dicoba',
+        })
+        autoConnectInvocationId = null
+        autoConnectRef.current = null
         return;
       }
 
+      const stateBefore = { autoConnecting, connecting, currentTryingIndex }
       setAutoConnecting(true);
       setCurrentTryingIndex(0);
+      debugLog('HomeScreen', 'started', {
+        function: 'tryConnectWithPasswords',
+        invocationId,
+        stateBefore,
+        stateAfter: { autoConnecting: true, connecting, currentTryingIndex: 0 },
+      })
 
+      let lastResult: ConnectionOutcome | null = null
       for (let i = 0; i < passwords.length; i++) {
         const pwd = passwords[i];
-        console.log('[HomeScreen] trying password index=', i, 'password=', pwd);
+        const iterStart = Date.now()
+        const connectInvocationId = debugId()
+        console.log('[HomeScreen] trying password index=', i, 'password= <redacted>');
+        debugLog('HomeScreen', 'iteration_started', {
+          function: 'tryConnectWithPasswords',
+          invocationId,
+          iteration: i,
+          passwordIndex: i,
+          passwordProvided: Boolean(pwd || undefined),
+          connectInvocationId,
+          appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+          stateBeforeIteration: { autoConnecting, connecting, currentTryingIndex },
+        })
         setCurrentTryingIndex(i);
         setPassword(pwd);
 
@@ -197,58 +362,167 @@ export default function HomeScreen() {
           password: pwd || undefined,
           security: selectedNetwork.securityType,
           bssid: selectedNetwork.bssid,
+          traceId: connectInvocationId,
         };
         console.log('[HomeScreen] calling connectToNetwork() with password index=', i);
+        debugLog('HomeScreen', 'call_requested', {
+          function: 'connectToNetwork',
+          parentInvocationId: invocationId,
+          invocationId: connectInvocationId,
+          iteration: i,
+          ssid: selectedNetwork.ssid,
+          security: selectedNetwork.securityType,
+          bssid: selectedNetwork.bssid,
+          passwordProvided: Boolean(options.password),
+          appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+        })
         try {
+          const connectStart = Date.now()
           const result: ConnectionOutcome = await connectToNetwork(options);
+          const connectDuration = Date.now() - connectStart
           console.log('[HomeScreen] connectToNetwork result for index', i, ':', result);
+          debugLog('HomeScreen', 'completed', {
+            function: 'connectToNetwork',
+            parentInvocationId: invocationId,
+            invocationId: connectInvocationId,
+            iteration: i,
+            durationMs: connectDuration,
+            result,
+            appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+          })
           setConnectResult(result);
+          lastResult = result
 
           if (result.status === 'connected' || result.status === 'presented') {
             console.log('[HomeScreen] connection succeeded with password index=', i);
+            debugLog('HomeScreen', 'completed', {
+              function: 'tryConnectWithPasswords',
+              invocationId,
+              status: 'connected',
+              successIteration: i,
+              totalDurationMs: Date.now() - (autoConnectRef.current?.startedAt ?? Date.now()),
+              lastResult,
+            })
             await saveWifiPassword(selectedNetwork.ssid, pwd);
             await saveCandidatePasswords(selectedNetwork.ssid, passwords);
             setRememberPassword(true);
             setAutoConnecting(false);
             setConnecting(false);
+            debugLog('HomeScreen', 'completed', {
+              function: 'tryConnectWithPasswords',
+              invocationId,
+              status: 'connected_saved',
+              successIteration: i,
+            })
+            autoConnectInvocationId = null
+            autoConnectRef.current = null
             return;
           } else if (result.status === 'failed') {
             console.log('[HomeScreen] connection failed with password index=', i, ', trying next');
+            debugLog('HomeScreen', 'iteration_completed', {
+              function: 'tryConnectWithPasswords',
+              invocationId,
+              iteration: i,
+              status: 'failed',
+              durationMs: Date.now() - iterStart,
+              result,
+              appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+            })
             if (i === passwords.length - 1) {
               console.log('[HomeScreen] all passwords exhausted');
               setError('Semua sandi gagal mencoba terhubung');
               setAutoConnecting(false);
               setConnecting(false);
+              debugLog('HomeScreen', 'completed', {
+                function: 'tryConnectWithPasswords',
+                invocationId,
+                status: 'all_passwords_exhausted',
+                durationMs: Date.now() - (autoConnectRef.current?.startedAt ?? Date.now()),
+                lastResult,
+              })
+              autoConnectInvocationId = null
+              autoConnectRef.current = null
             }
           } else {
             console.log('[HomeScreen] unexpected status:', result.status, ', treating as failure');
+            debugLog('HomeScreen', 'iteration_completed', {
+              function: 'tryConnectWithPasswords',
+              invocationId,
+              iteration: i,
+              status: 'unexpected_status_treated_as_failure',
+              resultStatus: result.status,
+              durationMs: Date.now() - iterStart,
+              result,
+              appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+            })
             if (i === passwords.length - 1) {
               setError('Semua sandi gagal mencoba terhubung');
               setAutoConnecting(false);
               setConnecting(false);
+              debugLog('HomeScreen', 'completed', {
+                function: 'tryConnectWithPasswords',
+                invocationId,
+                status: 'all_passwords_exhausted_unexpected_status',
+                durationMs: Date.now() - (autoConnectRef.current?.startedAt ?? Date.now()),
+                lastResult,
+              })
+              autoConnectInvocationId = null
+              autoConnectRef.current = null
             }
           }
         } catch (err) {
+          debugLog('HomeScreen', 'failed', {
+            function: 'connectToNetwork',
+            parentInvocationId: invocationId,
+            invocationId: connectInvocationId,
+            iteration: i,
+            durationMs: Date.now() - iterStart,
+            exception: err instanceof Error ? err.message : String(err),
+            appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+          })
           console.log('[HomeScreen] connectToNetwork threw error for index', i, ':', err);
           if (i === passwords.length - 1) {
             console.log('[HomeScreen] all passwords exhausted after errors');
             setError(err instanceof Error ? err.message : 'Semua sandi gagal mencoba terhubung');
             setAutoConnecting(false);
             setConnecting(false);
+            debugLog('HomeScreen', 'failed', {
+              function: 'tryConnectWithPasswords',
+              invocationId,
+              status: 'all_passwords_exhausted_after_errors',
+              durationMs: Date.now() - (autoConnectRef.current?.startedAt ?? Date.now()),
+              exception: err instanceof Error ? err.message : String(err),
+            })
+            autoConnectInvocationId = null
+            autoConnectRef.current = null
           }
         }
       }
+      debugLog('HomeScreen', 'completed', {
+        function: 'tryConnectWithPasswords',
+        invocationId,
+        status: 'loop_ended_without_terminal_status',
+        lastResult,
+        durationMs: Date.now() - (autoConnectRef.current?.startedAt ?? Date.now()),
+        appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+      })
+      autoConnectInvocationId = null
+      autoConnectRef.current = null
     },
     [selectedNetwork]
   );
 
   const handleConnectManual = useCallback(async () => {
+    const invocationId = debugId()
+    debugLog('HomeScreen', 'call_requested', { function: 'handleConnectManual', invocationId, selectedNetworkSsid: selectedNetwork?.ssid ?? null })
     console.log('[HomeScreen] handleConnectManual called');
     if (!selectedNetwork) {
+      debugLog('HomeScreen', 'skipped', { function: 'handleConnectManual', invocationId, reason: 'no selectedNetwork' })
       console.log('[HomeScreen] handleConnectManual: no selectedNetwork, returning');
       return;
     }
     if (!password.trim()) {
+      debugLog('HomeScreen', 'skipped', { function: 'handleConnectManual', invocationId, reason: 'password empty' })
       console.log('[HomeScreen] handleConnectManual: password empty');
       setError('Masukkan sandi terlebih dahulu');
       return;
@@ -257,16 +531,44 @@ export default function HomeScreen() {
     setConnecting(true);
     setConnectResult(null);
     setAutoConnecting(false);
+    const startedAt = Date.now()
+    debugLog('HomeScreen', 'started', {
+      function: 'handleConnectManual',
+      invocationId,
+      stateBefore: { connecting: false, autoConnecting: false },
+      stateAfter: { connecting: true, autoConnecting: false },
+      appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+    })
     try {
       const options: ConnectionOptions = {
         ssid: selectedNetwork.ssid,
         password: password || undefined,
         security: selectedNetwork.securityType,
         bssid: selectedNetwork.bssid,
+        traceId: invocationId,
       };
-      console.log('[HomeScreen] handleConnectManual options:', options);
+      console.log('[HomeScreen] handleConnectManual options:', { ssid: options.ssid, security: options.security, bssid: options.bssid, passwordProvided: Boolean(options.password) });
       console.log('[HomeScreen] calling connectToNetwork()');
+      debugLog('HomeScreen', 'call_requested', {
+        function: 'connectToNetwork',
+        parentInvocationId: invocationId,
+        invocationId,
+        ssid: selectedNetwork.ssid,
+        security: selectedNetwork.securityType,
+        bssid: selectedNetwork.bssid,
+        passwordProvided: Boolean(options.password),
+        appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+      })
+      const connectStart = Date.now()
       const result: ConnectionOutcome = await connectToNetwork(options);
+      debugLog('HomeScreen', 'completed', {
+        function: 'connectToNetwork',
+        parentInvocationId: invocationId,
+        invocationId,
+        durationMs: Date.now() - connectStart,
+        result,
+        appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+      })
       console.log('[HomeScreen] handleConnectManual result:', result);
       setConnectResult(result);
       if (rememberPassword && selectedNetwork?.ssid && result.status !== 'failed') {
@@ -277,32 +579,104 @@ export default function HomeScreen() {
       if (!rememberPassword && selectedNetwork?.ssid && result.status === 'failed') {
         await removeWifiPassword(selectedNetwork.ssid);
       }
+      debugLog('HomeScreen', 'completed', {
+        function: 'handleConnectManual',
+        invocationId,
+        durationMs: Date.now() - startedAt,
+        result,
+        appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+      })
     } catch (err) {
+      debugLog('HomeScreen', 'failed', {
+        function: 'handleConnectManual',
+        invocationId,
+        durationMs: Date.now() - startedAt,
+        exception: err instanceof Error ? err.message : String(err),
+        appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+      })
       console.log('[HomeScreen] handleConnectManual error:', err);
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       console.log('[HomeScreen] handleConnectManual finally: setting connecting=false');
       setConnecting(false);
+      debugLog('HomeScreen', 'completed', {
+        function: 'handleConnectManual',
+        invocationId,
+        status: 'finally_connecting_false',
+        appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+      })
     }
   }, [selectedNetwork, password, rememberPassword]);
 
   const handleConnectAuto = useCallback(async () => {
+    const invocationId = debugId()
+    autoConnectInvocationId = invocationId
+    autoConnectRef.current = { invocationId, startedAt: Date.now() }
+    debugLog('HomeScreen', 'call_requested', {
+      function: 'handleConnectAuto',
+      invocationId,
+      selectedNetworkSsid: selectedNetwork?.ssid ?? null,
+      appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+    })
     console.log('[HomeScreen] handleConnectAuto called');
     if (!selectedNetwork) {
+      debugLog('HomeScreen', 'skipped', { function: 'handleConnectAuto', invocationId, reason: 'no selectedNetwork' })
       console.log('[HomeScreen] handleConnectAuto: no selectedNetwork, returning');
+      autoConnectInvocationId = null
+      autoConnectRef.current = null
       return;
     }
     const passwords = await getCandidatePasswords(selectedNetwork.ssid);
     console.log('[HomeScreen] handleConnectAuto candidate passwords:', passwords);
+    debugLog('HomeScreen', 'completed', {
+      function: 'getCandidatePasswords',
+      parentInvocationId: invocationId,
+      ssid: selectedNetwork.ssid,
+      passwordCount: passwords.length,
+      appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+    })
     if (passwords.length === 0) {
       console.log('[HomeScreen] handleConnectAuto: no candidate passwords');
       setError('Tidak ada sandi dalam daftar otomatis');
+      debugLog('HomeScreen', 'completed', {
+        function: 'handleConnectAuto',
+        invocationId,
+        status: 'no_candidate_passwords',
+        errorSet: 'Tidak ada sandi dalam daftar otomatis',
+        appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+      })
+      autoConnectInvocationId = null
+      autoConnectRef.current = null
       return;
     }
+    debugLog('HomeScreen', 'started', {
+      function: 'handleConnectAuto',
+      invocationId,
+      passwordCount: passwords.length,
+      stateBefore: { autoConnecting },
+      stateAfter: { autoConnecting: true },
+      appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+    })
     await tryConnectWithPasswords(passwords);
+    debugLog('HomeScreen', 'completed', {
+      function: 'handleConnectAuto',
+      invocationId,
+      status: 'delegated_to_tryConnectWithPasswords',
+      passwordCount: passwords.length,
+      appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+    })
   }, [selectedNetwork, tryConnectWithPasswords]);
 
   const closeConnect = useCallback(() => {
+    const invocationId = debugId()
+    debugLog('HomeScreen', 'call_requested', {
+      function: 'closeConnect',
+      invocationId,
+      selectedNetworkSsid: selectedNetwork?.ssid ?? null,
+      autoConnecting,
+      connecting,
+      appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+    })
     console.log('[HomeScreen] closeConnect called');
     setSelectedNetwork(null);
     setPassword('');
@@ -311,10 +685,20 @@ export default function HomeScreen() {
     setAutoConnecting(false);
     setCurrentTryingIndex(0);
     setConnectResult(null);
+    if (autoConnectInvocationId === invocationId || autoConnectRef.current?.invocationId === invocationId) {
+      autoConnectInvocationId = null
+      autoConnectRef.current = null
+    }
+    debugLog('HomeScreen', 'completed', { function: 'closeConnect', invocationId })
   }, []);
 
   const addCandidate = useCallback(async () => {
-    console.log('[HomeScreen] addCandidate called, password=', newCandidatePassword);
+    console.log('[HomeScreen] addCandidate called, password= <redacted>');
+    debugLog('HomeScreen', 'call_requested', {
+      function: 'addCandidate',
+      selectedNetworkSsid: selectedNetwork?.ssid ?? null,
+      newCandidatePasswordProvided: Boolean(newCandidatePassword.trim()),
+    })
     if (!selectedNetwork) return;
     if (!newCandidatePassword.trim()) return;
 
@@ -331,16 +715,30 @@ export default function HomeScreen() {
     setCandidatePasswords(updated);
     setNewCandidatePassword('');
     console.log('[HomeScreen] addCandidate done, count=', updated.length);
+    debugLog('HomeScreen', 'completed', {
+      function: 'addCandidate',
+      selectedNetworkSsid: selectedNetwork?.ssid ?? null,
+      candidateCount: updated.length,
+    })
   }, [selectedNetwork, newCandidatePassword, candidatePasswords]);
 
   const removeCandidate = useCallback(
     async (pwd: string) => {
-      console.log('[HomeScreen] removeCandidate called, password=', pwd);
+      console.log('[HomeScreen] removeCandidate called, password= <redacted>');
+      debugLog('HomeScreen', 'call_requested', {
+        function: 'removeCandidate',
+        selectedNetworkSsid: selectedNetwork?.ssid ?? null,
+      })
       if (!selectedNetwork) return;
       await removeCandidatePassword(selectedNetwork.ssid, pwd);
       const updated = await getCandidatePasswords(selectedNetwork.ssid);
       setCandidatePasswords(updated);
       console.log('[HomeScreen] removeCandidate done, count=', updated.length);
+      debugLog('HomeScreen', 'completed', {
+        function: 'removeCandidate',
+        selectedNetworkSsid: selectedNetwork?.ssid ?? null,
+        candidateCount: updated.length,
+      })
     },
     [selectedNetwork]
   );
@@ -350,6 +748,40 @@ export default function HomeScreen() {
     requestPermissions();
     loadCapability();
   }, [requestPermissions, loadCapability]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextAppState: AppStateStatus) => {
+      const prev = appStateRef.current
+      const prevLabel = prev == null ? 'unknown' : appStateLabel(prev)
+      const nextLabel = appStateLabel(nextAppState)
+      appStateRef.current = nextAppState
+      debugLog('HomeScreen', 'appStateChange', {
+        previous: prevLabel,
+        current: nextLabel,
+        autoConnecting,
+        connecting,
+        currentTryingIndex,
+        candidatePasswordsCount: candidatePasswords.length,
+        selectedNetworkSsid: selectedNetwork?.ssid ?? null,
+        autoConnectInvocationId: autoConnectRef.current?.invocationId ?? null,
+      })
+      console.log(
+        '[HomeScreen] AppState changed:',
+        prevLabel,
+        '->',
+        nextLabel,
+        '| autoConnecting=',
+        autoConnecting,
+        '| connecting=',
+        connecting,
+        '| currentTryingIndex=',
+        currentTryingIndex,
+      )
+    })
+    return () => {
+      subscription.remove()
+    }
+  }, [autoConnecting, connecting, currentTryingIndex, candidatePasswords.length, selectedNetwork?.ssid])
 
   if (Platform.OS !== 'android') {
     console.log('[HomeScreen] not android, returning android-only message');
