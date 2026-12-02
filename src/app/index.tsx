@@ -4,6 +4,7 @@ import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
   connectToNetwork,
+  getCurrentNetwork,
   getWifiCapabilityStatus,
   isWifiEnabled,
   requestWifiPermission,
@@ -183,12 +184,15 @@ export default function HomeScreen() {
   const [rememberPassword, setRememberPassword] = useState(true);
   const [candidatePasswords, setCandidatePasswords] = useState<string[]>([]);
   const [newCandidatePassword, setNewCandidatePassword] = useState('');
+  const [showAllCandidates, setShowAllCandidates] = useState(false);
+  const [candidateOffset, setCandidateOffset] = useState(0);
   const [autoConnecting, setAutoConnecting] = useState(false);
   const [currentTryingIndex, setCurrentTryingIndex] = useState(0);
   const [connecting, setConnecting] = useState(false);
   const [connectResult, setConnectResult] = useState<ConnectionOutcome | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showNewCandidatePassword, setShowNewCandidatePassword] = useState(false);
+  const [currentNetwork, setCurrentNetwork] = useState<WifiNetwork | null>(null);
 
   const appStateRef = useRef<AppStateStatus | null>(null);
   const autoConnectRef = useRef<{ invocationId: string; startedAt: number } | null>(null);
@@ -291,6 +295,42 @@ export default function HomeScreen() {
         reason: 'getWifiCapabilityStatus threw (informational only)',
       });
       console.log('[HomeScreen] loadCapability error (informational only)');
+    }
+  }, []);
+
+  const loadCurrentNetwork = useCallback(async () => {
+    const invocationId = debugId();
+    debugLog('HomeScreen', 'call_requested', { function: 'loadCurrentNetwork', invocationId });
+    console.log('[HomeScreen] loadCurrentNetwork called');
+    try {
+      console.log('[HomeScreen] calling getCurrentNetwork()');
+      debugLog('HomeScreen', 'call_requested', {
+        function: 'getCurrentNetwork',
+        parentInvocationId: invocationId,
+      });
+      const start = Date.now();
+      const network = await getCurrentNetwork();
+      debugLog('HomeScreen', 'completed', {
+        function: 'getCurrentNetwork',
+        parentInvocationId: invocationId,
+        durationMs: Date.now() - start,
+        result: network,
+      });
+      console.log('[HomeScreen] getCurrentNetwork result:', network);
+      setCurrentNetwork(network);
+      debugLog('HomeScreen', 'completed', {
+        function: 'loadCurrentNetwork',
+        invocationId,
+        durationMs: Date.now() - start,
+        result: network,
+      });
+    } catch {
+      debugLog('HomeScreen', 'failed', {
+        function: 'loadCurrentNetwork',
+        invocationId,
+        reason: 'getCurrentNetwork threw (informational only)',
+      });
+      console.log('[HomeScreen] loadCurrentNetwork error (informational only)');
     }
   }, []);
 
@@ -822,7 +862,8 @@ export default function HomeScreen() {
     console.log('[HomeScreen] useEffect: running initial setup');
     requestPermissions();
     loadCapability();
-  }, [requestPermissions, loadCapability]);
+    loadCurrentNetwork();
+  }, [requestPermissions, loadCapability, loadCurrentNetwork]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextAppState: AppStateStatus) => {
@@ -957,7 +998,6 @@ export default function HomeScreen() {
                   console.log('[HomeScreen] network tapped:', item.ssid);
                   setSelectedNetwork(item);
                   setConnectResult(null);
-                  setRememberPassword(false);
                   setAutoConnecting(false);
                   setCurrentTryingIndex(0);
                   try {
@@ -978,7 +1018,13 @@ export default function HomeScreen() {
                     setPassword('');
                   }
                 }}
-                style={styles.networkItem}
+                style={[
+                  styles.networkItem,
+                  currentNetwork?.bssid === item.bssid && {
+                    borderColor: '#1e7a34',
+                    borderWidth: 2,
+                  },
+                ]}
               >
                 <ThemedView>
                   <ThemedText type="smallBold" style={styles.networkSsid}>
@@ -1071,22 +1117,71 @@ export default function HomeScreen() {
 
                     {candidatePasswords.length > 0 && (
                       <ThemedView>
-                        {candidatePasswords.map((pwd, idx) => (
-                          <ThemedView key={pwd} style={styles.candidateItem}>
-                            <ThemedText type="small" style={styles.candidateText}>
-                              Sandi {idx + 1}: {pwd}
-                            </ThemedText>
-                            <TouchableOpacity
-                              onPress={() => removeCandidate(pwd)}
-                              disabled={autoConnecting}
-                              style={styles.deleteTouch}
-                            >
-                              <ThemedText type="smallBold" style={styles.deleteText}>
-                                Hapus
-                              </ThemedText>
-                            </TouchableOpacity>
+                        {candidatePasswords
+                          .slice(
+                            showAllCandidates ? 0 : candidateOffset,
+                            showAllCandidates
+                              ? candidatePasswords.length
+                              : candidateOffset + 10
+                          )
+                          .map((pwd, idx) => {
+                            const realIdx = showAllCandidates
+                              ? idx
+                              : candidateOffset + idx;
+                            return (
+                              <ThemedView key={pwd} style={styles.candidateItem}>
+                                <ThemedText type="small" style={styles.candidateText}>
+                                  Sandi {realIdx + 1}: {pwd}
+                                </ThemedText>
+                                <TouchableOpacity
+                                  onPress={() => removeCandidate(pwd)}
+                                  disabled={autoConnecting}
+                                  style={styles.deleteTouch}
+                                >
+                                  <ThemedText type="smallBold" style={styles.deleteText}>
+                                    Hapus
+                                  </ThemedText>
+                                </TouchableOpacity>
+                              </ThemedView>
+                            );
+                          })}
+                        {!showAllCandidates && candidateOffset + 10 < candidatePasswords.length || !showAllCandidates && candidatePasswords.length > 10 || showAllCandidates && candidatePasswords.length > 10 ? (
+                          <ThemedView style={styles.candidateButtonRow}>
+                            {!showAllCandidates && candidateOffset + 10 < candidatePasswords.length && (
+                              <TouchableOpacity
+                                style={styles.candidateButton}
+                                onPress={() => setCandidateOffset((prev) => prev + 10)}
+                              >
+                                <ThemedText type="smallBold" style={styles.candidateButtonText}>
+                                  Lihat 10 seanjutnya
+                                </ThemedText>
+                              </TouchableOpacity>
+                            )}
+                            {!showAllCandidates && candidatePasswords.length > 10 && (
+                              <TouchableOpacity
+                                style={styles.candidateButton}
+                                onPress={() => setShowAllCandidates(true)}
+                              >
+                                <ThemedText type="smallBold" style={styles.candidateButtonText}>
+                                  Lihat semua
+                                </ThemedText>
+                              </TouchableOpacity>
+                            )}
+                            {showAllCandidates && candidatePasswords.length > 10 && (
+                              <TouchableOpacity
+                                style={styles.candidateButton}
+                                onPress={() => {
+                                  setShowAllCandidates(false);
+                                  setCandidateOffset(0);
+                                }}
+                              >
+                                <ThemedText type="smallBold" style={styles.candidateButtonText}>
+                                  Tampilkan 10 saja
+                                </ThemedText>
+                              </TouchableOpacity>
+                            )}
                           </ThemedView>
-                        ))}
+                        ) : null}
                       </ThemedView>
                     )}
                   </ThemedView>
@@ -1327,6 +1422,23 @@ function homeScreenStyles(theme: ReturnType<typeof useTheme>, inset: { top: numb
     candidateText: { color: theme.textSecondary, flex: 1 },
     deleteTouch: { paddingHorizontal: Spacing.two },
     deleteText: { color: '#b3261e' },
+    candidateButton: {
+      marginTop: Spacing.one,
+      paddingVertical: Spacing.one,
+      paddingHorizontal: Spacing.two,
+      borderWidth: 1,
+      borderColor: theme.textSecondary,
+      borderRadius: Spacing.one,
+      alignSelf: 'flex-start',
+      marginRight: Spacing.two,
+    },
+    candidateButtonRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      marginTop: Spacing.one,
+    },
+    candidateButtonText: { color: theme.textSecondary, fontSize: 12 },
     switchRow: { flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.two },
     switchLabel: { color: theme.textSecondary, marginLeft: Spacing.two },
     securityNote: { color: theme.textSecondary, marginBottom: Spacing.two },
