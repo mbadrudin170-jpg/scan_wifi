@@ -64,7 +64,7 @@ export async function addGlobalCandidatePassword(password: string) {
   console.log('[wifi-password] addGlobalCandidatePassword password= <redacted>');
   const existing = await getGlobalCandidatePasswords();
   if (!existing.includes(password)) {
-    const updated = [...existing, password];
+    const updated = [password, ...existing];
     await saveGlobalCandidatePasswords(updated);
     console.log('[wifi-password] addGlobalCandidatePassword: added, new count=', updated.length);
   } else {
@@ -116,7 +116,7 @@ export async function addCandidatePassword(ssid: string, password: string) {
   console.log('[wifi-password] addCandidatePassword ssid=', ssid, 'password=', password);
   const existing = await getCandidatePasswords(ssid);
   if (!existing.includes(password)) {
-    const updated = [...existing, password];
+    const updated = [password, ...existing];
     await saveCandidatePasswords(ssid, updated);
     console.log('[wifi-password] addCandidatePassword: added, new count=', updated.length);
   } else {
@@ -180,7 +180,7 @@ export default function HomeScreen() {
   } | null>(null);
   const [selectedNetwork, setSelectedNetwork] = useState<WifiNetwork | null>(null);
   const [password, setPassword] = useState('');
-  const [rememberPassword, setRememberPassword] = useState(false);
+  const [rememberPassword, setRememberPassword] = useState(true);
   const [candidatePasswords, setCandidatePasswords] = useState<string[]>([]);
   const [newCandidatePassword, setNewCandidatePassword] = useState('');
   const [autoConnecting, setAutoConnecting] = useState(false);
@@ -189,8 +189,6 @@ export default function HomeScreen() {
   const [connectResult, setConnectResult] = useState<ConnectionOutcome | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showNewCandidatePassword, setShowNewCandidatePassword] = useState(false);
-  const [passwordLength, setPasswordLength] = useState(0);
-  const [newCandidatePasswordLength, setNewCandidatePasswordLength] = useState(0);
 
   const appStateRef = useRef<AppStateStatus | null>(null);
   const autoConnectRef = useRef<{ invocationId: string; startedAt: number } | null>(null);
@@ -1018,10 +1016,7 @@ export default function HomeScreen() {
                     placeholder="Masukkan sandi untuk manual"
                     secureTextEntry={!showPassword}
                     value={password}
-                    onChangeText={(text) => {
-                      setPassword(text);
-                      setPasswordLength(text.length);
-                    }}
+                    onChangeText={setPassword}
                     style={styles.passwordInput}
                   />
                   <TouchableOpacity
@@ -1034,7 +1029,7 @@ export default function HomeScreen() {
                   </TouchableOpacity>
                   {password.length >= 8 && (
                     <ThemedText type="small" style={styles.passwordLengthIcon}>
-                      ✅
+                      {password.length}
                     </ThemedText>
                   )}
 
@@ -1047,10 +1042,7 @@ export default function HomeScreen() {
                         placeholder="Tambah sandi baru"
                         secureTextEntry={!showNewCandidatePassword}
                         value={newCandidatePassword}
-                        onChangeText={(text) => {
-                          setNewCandidatePassword(text);
-                          setNewCandidatePasswordLength(text.length);
-                        }}
+                        onChangeText={setNewCandidatePassword}
                         style={styles.candidateInput}
                       />
                       <TouchableOpacity
@@ -1063,7 +1055,7 @@ export default function HomeScreen() {
                       </TouchableOpacity>
                       {newCandidatePassword.length >= 8 && (
                         <ThemedText type="small" style={styles.passwordLengthIcon}>
-                          ✅
+                          {newCandidatePassword.length}
                         </ThemedText>
                       )}
                       <TouchableOpacity
