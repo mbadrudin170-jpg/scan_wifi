@@ -19,6 +19,7 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
   StatusBar,
   StyleSheet,
   Switch,
@@ -369,7 +370,11 @@ export default function HomeScreen() {
     <ThemedView style={styles.container}>
       <StatusBar barStyle="dark-content" />
       <KeyboardAvoidingView behavior="padding" style={styles.keyboardAvoiding}>
-        <ThemedView style={styles.content}>
+        <ScrollView
+          style={styles.scrollContainer}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
           <ThemedText type="title" style={styles.title}>
             Scan WiFi Sekitar
           </ThemedText>
@@ -438,6 +443,7 @@ export default function HomeScreen() {
           <FlatList
             data={networks}
             keyExtractor={(item) => item.bssid || item.ssid}
+            scrollEnabled={false}
             renderItem={({ item }) => (
               <TouchableOpacity
                 onPress={async () => {
@@ -490,7 +496,6 @@ export default function HomeScreen() {
                 </ThemedView>
               </TouchableOpacity>
             )}
-            contentContainerStyle={styles.flatListContentContainer}
           />
 
           {selectedNetwork && (
@@ -668,7 +673,7 @@ export default function HomeScreen() {
               )}
             </ThemedView>
           )}
-        </ThemedView>
+        </ScrollView>
       </KeyboardAvoidingView>
     </ThemedView>
   );
@@ -685,7 +690,12 @@ function homeScreenStyles(theme: ReturnType<typeof useTheme>) {
 
     container: { flex: 1 },
     keyboardAvoiding: { flex: 1 },
-    content: { paddingTop: Spacing.six, paddingHorizontal: Spacing.six },
+    scrollContainer: { flex: 1 },
+    scrollContent: {
+      paddingTop: Spacing.six,
+      paddingHorizontal: Spacing.six,
+      paddingBottom: Spacing.six + BottomTabInset,
+    },
     title: { marginBottom: Spacing.three },
 
     capabilityBox: {
@@ -729,10 +739,6 @@ function homeScreenStyles(theme: ReturnType<typeof useTheme>) {
     networkBssid: { color: theme.textSecondary },
     networkFrequency: { color: theme.textSecondary },
     networkSecurity: { color: theme.textSecondary, marginTop: Spacing.one },
-    flatListContentContainer: {
-      paddingHorizontal: Spacing.six,
-      paddingBottom: Spacing.six + BottomTabInset,
-    },
 
     connectCard: {
       marginTop: Spacing.three,
