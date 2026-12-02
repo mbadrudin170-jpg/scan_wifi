@@ -16,7 +16,6 @@ export default function AppTabs() {
         tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarShowLabel: true,
-        tabBarShowIcon: true,
       }}
     >
       <Tabs.Screen
