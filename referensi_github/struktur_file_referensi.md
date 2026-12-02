@@ -1,0 +1,309 @@
+## Struktur: munim-wifi
+
+<pre>
+.
+├── <a href="./munim-wifi/android">android</a>
+│   └── <a href="./munim-wifi/android/src">src</a>
+│       └── <a href="./munim-wifi/android/src/main">main</a>
+│           ├── <a href="./munim-wifi/android/src/main/cpp">cpp</a>
+│           └── <a href="./munim-wifi/android/src/main/java">java</a>
+│               └── <a href="./munim-wifi/android/src/main/java/com">com</a>
+│                   ├── <a href="./munim-wifi/android/src/main/java/com/margelo">margelo</a>
+│                   │   └── <a href="./munim-wifi/android/src/main/java/com/margelo/nitro">nitro</a>
+│                   │       └── <a href="./munim-wifi/android/src/main/java/com/margelo/nitro/munimwifi">munimwifi</a>
+│                   └── <a href="./munim-wifi/android/src/main/java/com/munimwifi">munimwifi</a>
+├── <a href="./munim-wifi/example">example</a>
+│   └── <a href="./munim-wifi/example/.bundle">.bundle</a>
+├── <a href="./munim-wifi/ios">ios</a>
+├── <a href="./munim-wifi/munim-wifi-main">munim-wifi-main</a>
+│   └── <a href="./munim-wifi/munim-wifi-main/.github">.github</a>
+│       ├── <a href="./munim-wifi/munim-wifi-main/.github/resources">resources</a>
+│       └── <a href="./munim-wifi/munim-wifi-main/.github/workflows">workflows</a>
+├── <a href="./munim-wifi/nitrogen">nitrogen</a>
+│   └── <a href="./munim-wifi/nitrogen/generated">generated</a>
+│       ├── <a href="./munim-wifi/nitrogen/generated/android">android</a>
+│       │   ├── <a href="./munim-wifi/nitrogen/generated/android/c++">c++</a>
+│       │   └── <a href="./munim-wifi/nitrogen/generated/android/kotlin">kotlin</a>
+│       │       └── <a href="./munim-wifi/nitrogen/generated/android/kotlin/com">com</a>
+│       │           └── <a href="./munim-wifi/nitrogen/generated/android/kotlin/com/margelo">margelo</a>
+│       │               └── <a href="./munim-wifi/nitrogen/generated/android/kotlin/com/margelo/nitro">nitro</a>
+│       │                   └── <a href="./munim-wifi/nitrogen/generated/android/kotlin/com/margelo/nitro/munimwifi">munimwifi</a>
+│       ├── <a href="./munim-wifi/nitrogen/generated/ios">ios</a>
+│       │   ├── <a href="./munim-wifi/nitrogen/generated/ios/c++">c++</a>
+│       │   └── <a href="./munim-wifi/nitrogen/generated/ios/swift">swift</a>
+│       └── <a href="./munim-wifi/nitrogen/generated/shared">shared</a>
+│           └── <a href="./munim-wifi/nitrogen/generated/shared/c++">c++</a>
+├── <a href="./munim-wifi/scripts">scripts</a>
+└── <a href="./munim-wifi/src">src</a>
+    ├── <a href="./munim-wifi/src/specs">specs</a>
+    └── <a href="./munim-wifi/src/__tests__">__tests__</a>
+</pre>
+
+---
+
+## Struktur: react-native-wifi-aware
+
+<pre>
+.
+├── <a href="./react-native-wifi-aware/android">android</a>
+│   └── <a href="./react-native-wifi-aware/android/src">src</a>
+│       └── <a href="./react-native-wifi-aware/android/src/main">main</a>
+│           ├── <a href="./react-native-wifi-aware/android/src/main/cpp">cpp</a>
+│           └── <a href="./react-native-wifi-aware/android/src/main/java">java</a>
+│               └── <a href="./react-native-wifi-aware/android/src/main/java/com">com</a>
+│                   └── <a href="./react-native-wifi-aware/android/src/main/java/com/margelo">margelo</a>
+│                       └── <a href="./react-native-wifi-aware/android/src/main/java/com/margelo/nitro">nitro</a>
+│                           └── <a href="./react-native-wifi-aware/android/src/main/java/com/margelo/nitro/wifiaware">wifiaware</a>
+│                               └── <a href="./react-native-wifi-aware/android/src/main/java/com/margelo/nitro/wifiaware/support">support</a>
+├── <a href="./react-native-wifi-aware/docs">docs</a>
+│   └── <a href="./react-native-wifi-aware/docs/demo">demo</a>
+├── <a href="./react-native-wifi-aware/example">example</a>
+│   ├── <a href="./react-native-wifi-aware/example/assets">assets</a>
+│   └── <a href="./react-native-wifi-aware/example/src">src</a>
+│       ├── <a href="./react-native-wifi-aware/example/src/components">components</a>
+│       └── <a href="./react-native-wifi-aware/example/src/screens">screens</a>
+├── <a href="./react-native-wifi-aware/ios">ios</a>
+│   └── <a href="./react-native-wifi-aware/ios/Support">Support</a>
+├── <a href="./react-native-wifi-aware/plugin">plugin</a>
+│   └── <a href="./react-native-wifi-aware/plugin/src">src</a>
+│       └── <a href="./react-native-wifi-aware/plugin/src/__tests__">__tests__</a>
+├── <a href="./react-native-wifi-aware/react-native-wifi-aware-main">react-native-wifi-aware-main</a>
+│   ├── <a href="./react-native-wifi-aware/react-native-wifi-aware-main/.github">.github</a>
+│   │   ├── <a href="./react-native-wifi-aware/react-native-wifi-aware-main/.github/actions">actions</a>
+│   │   │   └── <a href="./react-native-wifi-aware/react-native-wifi-aware-main/.github/actions/setup">setup</a>
+│   │   ├── <a href="./react-native-wifi-aware/react-native-wifi-aware-main/.github/ISSUE_TEMPLATE">ISSUE_TEMPLATE</a>
+│   │   └── <a href="./react-native-wifi-aware/react-native-wifi-aware-main/.github/workflows">workflows</a>
+│   └── <a href="./react-native-wifi-aware/react-native-wifi-aware-main/.yarn">.yarn</a>
+│       └── <a href="./react-native-wifi-aware/react-native-wifi-aware-main/.yarn/releases">releases</a>
+└── <a href="./react-native-wifi-aware/src">src</a>
+    ├── <a href="./react-native-wifi-aware/src/__mocks__">__mocks__</a>
+    ├── <a href="./react-native-wifi-aware/src/specs">specs</a>
+    ├── <a href="./react-native-wifi-aware/src/__tests__">__tests__</a>
+    └── <a href="./react-native-wifi-aware/src/types">types</a>
+</pre>
+
+---
+
+## Struktur: WiFiAnalyzer
+
+<pre>
+.
+├── <a href="./WiFiAnalyzer/app">app</a>
+│   └── <a href="./WiFiAnalyzer/app/src">src</a>
+│       ├── <a href="./WiFiAnalyzer/app/src/androidTest">androidTest</a>
+│       │   └── <a href="./WiFiAnalyzer/app/src/androidTest/kotlin">kotlin</a>
+│       │       └── <a href="./WiFiAnalyzer/app/src/androidTest/kotlin/com">com</a>
+│       │           └── <a href="./WiFiAnalyzer/app/src/androidTest/kotlin/com/vrem">vrem</a>
+│       │               └── <a href="./WiFiAnalyzer/app/src/androidTest/kotlin/com/vrem/wifianalyzer">wifianalyzer</a>
+│       ├── <a href="./WiFiAnalyzer/app/src/main">main</a>
+│       │   ├── <a href="./WiFiAnalyzer/app/src/main/kotlin">kotlin</a>
+│       │   │   └── <a href="./WiFiAnalyzer/app/src/main/kotlin/com">com</a>
+│       │   │       └── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem">vrem</a>
+│       │   │           ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/annotation">annotation</a>
+│       │   │           ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/util">util</a>
+│       │   │           └── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer">wifianalyzer</a>
+│       │   │               ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/about">about</a>
+│       │   │               ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/export">export</a>
+│       │   │               ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/navigation">navigation</a>
+│       │   │               │   ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/navigation/availability">availability</a>
+│       │   │               │   ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/navigation/items">items</a>
+│       │   │               │   └── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/navigation/options">options</a>
+│       │   │               ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/permission">permission</a>
+│       │   │               ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/settings">settings</a>
+│       │   │               ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/vendor">vendor</a>
+│       │   │               │   └── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/vendor/model">model</a>
+│       │   │               └── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/wifi">wifi</a>
+│       │   │                   ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/wifi/accesspoint">accesspoint</a>
+│       │   │                   ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/wifi/band">band</a>
+│       │   │                   ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/wifi/channelavailable">channelavailable</a>
+│       │   │                   ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/wifi/channelgraph">channelgraph</a>
+│       │   │                   ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/wifi/channelrating">channelrating</a>
+│       │   │                   ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/wifi/detailview">detailview</a>
+│       │   │                   ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/wifi/filter">filter</a>
+│       │   │                   │   └── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/wifi/filter/adapter">adapter</a>
+│       │   │                   ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/wifi/graphutils">graphutils</a>
+│       │   │                   ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/wifi/manager">manager</a>
+│       │   │                   ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/wifi/model">model</a>
+│       │   │                   ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/wifi/predicate">predicate</a>
+│       │   │                   ├── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/wifi/scanner">scanner</a>
+│       │   │                   └── <a href="./WiFiAnalyzer/app/src/main/kotlin/com/vrem/wifianalyzer/wifi/timegraph">timegraph</a>
+│       │   └── <a href="./WiFiAnalyzer/app/src/main/res">res</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/drawable">drawable</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/drawable-hdpi">drawable-hdpi</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/drawable-mdpi">drawable-mdpi</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/drawable-xhdpi">drawable-xhdpi</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/drawable-xxhdpi">drawable-xxhdpi</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/drawable-xxxhdpi">drawable-xxxhdpi</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/layout">layout</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/menu">menu</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/mipmap-anydpi-v26">mipmap-anydpi-v26</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/mipmap-hdpi">mipmap-hdpi</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/mipmap-mdpi">mipmap-mdpi</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/mipmap-xhdpi">mipmap-xhdpi</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/mipmap-xxhdpi">mipmap-xxhdpi</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/mipmap-xxxhdpi">mipmap-xxxhdpi</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/raw">raw</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/values">values</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/values-bg">values-bg</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/values-de">values-de</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/values-el">values-el</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/values-es">values-es</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/values-fr">values-fr</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/values-hu">values-hu</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/values-it">values-it</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/values-ja">values-ja</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/values-nl">values-nl</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/values-pl">values-pl</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/values-pt">values-pt</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/values-pt-rBR">values-pt-rBR</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/values-ru">values-ru</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/values-tr">values-tr</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/values-uk">values-uk</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/values-zh-rCN">values-zh-rCN</a>
+│       │       ├── <a href="./WiFiAnalyzer/app/src/main/res/values-zh-rTW">values-zh-rTW</a>
+│       │       └── <a href="./WiFiAnalyzer/app/src/main/res/xml">xml</a>
+│       └── <a href="./WiFiAnalyzer/app/src/test">test</a>
+│           ├── <a href="./WiFiAnalyzer/app/src/test/kotlin">kotlin</a>
+│           │   └── <a href="./WiFiAnalyzer/app/src/test/kotlin/com">com</a>
+│           │       └── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem">vrem</a>
+│           │           ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/util">util</a>
+│           │           └── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer">wifianalyzer</a>
+│           │               ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/about">about</a>
+│           │               ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/export">export</a>
+│           │               ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/navigation">navigation</a>
+│           │               │   ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/navigation/availability">availability</a>
+│           │               │   ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/navigation/items">items</a>
+│           │               │   └── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/navigation/options">options</a>
+│           │               ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/permission">permission</a>
+│           │               ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/settings">settings</a>
+│           │               ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/vendor">vendor</a>
+│           │               │   └── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/vendor/model">model</a>
+│           │               └── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/wifi">wifi</a>
+│           │                   ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/wifi/accesspoint">accesspoint</a>
+│           │                   ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/wifi/band">band</a>
+│           │                   ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/wifi/channelavailable">channelavailable</a>
+│           │                   ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/wifi/channelgraph">channelgraph</a>
+│           │                   ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/wifi/channelrating">channelrating</a>
+│           │                   ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/wifi/detailview">detailview</a>
+│           │                   ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/wifi/filter">filter</a>
+│           │                   │   └── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/wifi/filter/adapter">adapter</a>
+│           │                   ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/wifi/graphutils">graphutils</a>
+│           │                   ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/wifi/manager">manager</a>
+│           │                   ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/wifi/model">model</a>
+│           │                   ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/wifi/predicate">predicate</a>
+│           │                   ├── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/wifi/scanner">scanner</a>
+│           │                   └── <a href="./WiFiAnalyzer/app/src/test/kotlin/com/vrem/wifianalyzer/wifi/timegraph">timegraph</a>
+│           └── <a href="./WiFiAnalyzer/app/src/test/res">res</a>
+│               └── <a href="./WiFiAnalyzer/app/src/test/res/xml">xml</a>
+├── <a href="./WiFiAnalyzer/fastlane">fastlane</a>
+│   └── <a href="./WiFiAnalyzer/fastlane/metadata">metadata</a>
+│       └── <a href="./WiFiAnalyzer/fastlane/metadata/android">android</a>
+│           ├── <a href="./WiFiAnalyzer/fastlane/metadata/android/bg">bg</a>
+│           ├── <a href="./WiFiAnalyzer/fastlane/metadata/android/de">de</a>
+│           ├── <a href="./WiFiAnalyzer/fastlane/metadata/android/en-US">en-US</a>
+│           │   ├── <a href="./WiFiAnalyzer/fastlane/metadata/android/en-US/images">images</a>
+│           │   ├── <a href="./WiFiAnalyzer/fastlane/metadata/android/en-US/phoneScreenshots">phoneScreenshots</a>
+│           │   └── <a href="./WiFiAnalyzer/fastlane/metadata/android/en-US/sevenInchScreenshots">sevenInchScreenshots</a>
+│           ├── <a href="./WiFiAnalyzer/fastlane/metadata/android/es">es</a>
+│           ├── <a href="./WiFiAnalyzer/fastlane/metadata/android/fr">fr</a>
+│           ├── <a href="./WiFiAnalyzer/fastlane/metadata/android/hu">hu</a>
+│           ├── <a href="./WiFiAnalyzer/fastlane/metadata/android/it">it</a>
+│           ├── <a href="./WiFiAnalyzer/fastlane/metadata/android/nl">nl</a>
+│           ├── <a href="./WiFiAnalyzer/fastlane/metadata/android/pl">pl</a>
+│           ├── <a href="./WiFiAnalyzer/fastlane/metadata/android/pt">pt</a>
+│           ├── <a href="./WiFiAnalyzer/fastlane/metadata/android/pt-BR">pt-BR</a>
+│           ├── <a href="./WiFiAnalyzer/fastlane/metadata/android/ru">ru</a>
+│           ├── <a href="./WiFiAnalyzer/fastlane/metadata/android/tr">tr</a>
+│           ├── <a href="./WiFiAnalyzer/fastlane/metadata/android/uk">uk</a>
+│           ├── <a href="./WiFiAnalyzer/fastlane/metadata/android/zh-CN">zh-CN</a>
+│           └── <a href="./WiFiAnalyzer/fastlane/metadata/android/zh-TW">zh-TW</a>
+├── <a href="./WiFiAnalyzer/gradle">gradle</a>
+│   └── <a href="./WiFiAnalyzer/gradle/wrapper">wrapper</a>
+├── <a href="./WiFiAnalyzer/images">images</a>
+│   └── <a href="./WiFiAnalyzer/images/svg">svg</a>
+├── <a href="./WiFiAnalyzer/scripts">scripts</a>
+└── <a href="./WiFiAnalyzer/WiFiAnalyzer-main">WiFiAnalyzer-main</a>
+    └── <a href="./WiFiAnalyzer/WiFiAnalyzer-main/.github">.github</a>
+        ├── <a href="./WiFiAnalyzer/WiFiAnalyzer-main/.github/actions">actions</a>
+        │   ├── <a href="./WiFiAnalyzer/WiFiAnalyzer-main/.github/actions/common-setup">common-setup</a>
+        │   └── <a href="./WiFiAnalyzer/WiFiAnalyzer-main/.github/actions/emulator-step">emulator-step</a>
+        ├── <a href="./WiFiAnalyzer/WiFiAnalyzer-main/.github/ISSUE_TEMPLATE">ISSUE_TEMPLATE</a>
+        └── <a href="./WiFiAnalyzer/WiFiAnalyzer-main/.github/workflows">workflows</a>
+</pre>
+
+---
+
+## Struktur: wifi-heatmapper
+
+<pre>
+.
+├── <a href="./wifi-heatmapper/assets">assets</a>
+│   ├── <a href="./wifi-heatmapper/assets/floorplans">floorplans</a>
+│   └── <a href="./wifi-heatmapper/assets/surveys">surveys</a>
+├── <a href="./wifi-heatmapper/data">data</a>
+│   └── <a href="./wifi-heatmapper/data/localization">localization</a>
+├── <a href="./wifi-heatmapper/desktop">desktop</a>
+│   ├── <a href="./wifi-heatmapper/desktop/launcher">launcher</a>
+│   └── <a href="./wifi-heatmapper/desktop/src-tauri">src-tauri</a>
+│       ├── <a href="./wifi-heatmapper/desktop/src-tauri/icons">icons</a>
+│       ├── <a href="./wifi-heatmapper/desktop/src-tauri/linux">linux</a>
+│       └── <a href="./wifi-heatmapper/desktop/src-tauri/src">src</a>
+├── <a href="./wifi-heatmapper/docs">docs</a>
+│   ├── <a href="./wifi-heatmapper/docs/dev">dev</a>
+│   ├── <a href="./wifi-heatmapper/docs/guide">guide</a>
+│   └── <a href="./wifi-heatmapper/docs/images">images</a>
+├── <a href="./wifi-heatmapper/e2e">e2e</a>
+├── <a href="./wifi-heatmapper/native">native</a>
+│   └── <a href="./wifi-heatmapper/native/macos-wifi-helper">macos-wifi-helper</a>
+│       └── <a href="./wifi-heatmapper/native/macos-wifi-helper/Sources">Sources</a>
+├── <a href="./wifi-heatmapper/public">public</a>
+├── <a href="./wifi-heatmapper/scripts">scripts</a>
+├── <a href="./wifi-heatmapper/site">site</a>
+│   ├── <a href="./wifi-heatmapper/site/img">img</a>
+│   └── <a href="./wifi-heatmapper/site/partials">partials</a>
+├── <a href="./wifi-heatmapper/src">src</a>
+│   ├── <a href="./wifi-heatmapper/src/app">app</a>
+│   │   ├── <a href="./wifi-heatmapper/src/app/api">api</a>
+│   │   │   ├── <a href="./wifi-heatmapper/src/app/api/diagnostics">diagnostics</a>
+│   │   │   ├── <a href="./wifi-heatmapper/src/app/api/e2e">e2e</a>
+│   │   │   │   ├── <a href="./wifi-heatmapper/src/app/api/e2e/data">data</a>
+│   │   │   │   └── <a href="./wifi-heatmapper/src/app/api/e2e/scenario">scenario</a>
+│   │   │   ├── <a href="./wifi-heatmapper/src/app/api/events">events</a>
+│   │   │   ├── <a href="./wifi-heatmapper/src/app/api/macos-helper">macos-helper</a>
+│   │   │   ├── <a href="./wifi-heatmapper/src/app/api/media">media</a>
+│   │   │   │   └── <a href="./wifi-heatmapper/src/app/api/media/[name]">[name]</a>
+│   │   │   ├── <a href="./wifi-heatmapper/src/app/api/settings">settings</a>
+│   │   │   │   └── <a href="./wifi-heatmapper/src/app/api/settings/copy">copy</a>
+│   │   │   ├── <a href="./wifi-heatmapper/src/app/api/speed-test">speed-test</a>
+│   │   │   ├── <a href="./wifi-heatmapper/src/app/api/start-task">start-task</a>
+│   │   │   ├── <a href="./wifi-heatmapper/src/app/api/status">status</a>
+│   │   │   ├── <a href="./wifi-heatmapper/src/app/api/sudo-password">sudo-password</a>
+│   │   │   ├── <a href="./wifi-heatmapper/src/app/api/surveys">surveys</a>
+│   │   │   │   └── <a href="./wifi-heatmapper/src/app/api/surveys/[name]">[name]</a>
+│   │   │   │       └── <a href="./wifi-heatmapper/src/app/api/surveys/[name]/points">points</a>
+│   │   │   │           └── <a href="./wifi-heatmapper/src/app/api/surveys/[name]/points/[id]">[id]</a>
+│   │   │   └── <a href="./wifi-heatmapper/src/app/api/telemetry">telemetry</a>
+│   │   └── <a href="./wifi-heatmapper/src/app/webGL">webGL</a>
+│   │       ├── <a href="./wifi-heatmapper/src/app/webGL/renderers">renderers</a>
+│   │       │   ├── <a href="./wifi-heatmapper/src/app/webGL/renderers/helpers">helpers</a>
+│   │       │   ├── <a href="./wifi-heatmapper/src/app/webGL/renderers/layers">layers</a>
+│   │       │   └── <a href="./wifi-heatmapper/src/app/webGL/renderers/textures">textures</a>
+│   │       ├── <a href="./wifi-heatmapper/src/app/webGL/shaders">shaders</a>
+│   │       └── <a href="./wifi-heatmapper/src/app/webGL/utils">utils</a>
+│   ├── <a href="./wifi-heatmapper/src/components">components</a>
+│   │   ├── <a href="./wifi-heatmapper/src/components/help">help</a>
+│   │   ├── <a href="./wifi-heatmapper/src/components/layout">layout</a>
+│   │   └── <a href="./wifi-heatmapper/src/components/ui">ui</a>
+│   ├── <a href="./wifi-heatmapper/src/hooks">hooks</a>
+│   ├── <a href="./wifi-heatmapper/src/lib">lib</a>
+│   └── <a href="./wifi-heatmapper/src/mcp">mcp</a>
+├── <a href="./wifi-heatmapper/__tests__">__tests__</a>
+│   ├── <a href="./wifi-heatmapper/__tests__/data">data</a>
+│   │   └── <a href="./wifi-heatmapper/__tests__/data/surveys">surveys</a>
+│   └── <a href="./wifi-heatmapper/__tests__/parsing">parsing</a>
+└── <a href="./wifi-heatmapper/wifi-heatmapper-main">wifi-heatmapper-main</a>
+    └── <a href="./wifi-heatmapper/wifi-heatmapper-main/.github">.github</a>
+        ├── <a href="./wifi-heatmapper/wifi-heatmapper-main/.github/ISSUE_TEMPLATE">ISSUE_TEMPLATE</a>
+        └── <a href="./wifi-heatmapper/wifi-heatmapper-main/.github/workflows">workflows</a>
+</pre>
+

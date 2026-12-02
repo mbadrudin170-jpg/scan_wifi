@@ -41,6 +41,6 @@ example
 # generated native folders
 /ios
 /android
-referensi_github
+# referensi_github
 # Gradle caches
 **/.gradle/
