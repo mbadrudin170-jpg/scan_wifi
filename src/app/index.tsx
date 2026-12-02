@@ -32,6 +32,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const PASSWORD_KEY_PREFIX = 'wifi_password_';
 const CANDIDATES_KEY_PREFIX = 'wifi_candidates_';
+const GLOBAL_CANDIDATES_KEY = 'wifi_candidates_global';
 
 function passwordKey(ssid: string) {
   return PASSWORD_KEY_PREFIX + ssid;
@@ -39,6 +40,44 @@ function passwordKey(ssid: string) {
 
 function candidatesKey(ssid: string) {
   return CANDIDATES_KEY_PREFIX + ssid;
+}
+
+/* ===== Kandidat sandi global (bisa digunakan oleh semua Wi-Fi) ===== */
+export async function saveGlobalCandidatePasswords(passwords: string[]) {
+  console.log('[wifi-password] saveGlobalCandidatePasswords count=', passwords.length);
+  await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(passwords));
+}
+
+export async function getGlobalCandidatePasswords(): Promise<string[]> {
+  console.log('[wifi-password] getGlobalCandidatePasswords');
+  const raw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
+  if (!raw) return [];
+  try {
+    return JSON.parse(raw);
+  } catch {
+    console.log('[wifi-password] getGlobalCandidatePasswords: invalid JSON, returning []');
+    return [];
+  }
+}
+
+export async function addGlobalCandidatePassword(password: string) {
+  console.log('[wifi-password] addGlobalCandidatePassword password= <redacted>');
+  const existing = await getGlobalCandidatePasswords();
+  if (!existing.includes(password)) {
+    const updated = [...existing, password];
+    await saveGlobalCandidatePasswords(updated);
+    console.log('[wifi-password] addGlobalCandidatePassword: added, new count=', updated.length);
+  } else {
+    console.log('[wifi-password] addGlobalCandidatePassword: password already exists, skipping');
+  }
+}
+
+export async function removeGlobalCandidatePassword(password: string) {
+  console.log('[wifi-password] removeGlobalCandidatePassword password= <redacted>');
+  const existing = await getGlobalCandidatePasswords();
+  const updated = existing.filter((p) => p !== password);
+  await saveGlobalCandidatePasswords(updated);
+  console.log('[wifi-password] removeGlobalCandidatePassword: removed, new count=', updated.length);
 }
 
 export async function saveWifiPassword(ssid: string, password: string) {
@@ -626,12 +665,12 @@ export default function HomeScreen() {
       autoConnectRef.current = null
       return;
     }
-    const passwords = await getCandidatePasswords(selectedNetwork.ssid);
+    const passwords = await getGlobalCandidatePasswords();
     console.log('[HomeScreen] handleConnectAuto candidate passwords:', passwords);
     debugLog('HomeScreen', 'completed', {
-      function: 'getCandidatePasswords',
+      function: 'getGlobalCandidatePasswords',
       parentInvocationId: invocationId,
-      ssid: selectedNetwork.ssid,
+      ssid: selectedNetwork?.ssid ?? null,
       passwordCount: passwords.length,
       appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
     })
@@ -696,51 +735,45 @@ export default function HomeScreen() {
     console.log('[HomeScreen] addCandidate called, password= <redacted>');
     debugLog('HomeScreen', 'call_requested', {
       function: 'addCandidate',
-      selectedNetworkSsid: selectedNetwork?.ssid ?? null,
       newCandidatePasswordProvided: Boolean(newCandidatePassword.trim()),
     })
-    if (!selectedNetwork) return;
     if (!newCandidatePassword.trim()) return;
 
-    const alreadyExists = candidatePasswords.includes(newCandidatePassword);
-    if (alreadyExists) {
+    const existing = await getGlobalCandidatePasswords();
+    if (existing.includes(newCandidatePassword)) {
       console.log('[HomeScreen] addCandidate: password already exists, skipping');
       setError('Sandi sudah ada dalam daftar');
       setNewCandidatePassword('');
       return;
     }
 
-    await addCandidatePassword(selectedNetwork.ssid, newCandidatePassword);
-    const updated = await getCandidatePasswords(selectedNetwork.ssid);
+    await addGlobalCandidatePassword(newCandidatePassword);
+    const updated = await getGlobalCandidatePasswords();
     setCandidatePasswords(updated);
     setNewCandidatePassword('');
     console.log('[HomeScreen] addCandidate done, count=', updated.length);
     debugLog('HomeScreen', 'completed', {
       function: 'addCandidate',
-      selectedNetworkSsid: selectedNetwork?.ssid ?? null,
       candidateCount: updated.length,
     })
-  }, [selectedNetwork, newCandidatePassword, candidatePasswords]);
+  }, [newCandidatePassword]);
 
   const removeCandidate = useCallback(
     async (pwd: string) => {
       console.log('[HomeScreen] removeCandidate called, password= <redacted>');
       debugLog('HomeScreen', 'call_requested', {
         function: 'removeCandidate',
-        selectedNetworkSsid: selectedNetwork?.ssid ?? null,
       })
-      if (!selectedNetwork) return;
-      await removeCandidatePassword(selectedNetwork.ssid, pwd);
-      const updated = await getCandidatePasswords(selectedNetwork.ssid);
+      await removeGlobalCandidatePassword(pwd);
+      const updated = await getGlobalCandidatePasswords();
       setCandidatePasswords(updated);
       console.log('[HomeScreen] removeCandidate done, count=', updated.length);
       debugLog('HomeScreen', 'completed', {
         function: 'removeCandidate',
-        selectedNetworkSsid: selectedNetwork?.ssid ?? null,
         candidateCount: updated.length,
       })
     },
-    [selectedNetwork]
+    []
   );
 
   useEffect(() => {
@@ -885,14 +918,13 @@ export default function HomeScreen() {
                   setAutoConnecting(false);
                   setCurrentTryingIndex(0);
                   try {
-                    const saved = await getCandidatePasswords(item.ssid || '');
+                    const saved = await getGlobalCandidatePasswords();
                     setCandidatePasswords(saved);
                     if (saved.length > 0) {
                       console.log(
                         '[HomeScreen] loaded',
                         saved.length,
-                        'candidate passwords for',
-                        item.ssid
+                        'global candidate passwords'
                       );
                       setPassword(saved[0]);
                     } else {
