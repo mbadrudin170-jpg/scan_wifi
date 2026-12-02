@@ -11,6 +11,7 @@ export default function AppTabs() {
   return (
     <Tabs
       screenOptions={{
+        headerShown: false,
         tabBarStyle: { backgroundColor: colors.background },
         tabBarLabelStyle: { color: colors.text },
         tabBarActiveTintColor: colors.text,
