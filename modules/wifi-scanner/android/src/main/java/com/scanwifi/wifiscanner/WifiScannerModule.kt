@@ -12,6 +12,7 @@ import android.net.MacAddress
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.net.Uri
 import android.net.wifi.ScanResult
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
@@ -20,6 +21,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
@@ -378,6 +380,16 @@ class WifiScannerModule : Module() {
 
           val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
+          if (!hasWriteSettingsPermission()) {
+            requestWriteSettingsPermission()
+            promise.reject(
+              "WRITE_SETTINGS_REQUIRED",
+              "Aktifkan izin Ubah pengaturan sistem (WRITE_SETTINGS) lalu coba kembali",
+              null
+            )
+            return@requestNearbyPermissionIfRequired
+          }
+
           val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
               super.onAvailable(network)
@@ -415,6 +427,21 @@ class WifiScannerModule : Module() {
 
   private fun hasPermission(permission: String): Boolean =
     ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+  private fun hasWriteSettingsPermission(): Boolean =
+    Settings.System.canWrite(context)
+
+  private fun requestWriteSettingsPermission() {
+    val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
+      data = Uri.parse("package:${context.packageName}")
+      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    try {
+      context.startActivity(intent)
+      Log.d(TAG, "WRITE_SETTINGS settings activity launched")
+    } catch (error: Exception) {
+      Log.e(TAG, "Unable to launch WRITE_SETTINGS settings activity", error)
+    }
 
   private fun ensureCanScan() {
     check(wifiManager.isWifiEnabled) { "Wi-Fi is disabled" }
