@@ -252,7 +252,7 @@ class WifiScannerModule : Module() {
       val password = options?.get("password") as? String
       val security = options?.get("security") as? String ?: "wpa2"
 
-      Log.d(TAG, "connectToNetwork: ssid='$ssid', password=${if (password != null) "provided" else "null"} ($password), security=$security")
+      Log.d(TAG, "connectToNetwork: ssid='$ssid', password=${if (password != null) "provided" else "null"}, security=$security")
 
       if (ssid.isBlank()) {
         Log.e(TAG, "connectToNetwork: SSID is blank")
@@ -405,7 +405,7 @@ class WifiScannerModule : Module() {
   }
 
   private fun isSecure(capabilities: String?): Boolean {
-    return capabilities?.isNotEmpty() == true && capabilities !~ Regex("^\\[.*\\]$")
+    return capabilities?.isNotEmpty() == true && !capabilities.matches(Regex("^\\[.*\\]$"))
   }
 
   private fun securityType(capabilities: String?): String {
