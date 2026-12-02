@@ -7,11 +7,15 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.net.ConnectivityManager
 import android.net.MacAddress
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.wifi.ScanResult
-import android.net.wifi.WifiConfiguration
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
+import android.net.wifi.WifiNetworkSuggestion
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -335,28 +339,68 @@ class WifiScannerModule : Module() {
             return@requestNearbyPermissionIfRequired
           }
 
-          val config = createWifiConfiguration(ssid, password, security, bssid)
-          val netId = wifiManager.addNetwork(config)
-
-          if (netId == -1) {
-            promise.reject("CONNECT_ERROR", "Gagal menambahkan konfigurasi jaringan Wi-Fi", null)
-            return@requestNearbyPermissionIfRequired
-          }
-
-          val enabled = wifiManager.enableNetwork(netId, true)
-          val reconnected = wifiManager.reconnect()
-
-          if (enabled && reconnected) {
-            promise.resolve(
-              mapOf(
-                "status" to "connected",
-                "ssid" to ssid,
-                "message" to "Sedang menyambungkan ke $ssid"
-              )
+          val builder = WifiNetworkSpecifier.Builder().setSsid(ssid)
+          when (security) {
+            "wpa2" -> {
+              val pwd = password ?: throw IllegalArgumentException("A password is required for WPA2 networks")
+              builder.setWpa2Passphrase(pwd)
+            }
+            "wpa3" -> {
+              val pwd = password ?: throw IllegalArgumentException("A password is required for WPA3 networks")
+              builder.setWpa3Passphrase(pwd)
+            }
+            "open" -> {
+              require(password.isNullOrEmpty()) { "Open networks must not include a password" }
+            }
+            "owe" -> {
+              require(password.isNullOrEmpty()) { "Enhanced Open networks must not include a password" }
+              builder.setIsEnhancedOpen(true)
+            }
+            "wep" -> throw IllegalArgumentException(
+              "WEP is not supported by WifiNetworkSpecifier. Select a supported network security type."
             )
-          } else {
-            promise.reject("CONNECT_ERROR", "Gagal menyambungkan ke $ssid", null)
+            "enterprise", "passpoint" -> throw IllegalArgumentException(
+              "Enterprise and Passpoint networks require additional configuration that is not available."
+            )
+            else -> throw IllegalArgumentException("Unsupported Wi-Fi security type: $security")
           }
+
+          if (!bssid.isNullOrBlank()) {
+            builder.setBssid(MacAddress.fromString(bssid))
+          }
+
+          val specifier = builder.build()
+
+          val request = NetworkRequest.Builder()
+            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+            .setNetworkSpecifier(specifier)
+            .build()
+
+          val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+
+          val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+              super.onAvailable(network)
+              promise.resolve(
+                mapOf(
+                  "status" to "connected",
+                  "ssid" to ssid,
+                  "message" to "Tersambung ke $ssid"
+                )
+              )
+            }
+
+            override fun onUnavailable() {
+              super.onUnavailable()
+              promise.reject("CONNECT_ERROR", "Gagal menyambungkan ke $ssid", null)
+            }
+
+            override fun onLost(network: Network) {
+              super.onLost(network)
+            }
+          }
+
+          connectivityManager.requestNetwork(request, callback)
         } catch (error: Exception) {
           Log.e(TAG, "connectToNetwork failed", error)
           promise.reject("CONNECT_ERROR", error.message ?: "Unable to connect to Wi-Fi", error)
@@ -430,53 +474,6 @@ class WifiScannerModule : Module() {
       Log.e(TAG, "Unable to request nearby Wi-Fi permission", error)
       promise.reject("PERMISSION_REQUEST_FAILED", error.message ?: "Unable to request nearby Wi-Fi permission", error)
     }
-  }
-
-  private fun createWifiConfiguration(
-    ssid: String,
-    password: String?,
-    security: String,
-    bssid: String?
-  ): WifiConfiguration {
-    val config = WifiConfiguration()
-    config.SSID = "\"$ssid\""
-    config.BSSID = bssid
-
-    when (security) {
-      "wpa2", "wpa3" -> {
-        require(!password.isNullOrEmpty()) { "A password is required for $security networks" }
-        config.preSharedKey = "\"$password\""
-        config.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.WPA_PSK)
-        config.allowedGroupCiphers.set(WifiConfiguration.GroupCipher.TKIP)
-        config.allowedGroupCiphers.set(WifiConfiguration.GroupCipher.CCMP)
-        config.allowedPairwiseCiphers.set(WifiConfiguration.PairwiseCipher.TKIP)
-        config.allowedPairwiseCiphers.set(WifiConfiguration.PairwiseCipher.CCMP)
-        config.allowedProtocols.set(WifiConfiguration.Protocol.RSN)
-        config.allowedProtocols.set(WifiConfiguration.Protocol.WPA)
-      }
-      "open" -> {
-        require(password.isNullOrEmpty()) { "Open networks must not include a password" }
-        config.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.NONE)
-      }
-      "owe" -> {
-        require(password.isNullOrEmpty()) { "Enhanced Open networks must not include a password" }
-        config.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.OWE)
-      }
-      "wep" -> {
-        config.preSharedKey = "\"${password ?: ""}\""
-        config.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.NONE)
-        config.allowedGroupCiphers.set(WifiConfiguration.GroupCipher.WEP40)
-        config.allowedGroupCiphers.set(WifiConfiguration.GroupCipher.WEP104)
-        config.allowedPairwiseCiphers.set(WifiConfiguration.PairwiseCipher.WEP40)
-        config.allowedPairwiseCiphers.set(WifiConfiguration.PairwiseCipher.WEP104)
-      }
-      "enterprise", "passpoint" -> throw IllegalArgumentException(
-        "Enterprise and Passpoint networks require additional configuration that is not available."
-      )
-      else -> throw IllegalArgumentException("Unsupported Wi-Fi security type: $security")
-    }
-
-    return config
   }
 
   private fun ensureScanReceiverRegistered() {
