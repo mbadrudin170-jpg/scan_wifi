@@ -100,6 +100,12 @@ export interface WifiScanner {
   }>
   connectToNetwork(options: ConnectionOptions): Promise<ConnectionOutcome>
   cancelConnectToNetwork(): Promise<boolean>
+  subscribeNativeLogs(callback: (log: {
+    level: string
+    message: string
+    traceId?: string
+    timestamp: number
+  }) => void): { remove(): void } | undefined
 }
 
 // Re-export native implementations (platform-specific)
@@ -115,4 +121,5 @@ export {
   getScanThrottleStatus,
   connectToNetwork,
   cancelConnectToNetwork,
+  subscribeNativeLogs,
 } from './wifi-scanner.native'

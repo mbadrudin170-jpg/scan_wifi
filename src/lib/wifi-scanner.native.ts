@@ -290,3 +290,19 @@ export function cancelConnectToNetwork(): Promise<boolean> {
     throw err
   })
 }
+
+export function subscribeNativeLogs(
+  callback: (log: {
+    level: string
+    message: string
+    traceId?: string
+    timestamp: number
+  }) => void
+) {
+  if (!WifiScanner) {
+    console.log('[wifi-scanner.native] subscribeNativeLogs: WifiScanner tidak tersedia')
+    return undefined
+  }
+  console.log('[wifi-scanner.native] subscribeNativeLogs: memasang listener onNativeLog')
+  return WifiScanner.addListener('onNativeLog', callback)
+}
