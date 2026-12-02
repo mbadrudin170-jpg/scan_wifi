@@ -300,12 +300,21 @@ export default function HomeScreen() {
     console.log('[HomeScreen] addCandidate called, password=', newCandidatePassword)
     if (!selectedNetwork) return
     if (!newCandidatePassword.trim()) return
+
+    const alreadyExists = candidatePasswords.includes(newCandidatePassword)
+    if (alreadyExists) {
+      console.log('[HomeScreen] addCandidate: password already exists, skipping')
+      setError('Sandi sudah ada dalam daftar')
+      setNewCandidatePassword('')
+      return
+    }
+
     await addCandidatePassword(selectedNetwork.ssid, newCandidatePassword)
     const updated = await getCandidatePasswords(selectedNetwork.ssid)
     setCandidatePasswords(updated)
     setNewCandidatePassword('')
     console.log('[HomeScreen] addCandidate done, count=', updated.length)
-  }, [selectedNetwork, newCandidatePassword])
+  }, [selectedNetwork, newCandidatePassword, candidatePasswords])
 
   const removeCandidate = useCallback(async (pwd: string) => {
     console.log('[HomeScreen] removeCandidate called, password=', pwd)
