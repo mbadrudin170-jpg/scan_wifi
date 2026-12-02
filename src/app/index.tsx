@@ -19,6 +19,7 @@ import {
   ActivityIndicator,
   AppState,
   AppStateStatus,
+  Clipboard,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -134,20 +135,10 @@ export async function removeCandidatePassword(ssid: string, password: string) {
 }
 
 /* ===== Debug instrumentation (auto-connect / background) ===== */
-let debugRenderCount = 0;
 let autoConnectInvocationId: string | null = null;
 
 function debugId(): string {
   return `wc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-function debugLog(tag: string, event: string, extra?: Record<string, unknown>) {
-  const fields = {
-    event,
-    ts: new Date().toISOString(),
-    ...extra,
-  };
-  console.log(`[${tag}]`, JSON.stringify(fields));
 }
 
 function appStateLabel(state: AppStateStatus): string {
@@ -164,8 +155,6 @@ function appStateLabel(state: AppStateStatus): string {
 }
 
 export default function HomeScreen() {
-  console.log('[HomeScreen] render started');
-  debugLog('HomeScreen', 'render', { renderIndex: ++debugRenderCount });
   const theme = useTheme();
   const inset = useSafeAreaInsets();
   const styles = useMemo(() => homeScreenStyles(theme, inset), [theme, inset]);
@@ -193,9 +182,26 @@ export default function HomeScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [showNewCandidatePassword, setShowNewCandidatePassword] = useState(false);
   const [currentNetwork, setCurrentNetwork] = useState<WifiNetwork | null>(null);
+  const [debugLogs, setDebugLogs] = useState<string[]>([]);
+  const MAX_DEBUG_LOGS = 1000;
+  const [copied, setCopied] = useState(false);
 
   const appStateRef = useRef<AppStateStatus | null>(null);
   const autoConnectRef = useRef<{ invocationId: string; startedAt: number } | null>(null);
+
+  const debugLog = useCallback(
+    (tag: string, event: string, extra?: Record<string, unknown>) => {
+      const fields = {
+        event,
+        ts: new Date().toISOString(),
+        ...extra,
+      };
+      const line = `[${tag}] ${JSON.stringify(fields)}`;
+      console.log(`[${tag}]`, JSON.stringify(fields));
+      setDebugLogs((prev) => [line, ...prev].slice(0, MAX_DEBUG_LOGS));
+    },
+    []
+  );
 
   const requestPermissions = useCallback(async () => {
     const invocationId = debugId();
@@ -1296,6 +1302,29 @@ export default function HomeScreen() {
               )}
             </ThemedView>
           )}
+
+          {debugLogs.length > 0 && (
+            <ThemedView style={styles.debugLogsBox}>
+              <ThemedView style={styles.debugLogsHeader}>
+                <ThemedText type="smallBold" style={styles.debugLogsTitle}>
+                  Log Debug ({debugLogs.length})
+                </ThemedText>
+                <TouchableOpacity
+                  style={styles.debugLogsCopy}
+                  onPress={() => {
+                    Clipboard.setString(debugLogs.join('\n'));
+                    setDebugLogs([]);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                  }}
+                >
+                  <ThemedText type="small" style={styles.debugLogsCopyText}>
+                    {copied ? 'Disalin!' : 'Salin'}
+                  </ThemedText>
+                </TouchableOpacity>
+              </ThemedView>
+            </ThemedView>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </ThemedView>
@@ -1484,5 +1513,21 @@ function homeScreenStyles(theme: ReturnType<typeof useTheme>, inset: { top: numb
     connectResultTitle: {},
     connectResultSsid: { color: theme.textSecondary, marginTop: Spacing.one },
     connectResultMessage: { color: theme.textSecondary, marginTop: Spacing.one },
+    debugLogsBox: {
+      marginTop: Spacing.three,
+      padding: Spacing.two,
+      borderRadius: Spacing.two,
+      borderWidth: 1,
+      borderColor: theme.textSecondary,
+    },
+    debugLogsHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: Spacing.one,
+    },
+    debugLogsTitle: { color: theme.text, fontWeight: 'bold' },
+    debugLogsCopy: { paddingHorizontal: Spacing.one },
+    debugLogsCopyText: { color: '#1e7a3e' },
   });
 }
