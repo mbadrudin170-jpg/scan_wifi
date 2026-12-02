@@ -20,13 +20,13 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  StatusBar,
   StyleSheet,
   Switch,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const PASSWORD_KEY_PREFIX = 'wifi_password_';
 const CANDIDATES_KEY_PREFIX = 'wifi_candidates_';
@@ -94,7 +94,8 @@ export async function removeCandidatePassword(ssid: string, password: string) {
 export default function HomeScreen() {
   console.log('[HomeScreen] render started');
   const theme = useTheme();
-  const styles = useMemo(() => homeScreenStyles(theme), [theme]);
+  const inset = useSafeAreaInsets();
+  const styles = useMemo(() => homeScreenStyles(theme, inset), [theme, inset]);
   const [networks, setNetworks] = useState<WifiNetwork[]>([]);
   const [scanning, setScanning] = useState(false);
   const [permissionGranted, setPermissionGranted] = useState<boolean | null>(null);
@@ -368,7 +369,6 @@ export default function HomeScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <StatusBar barStyle="dark-content" />
       <KeyboardAvoidingView behavior="padding" style={styles.keyboardAvoiding}>
         <ScrollView
           style={styles.scrollContainer}
@@ -540,10 +540,7 @@ export default function HomeScreen() {
                     {candidatePasswords.length > 0 && (
                       <ThemedView>
                         {candidatePasswords.map((pwd, idx) => (
-                          <ThemedView
-                            key={pwd}
-                            style={styles.candidateItem}
-                          >
+                          <ThemedView key={pwd} style={styles.candidateItem}>
                             <ThemedText type="small" style={styles.candidateText}>
                               Sandi {idx + 1}: {pwd}
                             </ThemedText>
@@ -648,8 +645,7 @@ export default function HomeScreen() {
                 style={[
                   styles.connectResultTitle,
                   {
-                    color:
-                      connectResult.status === 'failed' ? '#b3261e' : '#1e7a34',
+                    color: connectResult.status === 'failed' ? '#b3261e' : '#1e7a34',
                   },
                 ]}
               >
@@ -679,7 +675,7 @@ export default function HomeScreen() {
   );
 }
 
-function homeScreenStyles(theme: ReturnType<typeof useTheme>) {
+function homeScreenStyles(theme: ReturnType<typeof useTheme>, inset: { top: number }) {
   const buttonColor = theme.text === '#000000' ? '#000000' : '#ffffff';
   const buttonTextColor = theme.text === '#000000' ? '#ffffff' : '#000000';
 
@@ -692,8 +688,8 @@ function homeScreenStyles(theme: ReturnType<typeof useTheme>) {
     keyboardAvoiding: { flex: 1 },
     scrollContainer: { flex: 1 },
     scrollContent: {
-      paddingTop: Spacing.six,
-      paddingHorizontal: Spacing.six,
+      paddingTop: inset.top,
+      paddingHorizontal: Spacing.one,
       paddingBottom: Spacing.six + BottomTabInset,
     },
     title: { marginBottom: Spacing.three },
@@ -820,7 +816,11 @@ function homeScreenStyles(theme: ReturnType<typeof useTheme>) {
       flex: 1,
     },
     autoText: { color: '#ffffff', fontSize: 12 },
-    batalButton: { paddingVertical: Spacing.three, borderRadius: Spacing.three, alignItems: 'center' },
+    batalButton: {
+      paddingVertical: Spacing.three,
+      borderRadius: Spacing.three,
+      alignItems: 'center',
+    },
     batalText: { color: theme.textSecondary },
 
     connectResultCard: {
