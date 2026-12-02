@@ -16,7 +16,6 @@ import type {
 interface WifiScannerNativeModule {
   isWifiEnabled(): Promise<boolean>
   requestWifiPermission(): Promise<boolean>
-  getWifiCapabilityStatus(): Promise<WifiCapabilityStatus>
   scanNetworks(options: ScanOptions): Promise<WifiNetwork[]>
   startScan(options: ScanOptions, listenerId: string): Promise<boolean>
   stopScan(): Promise<void>

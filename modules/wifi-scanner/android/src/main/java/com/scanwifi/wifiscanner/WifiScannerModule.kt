@@ -1,482 +1,634 @@
 package com.scanwifi.wifiscanner
 
+import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.location.LocationManager
+import android.net.MacAddress
 import android.net.wifi.ScanResult
+import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSuggestion
 import android.os.Build
 import android.os.Handler
-import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
-import android.provider.Settings
 import android.util.Log
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
+import expo.modules.interfaces.permissions.PermissionsResponseListener
+import expo.modules.interfaces.permissions.PermissionsStatus
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
-import expo.modules.kotlin.types.Promise
-import java.util.concurrent.ArrayDeque
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.ArrayDeque
+
+private const val TAG = "WifiScannerModule"
+private const val MAX_SCAN_REQUESTS = 4
+private const val SCAN_WINDOW_MS = 120_000L
+private const val DEFAULT_SCAN_TIMEOUT_MS = 10_000L
+private const val MIN_SCAN_TIMEOUT_MS = 500L
+private const val MAX_SCAN_TIMEOUT_MS = 30_000L
+private const val DEFAULT_SCAN_INTERVAL_MS = 30_000L
+private const val MIN_SCAN_INTERVAL_MS = 30_000L
+private const val MAX_SCAN_INTERVAL_MS = 600_000L
+private const val MAX_SCAN_RESULTS = 1_000
 
 class WifiScannerModule : Module() {
 
-  private val TAG = "WifiScannerModule"
+  private val context: Context
+    get() = requireNotNull(appContext.reactContext) {
+      "React Application Context is null"
+    }
 
-  private var scanReceiver: BroadcastReceiver? = null
-  private var pendingPermissionPromise: Promise? = null
-  private lateinit var permissionLauncher: ActivityResultLauncher<Array<String>>
+  private val wifiManager: WifiManager
+    get() = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
 
-  private val context: Context get() = appContext
-
-  private val wifiManager: WifiManager by lazy {
-    context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-  }
-
-  private val workerHandler: Handler by lazy {
-    Handler(HandlerThread("wifi-scanner-worker").apply { start() }.looper)
-  }
-
+  private val mainHandler = Handler(Looper.getMainLooper())
   private val scanStartTimes = ArrayDeque<Long>()
 
-  private const val SCAN_THROTTLE_MAX = 4
-  private const val SCAN_THROTTLE_WINDOW_MS = 120_000L
+  private var scanReceiver: BroadcastReceiver? = null
+  private var pendingScanPromise: Promise? = null
+  private var pendingScanMaxResults: Int? = null
+  private var pendingScanAllowCached = true
+  private var pendingScanTimeout: Runnable? = null
+
+  private var continuousScanActive = false
+  private var continuousScanMaxResults: Int? = null
+  private var continuousScanIntervalMs = DEFAULT_SCAN_INTERVAL_MS
+  private var continuousScanRunnable: Runnable? = null
 
   override fun definition() = ModuleDefinition {
     Name("WifiScanner")
     Events("onNetworksFound", "onScanError")
 
-    RegisterActivityContracts {
-      permissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-      ) { results ->
-        val allGranted = results.values.all { it == true }
-        Log.d(TAG, "requestWifiPermission callback: allGranted=$allGranted")
-        pendingPermissionPromise?.resolve(allGranted)
-        pendingPermissionPromise = null
-      }
-    }
-
     AsyncFunction("isWifiEnabled") { promise: Promise ->
-      Log.d(TAG, "isWifiEnabled called")
-      val enabled = wifiManager.isWifiEnabled
-      Log.d(TAG, "isWifiEnabled result: $enabled")
-      promise.resolve(enabled)
+      try {
+        promise.resolve(wifiManager.isWifiEnabled)
+      } catch (error: Exception) {
+        Log.e(TAG, "isWifiEnabled failed", error)
+        promise.reject("WIFI_STATUS_ERROR", error.message ?: "Unable to read Wi-Fi state", error)
+      }
     }
 
     AsyncFunction("requestWifiPermission") { promise: Promise ->
-      Log.d(TAG, "requestWifiPermission called")
-      val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        arrayOf(
-          android.Manifest.permission.ACCESS_FINE_LOCATION,
-          android.Manifest.permission.NEARBY_WIFI_DEVICES
+      val requestedPermissions = buildList {
+        add(Manifest.permission.ACCESS_FINE_LOCATION)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          add(Manifest.permission.NEARBY_WIFI_DEVICES)
+        }
+      }
+
+      val permissionsManager = appContext.permissions
+      if (permissionsManager == null) {
+        promise.reject(
+          "PERMISSIONS_UNAVAILABLE",
+          "Expo Permissions manager is unavailable",
+          null
         )
-      } else {
-        arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION)
-      }
-
-      val allGranted = permissions.all {
-        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
-      }
-      Log.d(TAG, "requestWifiPermission: allGranted=$allGranted")
-
-      if (allGranted) {
-        Log.d(TAG, "requestWifiPermission: all permissions already granted")
-        promise.resolve(true)
         return@AsyncFunction
       }
 
-      val activity = appContext.currentActivity
-      if (activity == null) {
-        Log.e(TAG, "requestWifiPermission: no activity available, opening settings")
-        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-        val uri = android.net.Uri.fromParts("package", context.packageName, null)
-        intent.data = uri
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
-        promise.resolve(false)
-        return@AsyncFunction
-      }
+      try {
+        permissionsManager.askForPermissions(
+          PermissionsResponseListener { results ->
+            val locationGranted =
+              results[Manifest.permission.ACCESS_FINE_LOCATION]?.status == PermissionsStatus.GRANTED
+            val nearbyGranted =
+              Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                results[Manifest.permission.NEARBY_WIFI_DEVICES]?.status == PermissionsStatus.GRANTED
 
-      if (!::permissionLauncher.isInitialized) {
-        promise.reject("PERMISSION_LAUNCHER_UNAVAILABLE", "Permission launcher is not ready")
-        return@AsyncFunction
+            Log.d(
+              TAG,
+              "requestWifiPermission completed: location=$locationGranted, nearbyWifi=$nearbyGranted"
+            )
+            // Wi-Fi scanning specifically requires ACCESS_FINE_LOCATION.
+            // NEARBY_WIFI_DEVICES is requested too for Android 13+ connection workflows.
+            promise.resolve(locationGranted)
+          },
+          *requestedPermissions.toTypedArray()
+        )
+      } catch (error: Exception) {
+        Log.e(TAG, "requestWifiPermission failed", error)
+        promise.reject("PERMISSION_REQUEST_FAILED", error.message ?: "Unable to request Wi-Fi permissions", error)
       }
-      pendingPermissionPromise = promise
-      permissionLauncher.launch(permissions)
     }
 
     AsyncFunction("scanNetworks") { options: Map<String, Any?>?, promise: Promise ->
-      Log.d(TAG, "scanNetworks called with options=$options")
       try {
         ensureCanScan()
-        val maxResults = normalizedMaxResults(options?.get("maxResults") as? Double)
-        val timeoutMs = normalizedTimeout(options?.get("timeout") as? Double)
 
-        val settled = AtomicBoolean(false)
-        val receiver = object : BroadcastReceiver() {
-          override fun onReceive(receiverContext: Context, intent: Intent) {
-            if (intent.action != WifiManager.SCAN_RESULTS_AVAILABLE_ACTION) return
-            if (!settled.compareAndSet(false, true)) return
-            unregisterReceiverSafely(this)
+        if (pendingScanPromise != null) {
+          promise.reject("SCAN_IN_PROGRESS", "A Wi-Fi scan request is already in progress", null)
+          return@AsyncFunction
+        }
+
+        val maxResults = normalizedMaxResults(options?.get("maxResults"))
+        val timeoutMs = normalizedTimeout(options?.get("timeout"))
+        val allowCached = options?.get("allowCached") as? Boolean ?: true
+
+        pendingScanPromise = promise
+        pendingScanMaxResults = maxResults
+        pendingScanAllowCached = allowCached
+
+        ensureScanReceiverRegistered()
+
+        val timeout = Runnable {
+          if (pendingScanPromise !== promise) return@Runnable
+          val cachedAllowed = pendingScanAllowCached
+          val resultLimit = pendingScanMaxResults
+          clearPendingScan()
+
+          if (cachedAllowed) {
             try {
-              val updated = intent.getBooleanExtra(WifiManager.EXTRA_RESULTS_UPDATED, false)
-              if (!updated) {
-                promise.reject("SCAN_FAILED", "Wi-Fi scan did not complete; results are cached")
-                return
-              }
-              val results = readNetworks(maxResults, updated = true)
-              Log.d(TAG, "scanNetworks: broadcast updated count=${results.size}")
-              promise.resolve(results)
-            } catch (error: Throwable) {
-              Log.e(TAG, "scanNetworks: error reading results", error)
-              promise.reject("SCAN_ERROR", error.message ?: "Failed to read scan results", error)
+              promise.resolve(readNetworks(resultLimit, updated = false))
+            } catch (error: Exception) {
+              Log.e(TAG, "scanNetworks timeout fallback failed", error)
+              promise.reject("SCAN_TIMEOUT", error.message ?: "Wi-Fi scan timed out", error)
             }
+          } else {
+            promise.reject("SCAN_TIMEOUT", "Wi-Fi scan timed out before fresh results arrived", null)
           }
+          unregisterReceiverIfIdle()
         }
 
-        registerReceiver(receiver)
-        val started = startTrackedScan(timeoutMs)
-        if (!started && settled.compareAndSet(false, true)) {
-          unregisterReceiverSafely(receiver)
-          val cached = readNetworks(maxResults, updated = false)
-          Log.w(TAG, "scanNetworks: throttled; cached count=${cached.size}")
-          promise.resolve(cached)
+        pendingScanTimeout = timeout
+        mainHandler.postDelayed(timeout, timeoutMs)
+
+        if (!startTrackedScan()) {
+          finishPendingScanWithCachedResults()
         }
-      } catch (error: Throwable) {
-        Log.e(TAG, "scanNetworks: error", error)
-        promise.reject("SCAN_ERROR", error.message ?: "Scan failed", error)
+      } catch (error: Exception) {
+        Log.e(TAG, "scanNetworks failed", error)
+        if (pendingScanPromise === promise) {
+          clearPendingScan()
+          unregisterReceiverIfIdle()
+        }
+        promise.reject("SCAN_ERROR", error.message ?: "Wi-Fi scan failed", error)
       }
     }
 
     AsyncFunction("startScan") { options: Map<String, Any?>?, listenerId: String, promise: Promise ->
-      Log.d(TAG, "startScan (continuous) called with options=$options, listenerId=$listenerId")
       try {
         ensureCanScan()
-        val intervalMs = normalizedInterval(options?.get("interval") as? Double)
-        val maxResults = normalizedMaxResults(options?.get("maxResults") as? Double)
 
-        stopScan()
+        val intervalMs = normalizedInterval(options?.get("interval"))
+        val maxResults = normalizedMaxResults(options?.get("maxResults"))
 
-        val receiver = object : BroadcastReceiver() {
-          override fun onReceive(receiverContext: Context, intent: Intent) {
-            if (intent.action != WifiManager.SCAN_RESULTS_AVAILABLE_ACTION) return
+        stopScanInternal(cancelPendingScan = true)
+        ensureScanReceiverRegistered()
+
+        continuousScanActive = true
+        continuousScanMaxResults = maxResults
+        continuousScanIntervalMs = intervalMs
+
+        val runnable = object : Runnable {
+          override fun run() {
+            if (!continuousScanActive) return
+
             try {
-              val updated = intent.getBooleanExtra(WifiManager.EXTRA_RESULTS_UPDATED, false)
-              val networks = readNetworks(maxResults, updated = updated)
-              Log.d(TAG, "ScanReceiver: results count=${networks.size}, fresh=$updated")
-              sendEvent(
-                "onNetworksFound",
-                mapOf(
-                  "networks" to networks,
-                  "info" to mapOf("fresh" to updated, "throttled" to !updated)
-                )
-              )
-            } catch (error: Throwable) {
-              Log.e(TAG, "ScanReceiver: error", error)
+              if (!startTrackedScan()) {
+                val cached = readNetworks(continuousScanMaxResults, updated = false)
+                sendNetworksEvent(cached, fresh = false, throttled = true)
+              }
+            } catch (error: Exception) {
+              Log.e(TAG, "continuous Wi-Fi scan failed", error)
               sendEvent(
                 "onScanError",
-                mapOf("message" to error.message ?: "Continuous scan failed")
+                mapOf("message" to (error.message ?: "Continuous Wi-Fi scan failed"))
               )
+            } finally {
+              if (continuousScanActive) {
+                mainHandler.postDelayed(this, continuousScanIntervalMs)
+              }
             }
           }
         }
 
-        scanReceiver = receiver
-        registerReceiver(receiver)
-
-        lateinit var scanRunnable: Runnable
-        scanRunnable = Runnable {
-          if (scanReceiver !== receiver) return@Runnable
-          try {
-            if (!startTrackedScan(intervalMs)) {
-              val networks = readNetworks(maxResults, updated = false)
-              sendEvent(
-                "onNetworksFound",
-                mapOf(
-                  "networks" to networks,
-                  "info" to mapOf("fresh" to false, "throttled" to true)
-                )
-              )
-            }
-          } catch (error: Throwable) {
-            Log.e(TAG, "startScan: continuous scan failed", error)
-            sendEvent(
-              "onScanError",
-              mapOf("message" to error.message ?: "Continuous scan failed")
-            )
-          } finally {
-            if (scanReceiver === receiver) workerHandler.postDelayed(scanRunnable, intervalMs)
-          }
-        }
-        workerHandler.post(scanRunnable)
-
+        continuousScanRunnable = runnable
+        mainHandler.post(runnable)
+        Log.d(TAG, "Continuous scan started: intervalMs=$intervalMs, listenerId=$listenerId")
         promise.resolve(true)
-      } catch (error: Throwable) {
-        Log.e(TAG, "startScan: error", error)
-        promise.reject("SCAN_ERROR", error.message ?: "Failed to start scanning", error)
+      } catch (error: Exception) {
+        Log.e(TAG, "startScan failed", error)
+        stopScanInternal(cancelPendingScan = true)
+        promise.reject("SCAN_ERROR", error.message ?: "Unable to start Wi-Fi scanning", error)
       }
     }
 
     AsyncFunction("stopScan") { promise: Promise ->
-      Log.d(TAG, "stopScan called")
-      scanReceiver?.let { receiver ->
-        appContext.unregisterReceiver(receiver)
-        scanReceiver = null
-        Log.d(TAG, "stopScan: BroadcastReceiver unregistered")
-      }
+      stopScanInternal(cancelPendingScan = true)
       promise.resolve()
     }
 
     AsyncFunction("getSSIDs") { promise: Promise ->
-      Log.d(TAG, "getSSIDs called")
       try {
         ensureCanScan()
-        val results = readNetworks(null, updated = false)
-        val ssids = results.mapNotNull { it["ssid"] as? String }.filter { it.isNotBlank() }.distinct()
-        Log.d(TAG, "getSSIDs: found ${ssids.size} SSIDs")
+        val ssids = readNetworks(maxResults = null, updated = false)
+          .mapNotNull { it["ssid"] as? String }
+          .filter { it.isNotBlank() }
+          .distinct()
         promise.resolve(ssids)
-      } catch (error: Throwable) {
-        Log.e(TAG, "getSSIDs: error", error)
-        promise.resolve(emptyList())
+      } catch (error: Exception) {
+        Log.e(TAG, "getSSIDs failed", error)
+        promise.reject("SSID_READ_FAILED", error.message ?: "Unable to read Wi-Fi scan results", error)
       }
     }
 
     AsyncFunction("getCurrentNetwork") { promise: Promise ->
-      Log.d(TAG, "getCurrentNetwork called")
       try {
+        ensureCanReadConnectionInfo()
+        @Suppress("DEPRECATION")
         val info = wifiManager.connectionInfo
-        Log.d(TAG, "getCurrentNetwork: connectionInfo=$info")
-        if (info == null || info.SSID.isNullOrBlank() || info.SSID == "<unknown ssid>") {
-          Log.d(TAG, "getCurrentNetwork: no current network")
+
+        if (
+          info == null ||
+          info.SSID.isNullOrBlank() ||
+          info.SSID == WifiManager.UNKNOWN_SSID
+        ) {
           promise.resolve(null)
           return@AsyncFunction
         }
-        Log.d(TAG, "getCurrentNetwork: current network=${info.SSID}")
+
         promise.resolve(mapToNetworkMap(info))
-      } catch (error: Throwable) {
-        Log.e(TAG, "getCurrentNetwork: error", error)
-        promise.resolve(null)
+      } catch (error: Exception) {
+        Log.e(TAG, "getCurrentNetwork failed", error)
+        promise.reject("CURRENT_NETWORK_ERROR", error.message ?: "Unable to read current Wi-Fi network", error)
       }
     }
 
     AsyncFunction("getWifiCapabilityStatus") { promise: Promise ->
-      Log.d(TAG, "getWifiCapabilityStatus called")
-      val locationPerm = if (
-        ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-      ) "granted" else "notDetermined"
-      val nearbyWifiPerm = if (
-        ContextCompat.checkSelfPermission(context, android.Manifest.permission.NEARBY_WIFI_DEVICES) == PackageManager.PERMISSION_GRANTED
-      ) "granted" else "notDetermined"
-      Log.d(TAG, "getWifiCapabilityStatus: location=$locationPerm, nearbyWifi=$nearbyWifiPerm")
-      promise.resolve(mapOf(
-        "platform" to "android",
-        "scan" to "supported",
-        "locationPermission" to locationPerm,
-        "nearbyWifiPermission" to nearbyWifiPerm,
-        "wifiInformationPermission" to "notDetermined",
-      ))
+      val locationGranted = hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+      val nearbyGranted =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+          hasPermission(Manifest.permission.NEARBY_WIFI_DEVICES)
+
+      promise.resolve(
+        mapOf(
+          "platform" to "android",
+          "scan" to if (locationGranted) "supported" else "restricted",
+          "locationPermission" to if (locationGranted) "granted" else "notDetermined",
+          "nearbyWifiPermission" to when {
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU -> "unavailable"
+            nearbyGranted -> "granted"
+            else -> "notDetermined"
+          },
+          "wifiInformationPermission" to when {
+            locationGranted || nearbyGranted -> "granted"
+            else -> "notDetermined"
+          }
+        )
+      )
     }
 
     AsyncFunction("getScanThrottleStatus") { promise: Promise ->
-      Log.d(TAG, "getScanThrottleStatus called")
-      val now = SystemClock.elapsedRealtime()
+      val nowElapsed = SystemClock.elapsedRealtime()
       val (count, oldest) = synchronized(scanStartTimes) {
-        pruneScanStartTimes(now)
-        scanStartTimes.size to scanStartTimes.firstOrNull()
+        pruneScanStartTimes(nowElapsed)
+        scanStartTimes.size to scanStartTimes.peekFirst()
       }
-      val throttleEnabled = try {
-        wifiManager.isScanThrottleEnabled
-      } catch (_: Throwable) {
-        false
-      }
-      val nextAllowedElapsed = if (throttleEnabled && count >= SCAN_THROTTLE_MAX && oldest != null) {
-        oldest + SCAN_THROTTLE_WINDOW_MS
-      } else {
-        now
-      }
-      promise.resolve(mapOf(
-        "maxScans" to SCAN_THROTTLE_MAX,
-        "windowMs" to SCAN_THROTTLE_WINDOW_MS,
-        "scansInWindow" to count,
-        "nextScanAllowedAt" to (System.currentTimeMillis() + (nextAllowedElapsed - now)),
-        "throttleEnabled" to throttleEnabled,
-      ))
+      val nextAllowedElapsed =
+        if (count >= MAX_SCAN_REQUESTS && oldest != null) {
+          oldest + SCAN_WINDOW_MS
+        } else {
+          nowElapsed
+        }
+
+      promise.resolve(
+        mapOf(
+          "maxScans" to MAX_SCAN_REQUESTS,
+          "windowMs" to SCAN_WINDOW_MS,
+          "scansInWindow" to count,
+          "nextScanAllowedAt" to (System.currentTimeMillis() + (nextAllowedElapsed - nowElapsed))
+        )
+      )
     }
 
     AsyncFunction("connectToNetwork") { options: Map<String, Any?>?, promise: Promise ->
-      Log.d(TAG, "connectToNetwork called (credentials redacted)")
       val ssid = options?.get("ssid") as? String ?: ""
       val password = options?.get("password") as? String
-      val security = options?.get("security") as? String ?: "wpa2"
-
-      Log.d(TAG, "connectToNetwork: ssid='$ssid', password=${if (password != null) "provided" else "null"}, security=$security")
+      val security = (options?.get("security") as? String ?: "wpa2").lowercase()
+      val bssid = options?.get("bssid") as? String
 
       if (ssid.isBlank()) {
-        Log.e(TAG, "connectToNetwork: SSID is blank")
-        promise.reject("INVALID_SSID", "SSID is required")
+        promise.reject("INVALID_SSID", "SSID is required", null)
         return@AsyncFunction
       }
 
-      try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-          Log.d(TAG, "connectToNetwork: using WifiNetworkSuggestion (Android Q+)")
-          val builder = WifiNetworkSuggestion.Builder().setSsid(ssid)
-            .apply {
-              if (password != null && password.isNotEmpty()) {
-                when (security) {
-                  "wpa2", "wpa3" -> {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && security == "wpa3") {
-                      setWpa3Passphrase(password)
-                    } else {
-                      setWpa2Passphrase(password)
-                    }
-                  }
-                  "wep" -> setWepPassphrase(password)
-                  "open" -> Unit
-                  else -> setWpa2Passphrase(password)
-                }
-              }
-            }
-            .build()
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+        promise.reject(
+          "UNSUPPORTED_ANDROID_VERSION",
+          "Wi-Fi suggestions require Android 10 or newer",
+          null
+        )
+        return@AsyncFunction
+      }
 
-          Log.d(TAG, "connectToNetwork: calling wifiManager.addNetworkSuggestions()")
-          val success = wifiManager.addNetworkSuggestions(listOf(builder))
-          Log.d(TAG, "connectToNetwork: addNetworkSuggestions returned $success")
-          if (success) {
-            promise.resolve(mapOf(
-              "status" to "presented",
-              "ssid" to ssid,
-              "message" to "System dialog shown to confirm connection",
-            ))
-          } else {
-            promise.reject("SUGGESTION_FAILED", "Failed to add network suggestion")
+      requestNearbyPermissionIfRequired(promise) {
+        try {
+          if (!wifiManager.isWifiEnabled) {
+            promise.reject("WIFI_DISABLED", "Wi-Fi is disabled", null)
+            return@requestNearbyPermissionIfRequired
           }
-        } else {
-          Log.d(TAG, "connectToNetwork: using legacy WifiConfiguration (Android < Q)")
-          val config = android.net.wifi.WifiConfiguration().apply {
-            this.SSID = "\"$ssid\""
-            if (password != null && password.isNotEmpty()) {
-              this.preSharedKey = "\"$password\""
-              this.allowedKeyManagement.set(android.net.wifi.WifiConfiguration.KeyMgmt.WPA_PSK)
-            } else {
-              this.allowedKeyManagement.set(android.net.wifi.WifiConfiguration.KeyMgmt.NONE)
+
+          val suggestion = createNetworkSuggestion(ssid, password, security, bssid)
+          val status = wifiManager.addNetworkSuggestions(listOf(suggestion))
+
+          if (status == WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS) {
+            promise.resolve(
+              mapOf(
+                "status" to "presented",
+                "ssid" to ssid,
+                "message" to "Wi-Fi suggestion submitted. Android decides whether and when to connect."
+              )
+            )
+          } else {
+            val detail = when (status) {
+              WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_DUPLICATE ->
+                "This Wi-Fi suggestion is already registered"
+              WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_APP_DISALLOWED ->
+                "Wi-Fi suggestions are not allowed for this application"
+              WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_EXCEEDS_MAX_PER_APP ->
+                "The application has reached the maximum number of Wi-Fi suggestions"
+              Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_NOT_ALLOWED ->
+                "Android does not allow this Wi-Fi suggestion"
+              Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_INVALID ->
+                "Android rejected the Wi-Fi suggestion as invalid"
+              else -> "Android rejected the Wi-Fi suggestion"
             }
+            promise.reject("SUGGESTION_FAILED", "$detail (status=$status)", null)
           }
-          val netId = wifiManager.addNetwork(config)
-          if (netId != -1) {
-            wifiManager.disconnect()
-            wifiManager.enableNetwork(netId, true)
-            wifiManager.reconnect()
-            promise.resolve(mapOf(
-              "status" to "connected",
-              "ssid" to ssid,
-              "message" to "Connected to $ssid",
-            ))
-          } else {
-            promise.reject("CONNECT_FAILED", "Failed to add network configuration")
-          }
+        } catch (error: Exception) {
+          Log.e(TAG, "connectToNetwork failed", error)
+          promise.reject("CONNECT_ERROR", error.message ?: "Unable to submit Wi-Fi suggestion", error)
         }
-      } catch (error: Throwable) {
-        Log.e(TAG, "connectToNetwork: error", error)
-        promise.reject("CONNECT_ERROR", error.message ?: "Connection failed", error)
       }
     }
+
+    OnDestroy {
+      stopScanInternal(cancelPendingScan = true)
+    }
   }
+
+  private fun hasPermission(permission: String): Boolean =
+    ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
   private fun ensureCanScan() {
     check(wifiManager.isWifiEnabled) { "Wi-Fi is disabled" }
-    if (!hasWifiScanPermission()) {
-      throw SecurityException(
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-          "Nearby Wi-Fi Devices permission is required for Wi-Fi scans"
-        } else {
-          "Precise location permission is required for Wi-Fi scans"
-        }
-      )
+    check(hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)) {
+      "ACCESS_FINE_LOCATION permission is required to scan Wi-Fi networks"
+    }
+
+    val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+    check(locationManager != null && LocationManagerCompat.isLocationEnabled(locationManager)) {
+      "Location services must be enabled to scan Wi-Fi networks"
     }
   }
 
-  private fun hasWifiScanPermission(): Boolean =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      ContextCompat.checkSelfPermission(context, android.Manifest.permission.NEARBY_WIFI_DEVICES) == PackageManager.PERMISSION_GRANTED &&
-        (nearbyWifiIsNeverForLocation() || hasLocationPermission())
+  private fun ensureCanReadConnectionInfo() {
+    val permitted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      hasPermission(Manifest.permission.NEARBY_WIFI_DEVICES) ||
+        hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)
     } else {
-      hasLocationPermission()
+      hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)
     }
-
-  private fun hasLocationPermission(): Boolean =
-    ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-      (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
-        ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED)
-
-  private fun nearbyWifiIsNeverForLocation(): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
-    val info = requestedPermissionsInfo() ?: return false
-    val names = info.requestedPermissions ?: return false
-    val flags = info.requestedPermissionsFlags ?: return false
-    val index = names.indexOf(android.Manifest.permission.NEARBY_WIFI_DEVICES)
-    return index >= 0 && index < flags.size &&
-      (flags[index] and PackageInfo.REQUESTED_PERMISSION_NEVER_FOR_LOCATION) != 0
+    check(permitted) { "A Wi-Fi or location permission is required to read connection information" }
   }
 
-  @Suppress("DEPRECATION")
-  private fun requestedPermissionsInfo(): PackageInfo? {
-    return try {
-      context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
-    } catch (_: Throwable) {
-      null
+  private fun requestNearbyPermissionIfRequired(promise: Promise, onGranted: () -> Unit) {
+    if (
+      Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+      hasPermission(Manifest.permission.NEARBY_WIFI_DEVICES)
+    ) {
+      onGranted()
+      return
+    }
+
+    val permissionsManager = appContext.permissions
+    if (permissionsManager == null) {
+      promise.reject("PERMISSIONS_UNAVAILABLE", "Expo Permissions manager is unavailable", null)
+      return
+    }
+
+    try {
+      permissionsManager.askForPermissions(
+        PermissionsResponseListener { results ->
+          val granted =
+            results[Manifest.permission.NEARBY_WIFI_DEVICES]?.status == PermissionsStatus.GRANTED
+          if (granted) {
+            onGranted()
+          } else {
+            promise.reject(
+              "PERMISSION_DENIED",
+              "NEARBY_WIFI_DEVICES permission is required to manage Wi-Fi connections",
+              null
+            )
+          }
+        },
+        Manifest.permission.NEARBY_WIFI_DEVICES
+      )
+    } catch (error: Exception) {
+      Log.e(TAG, "Unable to request nearby Wi-Fi permission", error)
+      promise.reject("PERMISSION_REQUEST_FAILED", error.message ?: "Unable to request nearby Wi-Fi permission", error)
     }
   }
 
-  private fun registerReceiver(receiver: BroadcastReceiver) {
+  private fun createNetworkSuggestion(
+    ssid: String,
+    password: String?,
+    security: String,
+    bssid: String?
+  ): WifiNetworkSuggestion {
+    val builder = WifiNetworkSuggestion.Builder().setSsid(ssid)
+
+    when (security) {
+      "wpa2" -> {
+        require(!password.isNullOrEmpty()) { "A password is required for WPA2 networks" }
+        builder.setWpa2Passphrase(password)
+      }
+      "wpa3" -> {
+        require(!password.isNullOrEmpty()) { "A password is required for WPA3 networks" }
+        builder.setWpa3Passphrase(password)
+      }
+      "open" -> {
+        require(password.isNullOrEmpty()) { "Open networks must not include a password" }
+      }
+      "owe" -> {
+        require(password.isNullOrEmpty()) { "Enhanced Open networks must not include a password" }
+        builder.setIsEnhancedOpen(true)
+      }
+      "wep" -> throw IllegalArgumentException(
+        "WEP is not supported by WifiNetworkSuggestion. Select a supported network security type."
+      )
+      "enterprise", "passpoint" -> throw IllegalArgumentException(
+        "Enterprise and Passpoint networks require additional configuration that is not available."
+      )
+      else -> throw IllegalArgumentException("Unsupported Wi-Fi security type: $security")
+    }
+
+    if (!bssid.isNullOrBlank()) {
+      builder.setBssid(MacAddress.fromString(bssid))
+    }
+
+    return builder.build()
+  }
+
+  private fun ensureScanReceiverRegistered() {
+    if (scanReceiver != null) return
+
+    val receiver = object : BroadcastReceiver() {
+      override fun onReceive(receiverContext: Context?, intent: Intent?) {
+        if (intent?.action != WifiManager.SCAN_RESULTS_AVAILABLE_ACTION) return
+
+        val updated = intent.getBooleanExtra(WifiManager.EXTRA_RESULTS_UPDATED, false)
+        val resultLimit = pendingScanMaxResults ?: continuousScanMaxResults
+
+        val networks = try {
+          readNetworks(resultLimit, updated)
+        } catch (error: Exception) {
+          Log.e(TAG, "Unable to read Wi-Fi scan results", error)
+          pendingScanPromise?.let { promise ->
+            clearPendingScan()
+            promise.reject("SCAN_RESULTS_ERROR", error.message ?: "Unable to read scan results", error)
+          }
+          if (continuousScanActive) {
+            sendEvent(
+              "onScanError",
+              mapOf("message" to (error.message ?: "Unable to read Wi-Fi scan results"))
+            )
+          }
+          unregisterReceiverIfIdle()
+          return
+        }
+
+        pendingScanPromise?.let { promise ->
+          val allowCached = pendingScanAllowCached
+          clearPendingScan()
+          if (updated || allowCached) {
+            promise.resolve(networks)
+          } else {
+            promise.reject(
+              "SCAN_NOT_UPDATED",
+              "Android returned cached Wi-Fi results instead of a fresh scan",
+              null
+            )
+          }
+        }
+
+        if (continuousScanActive) {
+          sendNetworksEvent(networks, fresh = updated, throttled = !updated)
+        }
+
+        unregisterReceiverIfIdle()
+      }
+    }
+
     val filter = IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      context.registerReceiver(receiver, filter, null, workerHandler, Context.RECEIVER_NOT_EXPORTED)
+      context.registerReceiver(
+        receiver,
+        filter,
+        null,
+        mainHandler,
+        Context.RECEIVER_NOT_EXPORTED
+      )
     } else {
       @Suppress("DEPRECATION")
-      context.registerReceiver(receiver, filter, null, workerHandler)
+      context.registerReceiver(receiver, filter, null, mainHandler)
     }
+
+    scanReceiver = receiver
   }
 
-  private fun unregisterReceiverSafely(receiver: BroadcastReceiver) {
+  private fun unregisterReceiverIfIdle() {
+    if (continuousScanActive || pendingScanPromise != null) return
+    val receiver = scanReceiver ?: return
+    scanReceiver = null
     try {
       context.unregisterReceiver(receiver)
     } catch (_: IllegalArgumentException) {
-      // Receiver already removed.
+      Log.w(TAG, "Scan receiver was already unregistered")
+    } catch (error: Exception) {
+      Log.w(TAG, "Unable to unregister scan receiver", error)
     }
+  }
+
+  private fun finishPendingScanWithCachedResults() {
+    val promise = pendingScanPromise ?: return
+    val allowCached = pendingScanAllowCached
+    val maxResults = pendingScanMaxResults
+    clearPendingScan()
+
+    if (allowCached) {
+      try {
+        promise.resolve(readNetworks(maxResults, updated = false))
+      } catch (error: Exception) {
+        promise.reject("SCAN_RESULTS_ERROR", error.message ?: "Unable to read cached Wi-Fi results", error)
+      }
+    } else {
+      promise.reject("SCAN_THROTTLED", "Android did not start a fresh Wi-Fi scan", null)
+    }
+
+    unregisterReceiverIfIdle()
+  }
+
+  private fun clearPendingScan() {
+    pendingScanTimeout?.let(mainHandler::removeCallbacks)
+    pendingScanTimeout = null
+    pendingScanPromise = null
+    pendingScanMaxResults = null
+    pendingScanAllowCached = true
+  }
+
+  private fun stopScanInternal(cancelPendingScan: Boolean) {
+    continuousScanActive = false
+    continuousScanRunnable?.let(mainHandler::removeCallbacks)
+    continuousScanRunnable = null
+    continuousScanMaxResults = null
+
+    if (cancelPendingScan) {
+      pendingScanPromise?.reject("SCAN_CANCELLED", "Wi-Fi scan was cancelled", null)
+      clearPendingScan()
+    }
+
+    unregisterReceiverIfIdle()
   }
 
   @Suppress("DEPRECATION")
-  private fun startTrackedScan(timeoutMs: Long): Boolean {
-    val started = wifiManager.startScan()
-    if (started) {
+  private fun startTrackedScan(): Boolean {
+    synchronized(scanStartTimes) {
       val now = SystemClock.elapsedRealtime()
-      synchronized(scanStartTimes) {
-        pruneScanStartTimes(now)
+      pruneScanStartTimes(now)
+      if (scanStartTimes.size >= MAX_SCAN_REQUESTS) {
+        return false
+      }
+
+      val started = wifiManager.startScan()
+      if (started) {
         scanStartTimes.addLast(now)
       }
-      workerHandler.postDelayed({ /* timeout handled by BroadcastReceiver */ }, timeoutMs)
+      return started
     }
-    return started
   }
 
-  /** Caller holds the scanStartTimes lock. */
-  private fun pruneScanStartTimes(now: Long) {
-    while (scanStartTimes.isNotEmpty() && now - scanStartTimes.first() >= SCAN_THROTTLE_WINDOW_MS) {
+  /** Must be called while holding the scanStartTimes monitor. */
+  private fun pruneScanStartTimes(nowElapsed: Long) {
+    while (
+      scanStartTimes.isNotEmpty() &&
+      nowElapsed - scanStartTimes.peekFirst() >= SCAN_WINDOW_MS
+    ) {
       scanStartTimes.removeFirst()
     }
   }
 
   private fun readNetworks(maxResults: Int?, updated: Boolean): List<Map<String, Any?>> {
     ensureCanScan()
+
     val limit = maxResults ?: Int.MAX_VALUE
     @Suppress("DEPRECATION")
     return wifiManager.scanResults
@@ -485,13 +637,26 @@ class WifiScannerModule : Module() {
       .distinctBy { it.BSSID }
       .sortedByDescending { it.level }
       .take(limit)
-      .map { result -> toWifiNetwork(result, updated) }
+      .map { toWifiNetwork(it, updated) }
       .toList()
+  }
+
+  private fun sendNetworksEvent(
+    networks: List<Map<String, Any?>>,
+    fresh: Boolean,
+    throttled: Boolean
+  ) {
+    sendEvent(
+      "onNetworksFound",
+      mapOf(
+        "networks" to networks,
+        "info" to mapOf("fresh" to fresh, "throttled" to throttled)
+      )
+    )
   }
 
   private fun toWifiNetwork(result: ScanResult, updated: Boolean): Map<String, Any?> {
     val capabilities = result.capabilities.orEmpty()
-    val wifi7 = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     return mapOf(
       "ssid" to result.SSID.orEmpty(),
       "bssid" to result.BSSID.orEmpty(),
@@ -506,18 +671,30 @@ class WifiScannerModule : Module() {
       "channelWidthMhz" to channelWidthMhz(result.channelWidth),
       "centerFrequency0" to result.centerFreq0.takeIf { it > 0 }?.toDouble(),
       "centerFrequency1" to result.centerFreq1.takeIf { it > 0 }?.toDouble(),
-      "wifiStandard" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) wifiStandard(result.wifiStandard) else null,
+      "wifiStandard" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        wifiStandard(result.wifiStandard)
+      } else {
+        null
+      },
       "rttResponder" to result.is80211mcResponder(),
-      "rttNtbResponder" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) result.is80211azNtbResponder() else null,
-      "apMldMacAddress" to if (wifi7) result.apMldMacAddress?.toString() else null,
+      "rttNtbResponder" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+        result.is80211azNtbResponder()
+      } else {
+        null
+      },
+      "apMldMacAddress" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        result.apMldMacAddress?.toString()
+      } else {
+        null
+      },
       "fresh" to updated,
-      "throttled" to !updated,
+      "throttled" to !updated
     )
   }
 
-  private fun mapToNetworkMap(info: android.net.wifi.WifiInfo): Map<String, Any?> {
-    return mapOf(
-      "ssid" to info.SSID.replace("\"", ""),
+  private fun mapToNetworkMap(info: WifiInfo): Map<String, Any?> =
+    mapOf(
+      "ssid" to info.SSID.orEmpty().replace("\"", ""),
       "bssid" to info.BSSID,
       "rssi" to info.rssi,
       "frequency" to info.frequency,
@@ -525,10 +702,9 @@ class WifiScannerModule : Module() {
       "capabilities" to null,
       "isSecure" to null,
       "securityType" to "unknown",
-      "timestamp" to System.currentTimeMillis(),
-      "bandGhz" to bandGhz(info.frequency),
+      "timestamp" to System.currentTimeMillis().toDouble(),
+      "bandGhz" to bandGhz(info.frequency)
     )
-  }
 
   private fun frequencyToChannel(frequency: Int): Int? = when {
     frequency == 2484 -> 14
@@ -541,16 +717,14 @@ class WifiScannerModule : Module() {
   }
 
   private fun isSecure(capabilities: String): Boolean {
-    return capabilities.contains("WEP", ignoreCase = true) ||
-      capabilities.contains("PSK", ignoreCase = true) ||
-      capabilities.contains("EAP", ignoreCase = true) ||
-      capabilities.contains("SAE", ignoreCase = true) ||
-      capabilities.contains("OWE", ignoreCase = true)
+    val value = capabilities.uppercase()
+    return listOf("WEP", "PSK", "EAP", "SAE", "OWE", "WPA").any { it in value }
   }
 
   private fun securityType(capabilities: String): String {
     val value = capabilities.uppercase()
     return when {
+      value.isBlank() -> "unknown"
       "PASSPOINT" in value -> "passpoint"
       "EAP" in value -> "enterprise"
       "SAE" in value || "WPA3" in value -> "wpa3"
@@ -561,20 +735,21 @@ class WifiScannerModule : Module() {
     }
   }
 
-  private fun bandGhz(frequency: Int?): Double? {
-    return if (frequency == null) null else when {
-      frequency in 2412..2484 -> 2.4
-      frequency in 5170..5895 -> 5.0
-      frequency in 5955..7115 -> 6.0
-      else -> null
-    }
+  private fun bandGhz(frequency: Int?): Double? = when (frequency) {
+    null -> null
+    in 2412..2484 -> 2.4
+    in 5170..5895 -> 5.0
+    in 5955..7115 -> 6.0
+    in 58_320..70_200 -> 60.0
+    else -> null
   }
 
   private fun channelWidthMhz(width: Int): Double? = when (width) {
     ScanResult.CHANNEL_WIDTH_20MHZ -> 20.0
     ScanResult.CHANNEL_WIDTH_40MHZ -> 40.0
     ScanResult.CHANNEL_WIDTH_80MHZ -> 80.0
-    ScanResult.CHANNEL_WIDTH_160MHZ, ScanResult.CHANNEL_WIDTH_80MHZ_PLUS_MHZ -> 160.0
+    ScanResult.CHANNEL_WIDTH_160MHZ,
+    ScanResult.CHANNEL_WIDTH_80MHZ_PLUS_MHZ -> 160.0
     else -> null
   }
 
@@ -587,34 +762,40 @@ class WifiScannerModule : Module() {
     else -> "unknown"
   }
 
-  /** ScanResult.timestamp is microseconds since boot; convert to wall-clock ms. */
+  /** ScanResult.timestamp is microseconds since boot; convert it to wall-clock milliseconds. */
   private fun lastSeenWallClockMillis(result: ScanResult): Double {
-    val now = System.currentTimeMillis()
-    if (result.timestamp <= 0L) return now.toDouble()
+    val nowWallClock = System.currentTimeMillis()
+    if (result.timestamp <= 0L) return nowWallClock.toDouble()
     val ageMs = SystemClock.elapsedRealtime() - result.timestamp / 1_000L
-    return (now - ageMs.coerceAtLeast(0L)).toDouble()
+    return (nowWallClock - ageMs.coerceAtLeast(0L)).toDouble()
   }
 
-  private fun normalizedMaxResults(value: Double?): Int? {
+  private fun normalizedMaxResults(value: Any?): Int? {
     if (value == null) return null
-    require(value.isFinite() && value > 0 && value % 1.0 == 0.0) {
+    val number = value as? Number ?: throw IllegalArgumentException("maxResults must be a number")
+    val numericValue = number.toDouble()
+    require(numericValue.isFinite() && numericValue > 0.0 && numericValue % 1.0 == 0.0) {
       "maxResults must be a positive integer"
     }
-    return value.coerceAtMost(10_000.0).toInt()
+    return numericValue.coerceAtMost(MAX_SCAN_RESULTS.toDouble()).toInt()
   }
 
-  private fun normalizedTimeout(value: Double?): Long {
-    val timeout = value ?: 10_000.0
-    require(timeout.isFinite() && timeout in 250.0..30_000.0) {
-      "timeout must be between 250 and 30000 milliseconds"
+  private fun normalizedTimeout(value: Any?): Long {
+    if (value == null) return DEFAULT_SCAN_TIMEOUT_MS
+    val number = value as? Number ?: throw IllegalArgumentException("timeout must be a number")
+    val timeout = number.toDouble()
+    require(timeout.isFinite() && timeout in MIN_SCAN_TIMEOUT_MS.toDouble()..MAX_SCAN_TIMEOUT_MS.toDouble()) {
+      "timeout must be between $MIN_SCAN_TIMEOUT_MS and $MAX_SCAN_TIMEOUT_MS milliseconds"
     }
     return timeout.toLong()
   }
 
-  private fun normalizedInterval(value: Double?): Long {
-    val interval = value ?: 30_000.0
-    require(interval.isFinite() && interval in 10_000.0..600_000.0) {
-      "interval must be between 10000 and 600000 milliseconds"
+  private fun normalizedInterval(value: Any?): Long {
+    if (value == null) return DEFAULT_SCAN_INTERVAL_MS
+    val number = value as? Number ?: throw IllegalArgumentException("interval must be a number")
+    val interval = number.toDouble()
+    require(interval.isFinite() && interval in MIN_SCAN_INTERVAL_MS.toDouble()..MAX_SCAN_INTERVAL_MS.toDouble()) {
+      "interval must be between $MIN_SCAN_INTERVAL_MS and $MAX_SCAN_INTERVAL_MS milliseconds"
     }
     return interval.toLong()
   }
