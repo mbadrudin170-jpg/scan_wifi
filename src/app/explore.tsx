@@ -1,23 +1,31 @@
-import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
-import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
+import { Clipboard, Platform, Pressable, ScrollView, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useState } from 'react';
 
 import { ExternalLink } from '@/components/external-link';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Collapsible } from '@/components/ui/collapsible';
 import { WebBadge } from '@/components/web-badge';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-export default function TabTwoScreen() {
+const GLOBAL_CANDIDATES_KEY = 'wifi_candidates_global';
+
+export default function BackupScreen() {
   const safeAreaInsets = useSafeAreaInsets();
   const insets = {
     ...safeAreaInsets,
     bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
   };
   const theme = useTheme();
+
+  const [jsonText, setJsonText] = useState('');
+  const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [messageType, setMessageType] = useState<'success' | 'error' | 'info'>('info');
+  const [candidateCount, setCandidateCount] = useState(0);
 
   const contentPlatformStyle = Platform.select({
     android: {
@@ -32,95 +40,173 @@ export default function TabTwoScreen() {
     },
   });
 
+  const loadCount = async () => {
+    try {
+      const raw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
+      if (!raw) {
+        setCandidateCount(0);
+        return;
+      }
+      const arr = JSON.parse(raw);
+      setCandidateCount(Array.isArray(arr) ? arr.length : 0);
+    } catch {
+      setCandidateCount(0);
+    }
+  };
+
+  const handleExport = async () => {
+    setExporting(true);
+    setMessage(null);
+    try {
+      const raw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
+      if (!raw) {
+        setMessage('Tidak ada sandi tersimpan untuk diekspor');
+        setMessageType('info');
+        return;
+      }
+      await Clipboard.setString(raw);
+      setMessage('Berhasil menyalin cadangan sandi ke clipboard');
+      setMessageType('success');
+    } catch (err) {
+      setMessage(
+        'Gagal menyalin cadangan: ' + (err instanceof Error ? err.message : String(err))
+      );
+      setMessageType('error');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleImport = async () => {
+    if (!jsonText.trim()) {
+      setMessage('Masukkan JSON cadangan terlebih dahulu');
+      setMessageType('error');
+      return;
+    }
+    setImporting(true);
+    setMessage(null);
+    try {
+      const parsed = JSON.parse(jsonText);
+      if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === 'string')) {
+        setMessage('Format JSON tidak valid. Harus berupa array string.');
+        setMessageType('error');
+        return;
+      }
+      await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(parsed));
+      setCandidateCount(parsed.length);
+      setJsonText('');
+      setMessage(`Berhasil mengimpor ${parsed.length} sandi`);
+      setMessageType('success');
+    } catch (err) {
+      setMessage('Gagal mengimpor: ' + (err instanceof Error ? err.message : String(err)));
+      setMessageType('error');
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <ScrollView
-      style={[styles.scrollView, { backgroundColor: theme.background }]}
+      style={[
+        styles.scrollView,
+        { backgroundColor: theme.background },
+        contentPlatformStyle,
+      ]}
       contentInset={insets}
-      contentContainerStyle={[styles.contentContainer, contentPlatformStyle]}>
+      contentContainerStyle={styles.contentContainer}>
       <ThemedView style={styles.container}>
         <ThemedView style={styles.titleContainer}>
-          <ThemedText type="subtitle">Explore</ThemedText>
+          <ThemedText type="subtitle">Cadangan Sandi</ThemedText>
           <ThemedText style={styles.centerText} themeColor="textSecondary">
-            This starter app includes example{'\n'}code to help you get started.
+            Ekspor dan impor sandi Wi-Fi yang tersimpan
           </ThemedText>
-
-          <ExternalLink href="https://docs.expo.dev" asChild>
-            <Pressable style={({ pressed }) => pressed && styles.pressed}>
-              <ThemedView type="backgroundElement" style={styles.linkButton}>
-                <ThemedText type="link">Expo documentation</ThemedText>
-                <SymbolView
-                  tintColor={theme.text}
-                  name={{ ios: 'arrow.up.right.square', android: 'link', web: 'link' }}
-                  size={12}
-                />
-              </ThemedView>
-            </Pressable>
-          </ExternalLink>
         </ThemedView>
 
-        <ThemedView style={styles.sectionsWrapper}>
-          <Collapsible title="File-based routing">
-            <ThemedText type="small">
-              This app has two screens: <ThemedText type="code">src/app/index.tsx</ThemedText> and{' '}
-              <ThemedText type="code">src/app/explore.tsx</ThemedText>
-            </ThemedText>
-            <ThemedText type="small">
-              The layout file in <ThemedText type="code">src/app/_layout.tsx</ThemedText> sets up
-              the tab navigator.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/router/introduction">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Android, iOS, and web support">
-            <ThemedView type="backgroundElement" style={styles.collapsibleContent}>
-              <ThemedText type="small">
-                You can open this project on Android, iOS, and the web. To open the web version,
-                press <ThemedText type="smallBold">w</ThemedText> in the terminal running this
-                project.
+        <ThemedView
+          style={[
+            styles.card,
+            { backgroundColor: theme.backgroundElement },
+          ]}
+        >
+          <ThemedText type="smallBold" style={styles.sectionTitle}>
+            Jumlah sandi tersimpan: {candidateCount}
+          </ThemedText>
+          <ThemedView style={styles.buttonRow}>
+            <TouchableOpacity
+              style={[styles.button, styles.buttonExport]}
+              disabled={exporting}
+              onPress={handleExport}
+            >
+              <ThemedText type="smallBold" style={styles.buttonText}>
+                {exporting ? 'Mengcopy...' : 'Salin ke Clipboard'}
               </ThemedText>
-              <Image
-                source={require('@/assets/images/tutorial-web.png')}
-                style={styles.imageTutorial}
-              />
-            </ThemedView>
-          </Collapsible>
-
-          <Collapsible title="Images">
-            <ThemedText type="small">
-              For static images, you can use the <ThemedText type="code">@2x</ThemedText> and{' '}
-              <ThemedText type="code">@3x</ThemedText> suffixes to provide files for different
-              screen densities.
+            </TouchableOpacity>
+          </ThemedView>
+          {message && (
+            <ThemedText
+              type="small"
+              style={[
+                styles.message,
+                messageType === 'error' && styles.messageError,
+              ]}
+            >
+              {message}
             </ThemedText>
-            <Image source={require('@/assets/images/react-logo.png')} style={styles.imageReact} />
-            <ExternalLink href="https://reactnative.dev/docs/images">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Light and dark mode components">
-            <ThemedText type="small">
-              This template has light and dark mode support. The{' '}
-              <ThemedText type="code">useColorScheme()</ThemedText> hook lets you inspect what the
-              user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Animations">
-            <ThemedText type="small">
-              This template includes an example of an animated component. The{' '}
-              <ThemedText type="code">src/components/ui/collapsible.tsx</ThemedText> component uses
-              the powerful <ThemedText type="code">react-native-reanimated</ThemedText> library to
-              animate opening this hint.
-            </ThemedText>
-          </Collapsible>
+          )}
         </ThemedView>
-        {Platform.OS === 'web' && <WebBadge />}
+
+        <ThemedView
+          style={[
+            styles.card,
+            { backgroundColor: theme.backgroundElement },
+          ]}
+        >
+          <ThemedText type="smallBold" style={styles.sectionTitle}>
+            Impor dari Cadangan
+          </ThemedText>
+          <ThemedText type="small" style={styles.hint}>
+            Tempelkan JSON cadangan yang sebelumnya disalin
+          </ThemedText>
+          <TextInput
+            style={[
+              styles.textInput,
+              { backgroundColor: theme.background, color: theme.text },
+            ]}
+            placeholder="['sandi1', 'sandi2', 'sandi3']"
+            value={jsonText}
+            onChangeText={setJsonText}
+            multiline
+            numberOfLines={4}
+          />
+          <ThemedView style={styles.buttonRow}>
+            <TouchableOpacity
+              style={[styles.button, styles.buttonImport]}
+              disabled={importing}
+              onPress={handleImport}
+            >
+              <ThemedText type="smallBold" style={styles.buttonText}>
+                {importing ? 'Mengimpor...' : 'Impor'}
+              </ThemedText>
+            </TouchableOpacity>
+          </ThemedView>
+        </ThemedView>
+
+        <ThemedView
+          style={[
+            styles.warningCard,
+            { backgroundColor: '#fff3e0' },
+          ]}
+        >
+          <ThemedText type="smallBold" style={styles.warningTitle}>
+            Peringatan Keamanan
+          </ThemedText>
+          <ThemedText type="small" style={styles.warningText}>
+            Cadangan berisi sandi dalam teks biasa (plain text). Jangan membagikannya kepada siapa
+            pun dan segera hapus dari clipboard setelah digunakan.
+          </ThemedText>
+        </ThemedView>
       </ThemedView>
+      {Platform.OS === 'web' && <WebBadge />}
     </ScrollView>
   );
 }
@@ -143,38 +229,75 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.six,
   },
+  sectionTitle: {
+    marginBottom: Spacing.one,
+  },
+  card: {
+    borderRadius: Spacing.three,
+    padding: Spacing.three,
+    marginBottom: Spacing.three,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+    marginTop: Spacing.two,
+  },
+  button: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Spacing.two,
+  },
+  buttonExport: {
+    backgroundColor: '#1e7a3e',
+  },
+  buttonImport: {
+    backgroundColor: '#1a5f7a',
+  },
+  buttonText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  textInput: {
+    borderWidth: 1,
+    borderColor: '#cccccc',
+    borderRadius: Spacing.two,
+    padding: Spacing.two,
+    fontSize: 12,
+    fontFamily: 'monospace',
+    minHeight: 120,
+    textAlignVertical: 'top',
+  },
+  message: {
+    marginTop: Spacing.two,
+    fontSize: 12,
+  },
+  messageError: {
+    color: '#b3261e',
+  },
+  warningCard: {
+    borderRadius: Spacing.two,
+    padding: Spacing.two,
+    marginTop: Spacing.three,
+  },
+  warningTitle: {
+    marginBottom: Spacing.one,
+    color: '#b36b00',
+  },
+  warningText: {
+    color: '#b36b00',
+    lineHeight: Spacing.four,
+  },
   centerText: {
     textAlign: 'center',
   },
-  pressed: {
-    opacity: 0.7,
-  },
-  linkButton: {
-    flexDirection: 'row',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.five,
-    justifyContent: 'center',
-    gap: Spacing.one,
-    alignItems: 'center',
-  },
-  sectionsWrapper: {
-    gap: Spacing.five,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-  },
-  collapsibleContent: {
-    alignItems: 'center',
-  },
-  imageTutorial: {
-    width: '100%',
-    aspectRatio: 296 / 171,
-    borderRadius: Spacing.three,
-    marginTop: Spacing.two,
-  },
-  imageReact: {
-    width: 100,
-    height: 100,
-    alignSelf: 'center',
+  hint: {
+    marginBottom: Spacing.two,
+    color: '#666666',
+    fontSize: 12,
   },
 });
