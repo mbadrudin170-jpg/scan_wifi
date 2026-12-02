@@ -187,6 +187,10 @@ export default function HomeScreen() {
   const [currentTryingIndex, setCurrentTryingIndex] = useState(0);
   const [connecting, setConnecting] = useState(false);
   const [connectResult, setConnectResult] = useState<ConnectionOutcome | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showNewCandidatePassword, setShowNewCandidatePassword] = useState(false);
+  const [passwordLength, setPasswordLength] = useState(0);
+  const [newCandidatePasswordLength, setNewCandidatePasswordLength] = useState(0);
 
   const appStateRef = useRef<AppStateStatus | null>(null);
   const autoConnectRef = useRef<{ invocationId: string; startedAt: number } | null>(null);
@@ -1012,11 +1016,27 @@ export default function HomeScreen() {
                 <>
                   <TextInput
                     placeholder="Masukkan sandi untuk manual"
-                    secureTextEntry
+                    secureTextEntry={!showPassword}
                     value={password}
-                    onChangeText={setPassword}
+                    onChangeText={(text) => {
+                      setPassword(text);
+                      setPasswordLength(text.length);
+                    }}
                     style={styles.passwordInput}
                   />
+                  <TouchableOpacity
+                    style={styles.passwordToggle}
+                    onPress={() => setShowPassword(!showPassword)}
+                  >
+                    <ThemedText type="small" style={styles.passwordToggleText}>
+                      {showPassword ? '🙈' : '👁️'}
+                    </ThemedText>
+                  </TouchableOpacity>
+                  {password.length >= 8 && (
+                    <ThemedText type="small" style={styles.passwordLengthIcon}>
+                      ✅
+                    </ThemedText>
+                  )}
 
                   <ThemedView style={styles.marginBottomTwo}>
                     <ThemedText type="smallBold" style={styles.candidatesLabel}>
@@ -1025,11 +1045,27 @@ export default function HomeScreen() {
                     <ThemedView style={styles.candidatesRow}>
                       <TextInput
                         placeholder="Tambah sandi baru"
-                        secureTextEntry
+                        secureTextEntry={!showNewCandidatePassword}
                         value={newCandidatePassword}
-                        onChangeText={setNewCandidatePassword}
+                        onChangeText={(text) => {
+                          setNewCandidatePassword(text);
+                          setNewCandidatePasswordLength(text.length);
+                        }}
                         style={styles.candidateInput}
                       />
+                      <TouchableOpacity
+                        style={styles.passwordToggle}
+                        onPress={() => setShowNewCandidatePassword(!showNewCandidatePassword)}
+                      >
+                        <ThemedText type="small" style={styles.passwordToggleText}>
+                          {showNewCandidatePassword ? '🙈' : '👁️'}
+                        </ThemedText>
+                      </TouchableOpacity>
+                      {newCandidatePassword.length >= 8 && (
+                        <ThemedText type="small" style={styles.passwordLengthIcon}>
+                          ✅
+                        </ThemedText>
+                      )}
                       <TouchableOpacity
                         style={styles.addCandidateButton}
                         onPress={addCandidate}
@@ -1279,6 +1315,15 @@ function homeScreenStyles(theme: ReturnType<typeof useTheme>, inset: { top: numb
       marginLeft: Spacing.two,
     },
     addCandidateText: { color: buttonTextColor, fontSize: 12 },
+    passwordToggle: {
+      marginLeft: Spacing.two,
+      paddingVertical: Spacing.two,
+      paddingHorizontal: Spacing.one,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    passwordToggleText: { fontSize: 16 },
+    passwordLengthIcon: { marginLeft: Spacing.two, fontSize: 16 },
     candidateItem: {
       flexDirection: 'row',
       alignItems: 'center',
