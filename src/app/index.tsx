@@ -188,6 +188,7 @@ export default function HomeScreen() {
 
   const appStateRef = useRef<AppStateStatus | null>(null);
   const autoConnectRef = useRef<{ invocationId: string; startedAt: number } | null>(null);
+  const cancelAutoConnectRef = useRef(false);
 
   const debugLog = useCallback(
     (tag: string, event: string, extra?: Record<string, unknown>) => {
@@ -396,6 +397,7 @@ export default function HomeScreen() {
       const invocationId = debugId();
       autoConnectInvocationId = invocationId;
       autoConnectRef.current = { invocationId, startedAt: Date.now() };
+      cancelAutoConnectRef.current = false;
       debugLog('HomeScreen', 'call_requested', {
         function: 'tryConnectWithPasswords',
         invocationId,
@@ -444,6 +446,20 @@ export default function HomeScreen() {
 
       let lastResult: ConnectionOutcome | null = null;
       for (let i = 0; i < passwords.length; i++) {
+        if (cancelAutoConnectRef.current) {
+          console.log('[HomeScreen] tryConnectWithPasswords cancelled before iteration', i);
+          debugLog('HomeScreen', 'cancelled', {
+            function: 'tryConnectWithPasswords',
+            invocationId,
+            cancelledAtIteration: i,
+            reason: 'new_auto_connect_started',
+          });
+          setAutoConnecting(false);
+          setConnecting(false);
+          autoConnectInvocationId = null;
+          autoConnectRef.current = null;
+          return;
+        }
         const pwd = passwords[i];
         const iterStart = Date.now();
         const connectInvocationId = debugId();
@@ -753,6 +769,21 @@ export default function HomeScreen() {
       autoConnectRef.current = null;
       return;
     }
+    // Hentikan percobaan auto-connect sebelumnya jika masih berjalan
+    if (autoConnecting || autoConnectRef.current != null) {
+      console.log('[HomeScreen] handleConnectAuto: cancelling previous auto-connect attempt');
+      debugLog('HomeScreen', 'cancelled', {
+        function: 'handleConnectAuto',
+        invocationId,
+        reason: 'stopping_previous_attempt',
+        previousInvocationId: autoConnectRef.current?.invocationId ?? null,
+      });
+      cancelAutoConnectRef.current = true;
+      setAutoConnecting(false);
+      setConnecting(false);
+      autoConnectInvocationId = null;
+      autoConnectRef.current = null;
+    }
     const passwords = await getGlobalCandidatePasswords();
     console.log('[HomeScreen] handleConnectAuto candidate passwords:', passwords);
     debugLog('HomeScreen', 'completed', {
@@ -805,6 +836,7 @@ export default function HomeScreen() {
       appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
     });
     console.log('[HomeScreen] closeConnect called');
+    cancelAutoConnectRef.current = true;
     setSelectedNetwork(null);
     setPassword('');
     setCandidatePasswords([]);
