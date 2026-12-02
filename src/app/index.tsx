@@ -225,31 +225,65 @@ export default function HomeScreen() {
     }
   }, [selectedNetwork])
 
-  const handleConnect = useCallback(async () => {
-    console.log('[HomeScreen] handleConnect called')
+  const handleConnectManual = useCallback(async () => {
+    console.log('[HomeScreen] handleConnectManual called')
     if (!selectedNetwork) {
-      console.log('[HomeScreen] handleConnect: no selectedNetwork, returning')
+      console.log('[HomeScreen] handleConnectManual: no selectedNetwork, returning')
+      return
+    }
+    if (!password.trim()) {
+      console.log('[HomeScreen] handleConnectManual: password empty')
+      setError('Masukkan sandi terlebih dahulu')
       return
     }
     setError(null)
     setConnecting(true)
     setConnectResult(null)
     setAutoConnecting(false)
-
-    const passwordsToTry: string[] = []
-    if (password) {
-      passwordsToTry.push(password)
-    }
-    const saved = await getCandidatePasswords(selectedNetwork.ssid)
-    for (const p of saved) {
-      if (!passwordsToTry.includes(p)) {
-        passwordsToTry.push(p)
+    try {
+      const options: ConnectionOptions = {
+        ssid: selectedNetwork.ssid,
+        password: password || undefined,
+        security: selectedNetwork.securityType,
+        bssid: selectedNetwork.bssid,
       }
+      console.log('[HomeScreen] handleConnectManual options:', options)
+      console.log('[HomeScreen] calling connectToNetwork()')
+      const result: ConnectionOutcome = await connectToNetwork(options)
+      console.log('[HomeScreen] handleConnectManual result:', result)
+      setConnectResult(result)
+      if (rememberPassword && selectedNetwork?.ssid && result.status !== 'failed') {
+        console.log('[HomeScreen] handleConnectManual saving password for', selectedNetwork.ssid)
+        await saveWifiPassword(selectedNetwork.ssid, password)
+        await addCandidatePassword(selectedNetwork.ssid, password)
+      }
+      if (!rememberPassword && selectedNetwork?.ssid && result.status === 'failed') {
+        await removeWifiPassword(selectedNetwork.ssid)
+      }
+    } catch (err) {
+      console.log('[HomeScreen] handleConnectManual error:', err)
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      console.log('[HomeScreen] handleConnectManual finally: setting connecting=false')
+      setConnecting(false)
     }
+  }, [selectedNetwork, password, rememberPassword])
 
-    console.log('[HomeScreen] handleConnect passwords to try:', passwordsToTry)
-    await tryConnectWithPasswords(passwordsToTry)
-  }, [selectedNetwork, password, tryConnectWithPasswords])
+  const handleConnectAuto = useCallback(async () => {
+    console.log('[HomeScreen] handleConnectAuto called')
+    if (!selectedNetwork) {
+      console.log('[HomeScreen] handleConnectAuto: no selectedNetwork, returning')
+      return
+    }
+    const passwords = await getCandidatePasswords(selectedNetwork.ssid)
+    console.log('[HomeScreen] handleConnectAuto candidate passwords:', passwords)
+    if (passwords.length === 0) {
+      console.log('[HomeScreen] handleConnectAuto: no candidate passwords')
+      setError('Tidak ada sandi dalam daftar otomatis')
+      return
+    }
+    await tryConnectWithPasswords(passwords)
+  }, [selectedNetwork, tryConnectWithPasswords])
 
   const closeConnect = useCallback(() => {
     console.log('[HomeScreen] closeConnect called')
@@ -479,7 +513,7 @@ export default function HomeScreen() {
               {!isOpen && (
                 <>
                   <TextInput
-                    placeholder="Masukkan sandi (atau tambahkan di bawah)"
+                    placeholder="Masukkan sandi untuk manual"
                     secureTextEntry
                     value={password}
                     onChangeText={setPassword}
@@ -497,7 +531,7 @@ export default function HomeScreen() {
 
                   <ThemedView style={{ marginBottom: Spacing.two }}>
                     <ThemedText type="smallBold" style={{ marginBottom: Spacing.one }}>
-                      Daftar sandi yang akan dicoba otomatis
+                      Daftar sandi untuk dicoba otomatis
                     </ThemedText>
                     <ThemedView style={{
                       flexDirection: 'row',
@@ -578,7 +612,7 @@ export default function HomeScreen() {
                       ios_backgroundColor="#3e3e3e"
                     />
                     <ThemedText type="small" style={{ color: theme.textSecondary, marginLeft: Spacing.two }}>
-                      Ingat sandi yang berhasil
+                      Simpan sandi yang berhasil
                     </ThemedText>
                   </ThemedView>
 
@@ -606,21 +640,38 @@ export default function HomeScreen() {
                 </ThemedView>
               )}
 
-              <TouchableOpacity
-                style={{
-                  backgroundColor: buttonColor,
-                  paddingVertical: Spacing.three,
-                  borderRadius: Spacing.three,
-                  alignItems: 'center',
-                  marginRight: Spacing.two,
-                }}
-                onPress={handleConnect}
-                disabled={connecting || autoConnecting}
-              >
-                <ThemedText type="smallBold" style={{ color: buttonTextColor }}>
-                  {connecting ? 'Menghubungkan...' : autoConnecting ? 'Mencoba...' : 'Sambungkan'}
-                </ThemedText>
-              </TouchableOpacity>
+              <ThemedView style={{ flexDirection: 'row', gap: Spacing.two, marginBottom: Spacing.three }}>
+                <TouchableOpacity
+                  style={{
+                    backgroundColor: buttonColor,
+                    paddingVertical: Spacing.three,
+                    borderRadius: Spacing.three,
+                    alignItems: 'center',
+                    flex: 1,
+                  }}
+                  onPress={handleConnectManual}
+                  disabled={connecting || autoConnecting || !password.trim()}
+                >
+                  <ThemedText type="smallBold" style={{ color: buttonTextColor, fontSize: 12 }}>
+                    Sambungkan Manual
+                  </ThemedText>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={{
+                    backgroundColor: '#ff9800',
+                    paddingVertical: Spacing.three,
+                    borderRadius: Spacing.three,
+                    alignItems: 'center',
+                    flex: 1,
+                  }}
+                  onPress={handleConnectAuto}
+                  disabled={connecting || autoConnecting || candidatePasswords.length === 0}
+                >
+                  <ThemedText type="smallBold" style={{ color: '#ffffff', fontSize: 12 }}>
+                    Coba Otomatis
+                  </ThemedText>
+                </TouchableOpacity>
+              </ThemedView>
               <TouchableOpacity
                 style={{
                   paddingVertical: Spacing.three,
