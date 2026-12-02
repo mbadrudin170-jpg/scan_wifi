@@ -1,4 +1,4 @@
-name: Build APK Android
+name: Build APK Debug Android
 
 on:
   workflow_dispatch:
@@ -39,22 +39,22 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          key: ${{ runner.os }}-gradle-debug-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: |
-            ${{ runner.os }}-gradle-
+            ${{ runner.os }}-gradle-debug-
 
       - name: Expo Prebuild
         run: CI=1 npx expo prebuild --platform android
 
-      - name: Build APK arm64-v8a
-        run: cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+      - name: Build APK debug arm64-v8a
+        run: cd android && ./gradlew :app:assembleDebug -PreactNativeArchitectures=arm64-v8a
 
       - name: Cari APK
         run: find android/app/build/outputs/apk -type f -name '*.apk'
 
-      - name: Upload artefak APK
+      - name: Upload artefak APK debug
         uses: actions/upload-artifact@v7
         with:
-          name: apk-release-arm64
-          path: android/app/build/outputs/apk/release/*.apk
+          name: apk-debug-arm64
+          path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

@@ -4,6 +4,11 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Tag rilis'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -57,7 +62,16 @@ jobs:
       - name: Upload APK ke GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.event.inputs.tag_name || format('release-{0}', github.run_id) }}
           files: android/app/build/outputs/apk/release/*.apk
           fail_on_unmatched_files: true
           draft: false
           prerelease: false
+          generate_release_notes: true
+
+      - name: Upload artefak APK release
+        uses: actions/upload-artifact@v7
+        with:
+          name: apk-release-arm64
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
