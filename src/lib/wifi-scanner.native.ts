@@ -1,6 +1,7 @@
 // Native bridge for WifiScanner (Expo Modules API)
 // Mirrors munim-wifi's HybridObject pattern but using Expo Modules
-import { NativeEventEmitter, NativeModules, Platform } from 'react-native'
+import { requireOptionalNativeModule } from 'expo'
+import { Platform } from 'react-native'
 import type {
   WifiNetwork,
   ScanOptions,
@@ -12,23 +13,44 @@ import type {
   ConnectionOutcome,
 } from './wifi-scanner'
 
-const { WifiScanner } = NativeModules
+interface WifiScannerNativeModule {
+  isWifiEnabled(): Promise<boolean>
+  requestWifiPermission(): Promise<boolean>
+  getWifiCapabilityStatus(): Promise<WifiCapabilityStatus>
+  scanNetworks(options: ScanOptions): Promise<WifiNetwork[]>
+  startScan(options: ScanOptions, listenerId: string): Promise<boolean>
+  stopScan(): Promise<void>
+  getSSIDs(): Promise<string[]>
+  getCurrentNetwork(): Promise<any | null>
+  getWifiCapabilityStatus(): Promise<WifiCapabilityStatus>
+  getScanThrottleStatus(): Promise<{
+    maxScans: number
+    windowMs: number
+    scansInWindow: number
+    nextScanAllowedAt: number
+  }>
+  connectToNetwork(options: ConnectionOptions): Promise<ConnectionOutcome>
+  addListener(eventName: string, listener: (data: any) => void): { remove(): void }
+  removeListeners(eventName?: string): void
+}
 
-console.log('[wifi-scanner.native] WifiScanner NativeModules:', WifiScanner)
+const WifiScanner = requireOptionalNativeModule<WifiScannerNativeModule>('WifiScanner')
 
-function requireNative() {
+console.log('[wifi-scanner.native] WifiScanner module:', WifiScanner)
+
+function requireNative(): WifiScannerNativeModule {
   if (!WifiScanner) {
-    const msg = 'Native module WifiScanner is not available. Pastikan development build sudah termasuk module native wifi-scanner (build ulang via GitHub Actions android-debug.yml).'
+    const msg = 'Native module WifiScanner tidak ditemukan dalam binary Android. Pastikan development build sudah termasuk module native wifi-scanner (build ulang via GitHub Actions android-debug.yml).'
     console.error('[wifi-scanner.native] ' + msg)
     throw new Error(msg)
   }
   return WifiScanner
 }
 
-const eventEmitter = new NativeEventEmitter()
-
 let scanListeners: Map<string, WifiScanCallback> = new Map()
 let errorListeners: Map<string, WifiScanErrorCallback> = new Map()
+let scanSubscriptions: Map<string, { remove(): void }> = new Map()
+let errorSubscriptions: Map<string, { remove(): void }> = new Map()
 
 export function isWifiEnabled(): Promise<boolean> {
   console.log('[wifi-scanner.native] isWifiEnabled called')
@@ -36,10 +58,8 @@ export function isWifiEnabled(): Promise<boolean> {
     console.log('[wifi-scanner.native] isWifiEnabled: not android, returning false')
     return Promise.resolve(false)
   }
-  requireNative()
-  const result = WifiScanner.isWifiEnabled()
-  console.log('[wifi-scanner.native] isWifiEnabled result:', result)
-  return result
+  const native = requireNative()
+  return native.isWifiEnabled()
 }
 
 export function requestWifiPermission(): Promise<boolean> {
@@ -48,10 +68,8 @@ export function requestWifiPermission(): Promise<boolean> {
     console.log('[wifi-scanner.native] requestWifiPermission: not android, returning false')
     return Promise.resolve(false)
   }
-  requireNative()
-  const result = WifiScanner.requestWifiPermission()
-  console.log('[wifi-scanner.native] requestWifiPermission result:', result)
-  return result
+  const native = requireNative()
+  return native.requestWifiPermission()
 }
 
 export function scanNetworks(options?: ScanOptions): Promise<WifiNetwork[]> {
@@ -60,10 +78,8 @@ export function scanNetworks(options?: ScanOptions): Promise<WifiNetwork[]> {
     console.log('[wifi-scanner.native] scanNetworks: not android, returning []')
     return Promise.resolve([])
   }
-  requireNative()
-  const result = WifiScanner.scanNetworks(options ?? {})
-  console.log('[wifi-scanner.native] scanNetworks promise returned')
-  return result.then((networks: any) => {
+  const native = requireNative()
+  return native.scanNetworks(options ?? {}).then((networks: any) => {
     console.log('[wifi-scanner.native] scanNetworks resolved:', networks, 'count:', networks?.length)
     return networks
   }).catch((err: any) => {
@@ -83,46 +99,52 @@ export function startScan(
     return
   }
 
-  requireNative()
+  const native = requireNative()
 
   const listenerId = Math.random().toString(36).slice(2)
   console.log('[wifi-scanner.native] startScan: listenerId=', listenerId)
 
   if (onNetworks) {
     scanListeners.set(listenerId, onNetworks)
-    const subscription = eventEmitter.addListener(
-      'WifiScanner.onNetworksFound',
+    const subscription = native.addListener(
+      'onNetworksFound',
       (data: any) => {
         console.log('[wifi-scanner.native] onNetworksFound event received:', data)
         onNetworks(data.networks, data.info)
       }
     )
-    ;(subscription as any)._listenerId = listenerId
+    scanSubscriptions.set(listenerId, subscription)
   }
 
   if (onError) {
     errorListeners.set(listenerId, onError)
-    const errorSubscription = eventEmitter.addListener(
-      'WifiScanner.onScanError',
+    const errorSubscription = native.addListener(
+      'onScanError',
       (data: any) => {
         console.log('[wifi-scanner.native] onScanError event received:', data)
         onError(data.message)
       }
     )
-    ;(errorSubscription as any)._listenerId = listenerId
+    errorSubscriptions.set(listenerId, errorSubscription)
   }
 
   console.log('[wifi-scanner.native] startScan: calling WifiScanner.startScan')
-  WifiScanner.startScan(options ?? {}, listenerId)
+  native.startScan(options ?? {}, listenerId).catch((err: any) => {
+    console.log('[wifi-scanner.native] startScan rejected:', err)
+  })
 }
 
 export function stopScan(): void {
   console.log('[wifi-scanner.native] stopScan called')
   if (Platform.OS !== 'android') return
-  requireNative()
-  WifiScanner.stopScan()
+  const native = requireNative()
+  native.stopScan()
   scanListeners.clear()
   errorListeners.clear()
+  scanSubscriptions.forEach((sub) => sub.remove())
+  errorSubscriptions.forEach((sub) => sub.remove())
+  scanSubscriptions.clear()
+  errorSubscriptions.clear()
   console.log('[wifi-scanner.native] stopScan: listeners cleared')
 }
 
@@ -132,10 +154,8 @@ export function getSSIDs(): Promise<string[]> {
     console.log('[wifi-scanner.native] getSSIDs: not android, returning []')
     return Promise.resolve([])
   }
-  requireNative()
-  const result = WifiScanner.getSSIDs()
-  console.log('[wifi-scanner.native] getSSIDs promise returned')
-  return result.then((ssids: any) => {
+  const native = requireNative()
+  return native.getSSIDs().then((ssids: any) => {
     console.log('[wifi-scanner.native] getSSIDs resolved:', ssids)
     return ssids
   }).catch((err: any) => {
@@ -150,10 +170,8 @@ export function getCurrentNetwork(): Promise<any | null> {
     console.log('[wifi-scanner.native] getCurrentNetwork: not android, returning null')
     return Promise.resolve(null)
   }
-  requireNative()
-  const result = WifiScanner.getCurrentNetwork()
-  console.log('[wifi-scanner.native] getCurrentNetwork promise returned')
-  return result.then((network: any) => {
+  const native = requireNative()
+  return native.getCurrentNetwork().then((network: any) => {
     console.log('[wifi-scanner.native] getCurrentNetwork resolved:', network)
     return network
   }).catch((err: any) => {
@@ -174,10 +192,8 @@ export function getWifiCapabilityStatus(): Promise<WifiCapabilityStatus> {
       wifiInformationPermission: 'unavailable',
     })
   }
-  requireNative()
-  const result = WifiScanner.getWifiCapabilityStatus()
-  console.log('[wifi-scanner.native] getWifiCapabilityStatus promise returned')
-  return result.then((cap: any) => {
+  const native = requireNative()
+  return native.getWifiCapabilityStatus().then((cap: any) => {
     console.log('[wifi-scanner.native] getWifiCapabilityStatus resolved:', cap)
     return cap
   }).catch((err: any) => {
@@ -203,10 +219,8 @@ export function getScanThrottleStatus(): Promise<{
       nextScanAllowedAt: 0,
     })
   }
-  requireNative()
-  const result = WifiScanner.getScanThrottleStatus()
-  console.log('[wifi-scanner.native] getScanThrottleStatus promise returned')
-  return result.then((status: any) => {
+  const native = requireNative()
+  return native.getScanThrottleStatus().then((status: any) => {
     console.log('[wifi-scanner.native] getScanThrottleStatus resolved:', status)
     return status
   }).catch((err: any) => {
@@ -221,10 +235,8 @@ export function connectToNetwork(options: ConnectionOptions): Promise<Connection
     console.log('[wifi-scanner.native] connectToNetwork: not android')
     return Promise.resolve({ status: 'unsupported', ssid: options.ssid })
   }
-  requireNative()
-  const result = WifiScanner.connectToNetwork(options)
-  console.log('[wifi-scanner.native] connectToNetwork promise returned')
-  return result.then((outcome: any) => {
+  const native = requireNative()
+  return native.connectToNetwork(options).then((outcome: any) => {
     console.log('[wifi-scanner.native] connectToNetwork resolved:', outcome)
     return outcome
   }).catch((err: any) => {

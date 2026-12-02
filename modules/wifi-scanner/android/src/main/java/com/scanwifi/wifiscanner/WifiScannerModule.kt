@@ -1,12 +1,18 @@
 package com.scanwifi.wifiscanner
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.wifi.ScanResult
 import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSuggestion
 import android.os.Build
+import android.provider.Settings
 import android.util.Log
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.types.Promise
@@ -15,8 +21,27 @@ class WifiScannerModule : Module() {
 
   private val TAG = "WifiScannerModule"
 
+  private var scanReceiver: BroadcastReceiver? = null
+  private var pendingPermissionPromise: Promise? = null
+  private lateinit var permissionLauncher: ActivityResultLauncher<Array<String>>
+
+  init {
+    val activity = appContext.currentActivity
+    if (activity != null) {
+      permissionLauncher = activity.registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+      ) { results ->
+        val granted = results.values.all { it == true }
+        Log.d(TAG, "requestWifiPermission callback: granted=$granted")
+        pendingPermissionPromise?.resolve(granted)
+        pendingPermissionPromise = null
+      }
+    }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("WifiScanner")
+    Events("onNetworksFound", "onScanError")
 
     AsyncFunction("isWifiEnabled") { promise: Promise ->
       Log.d(TAG, "isWifiEnabled called")
@@ -28,14 +53,36 @@ class WifiScannerModule : Module() {
 
     AsyncFunction("requestWifiPermission") { promise: Promise ->
       Log.d(TAG, "requestWifiPermission called")
-      val hasLocation = appContext.checkSelfPermission(
-        android.Manifest.permission.ACCESS_FINE_LOCATION
-      ) == PackageManager.PERMISSION_GRANTED
-      val hasNearbyWifi = appContext.checkSelfPermission(
+      val permissions = arrayOf(
+        android.Manifest.permission.ACCESS_FINE_LOCATION,
         android.Manifest.permission.NEARBY_WIFI_DEVICES
-      ) == PackageManager.PERMISSION_GRANTED
-      Log.d(TAG, "requestWifiPermission: ACCESS_FINE_LOCATION=$hasLocation, NEARBY_WIFI_DEVICES=$hasNearbyWifi")
-      promise.resolve(hasLocation || hasNearbyWifi)
+      )
+
+      val allGranted = permissions.all {
+        appContext.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
+      }
+      Log.d(TAG, "requestWifiPermission: allGranted=$allGranted")
+
+      if (allGranted) {
+        Log.d(TAG, "requestWifiPermission: all permissions already granted")
+        promise.resolve(true)
+        return@AsyncFunction
+      }
+
+      val activity = appContext.currentActivity
+      if (activity == null) {
+        Log.e(TAG, "requestWifiPermission: no activity available, opening settings")
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+        val uri = android.net.Uri.fromParts("package", appContext.packageName, null)
+        intent.data = uri
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        appContext.startActivity(intent)
+        promise.resolve(false)
+        return@AsyncFunction
+      }
+
+      pendingPermissionPromise = promise
+      permissionLauncher.launch(permissions)
     }
 
     AsyncFunction("scanNetworks") { options: Map<String, Any?>?, promise: Promise ->
@@ -92,6 +139,42 @@ class WifiScannerModule : Module() {
         return@AsyncFunction
       }
 
+      val hasLocation = appContext.checkSelfPermission(
+        android.Manifest.permission.ACCESS_FINE_LOCATION
+      ) == PackageManager.PERMISSION_GRANTED
+      val hasNearbyWifi = appContext.checkSelfPermission(
+        android.Manifest.permission.NEARBY_WIFI_DEVICES
+      ) == PackageManager.PERMISSION_GRANTED
+
+      if (!hasLocation && !hasNearbyWifi) {
+        Log.e(TAG, "startScan: Permission denied - location or nearby wifi required")
+        promise.reject("PERMISSION_DENIED", "Location or Nearby Wi-Fi permission required")
+        return@AsyncFunction
+      }
+
+      // Register BroadcastReceiver for scan results
+      val receiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+          Log.d(TAG, "ScanReceiver: SCAN_RESULTS_AVAILABLE_ACTION received")
+          val wm = appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+          val results = wm.scanResults
+          Log.d(TAG, "ScanReceiver: results count=${results.size}")
+          val networks = mapScanResults(results, throttled = false, fresh = true)
+          sendEvent(
+            "onNetworksFound",
+            mapOf(
+              "networks" to networks,
+              "info" to mapOf("fresh" to true, "throttled" to false)
+            )
+          )
+        }
+      }
+
+      scanReceiver = receiver
+      val filter = IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION)
+      appContext.registerReceiver(receiver, filter)
+      Log.d(TAG, "startScan: BroadcastReceiver registered")
+
       Log.d(TAG, "startScan: calling wifiManager.startScan()")
       val success = wifiManager.startScan()
       Log.d(TAG, "startScan: startScan returned $success")
@@ -100,6 +183,11 @@ class WifiScannerModule : Module() {
 
     AsyncFunction("stopScan") { promise: Promise ->
       Log.d(TAG, "stopScan called")
+      scanReceiver?.let { receiver ->
+        appContext.unregisterReceiver(receiver)
+        scanReceiver = null
+        Log.d(TAG, "stopScan: BroadcastReceiver unregistered")
+      }
       promise.resolve()
     }
 
@@ -185,7 +273,7 @@ class WifiScannerModule : Module() {
         Log.d(TAG, "connectToNetwork: using WifiNetworkSuggestion (Android Q+)")
         val builder = WifiNetworkSuggestion.Builder()
           .setSsid(ssid)
-          Log.d(TAG, "connectToNetwork: setSsid($ssid)")
+        Log.d(TAG, "connectToNetwork: setSsid($ssid)")
           .apply {
             if (password != null && password.isNotEmpty()) {
               Log.d(TAG, "connectToNetwork: setting passphrase with security=$security")
@@ -213,7 +301,7 @@ class WifiScannerModule : Module() {
           .build()
 
         Log.d(TAG, "connectToNetwork: calling wifiManager.addNetworkSuggestions()")
-        val success = wifiManager.addNetworkSuggestions(listOf(suggestion))
+        val success = wifiManager.addNetworkSuggestions(listOf(builder))
         Log.d(TAG, "connectToNetwork: addNetworkSuggestions returned $success")
         if (success) {
           promise.resolve(mapOf(
