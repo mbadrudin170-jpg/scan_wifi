@@ -7,7 +7,9 @@ import type {
   ScanResultInfo,
   WifiCapabilityStatus,
   WifiScanCallback,
-  WifiScanErrorCallback
+  WifiScanErrorCallback,
+  ConnectionOptions,
+  ConnectionOutcome,
 } from './wifi-scanner'
 
 const { WifiScanner } = NativeModules
@@ -122,4 +124,11 @@ export function getScanThrottleStatus(): Promise<{
     })
   }
   return WifiScanner.getScanThrottleStatus()
+}
+
+export function connectToNetwork(options: ConnectionOptions): Promise<ConnectionOutcome> {
+  if (Platform.OS !== 'android') {
+    return Promise.resolve({ status: 'unsupported', ssid: options.ssid })
+  }
+  return WifiScanner.connectToNetwork(options)
 }

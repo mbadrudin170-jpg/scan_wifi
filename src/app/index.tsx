@@ -1,4 +1,4 @@
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, Platform, StatusBar } from 'react-native'
+import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, Platform, StatusBar, KeyboardAvoidingView, TextInput } from 'react-native'
 import { useEffect, useState, useCallback } from 'react'
 import { ThemedText } from '@/components/themed-text'
 import { ThemedView } from '@/components/themed-view'
@@ -9,7 +9,10 @@ import {
   requestWifiPermission,
   isWifiEnabled,
   getWifiCapabilityStatus,
+  connectToNetwork,
   type WifiNetwork,
+  type ConnectionOptions,
+  type ConnectionOutcome,
 } from '@/lib/wifi-scanner'
 
 export default function HomeScreen() {
@@ -24,6 +27,10 @@ export default function HomeScreen() {
     locationPermission: string
     nearbyWifiPermission: string
   } | null>(null)
+  const [selectedNetwork, setSelectedNetwork] = useState<WifiNetwork | null>(null)
+  const [password, setPassword] = useState('')
+  const [connecting, setConnecting] = useState(false)
+  const [connectResult, setConnectResult] = useState<ConnectionOutcome | null>(null)
 
   const requestPermissions = useCallback(async () => {
     setError(null)
@@ -63,6 +70,33 @@ export default function HomeScreen() {
     }
   }, [])
 
+  const handleConnect = useCallback(async () => {
+    if (!selectedNetwork) return
+    setError(null)
+    setConnecting(true)
+    setConnectResult(null)
+    try {
+      const options: ConnectionOptions = {
+        ssid: selectedNetwork.ssid,
+        password: password || undefined,
+        security: selectedNetwork.securityType,
+        bssid: selectedNetwork.bssid,
+      }
+      const result: ConnectionOutcome = await connectToNetwork(options)
+      setConnectResult(result)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setConnecting(false)
+    }
+  }, [selectedNetwork, password])
+
+  const closeConnect = useCallback(() => {
+    setSelectedNetwork(null)
+    setPassword('')
+    setConnectResult(null)
+  }, [])
+
   useEffect(() => {
     requestPermissions()
     loadCapability()
@@ -83,66 +117,40 @@ export default function HomeScreen() {
 
   const buttonColor = theme.text === '#000000' ? '#000000' : '#ffffff'
   const buttonTextColor = theme.text === '#000000' ? '#ffffff' : '#000000'
+  const isOpen = selectedNetwork?.securityType === 'open'
 
   return (
     <ThemedView style={{ flex: 1 }}>
       <StatusBar barStyle="dark-content" />
-      <ThemedView style={{ paddingTop: Spacing.six, paddingHorizontal: Spacing.six }}>
-        <ThemedText type="title" style={{ marginBottom: Spacing.three }}>
-          Scan WiFi Sekitar
-        </ThemedText>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <ThemedView style={{ paddingTop: Spacing.six, paddingHorizontal: Spacing.six }}>
+          <ThemedText type="title" style={{ marginBottom: Spacing.three }}>
+            Scan WiFi Sekitar
+          </ThemedText>
 
-        {capability && (
-          <ThemedView style={{
-            marginBottom: Spacing.four,
-            padding: Spacing.three,
-            borderRadius: Spacing.three,
-            backgroundColor: theme.backgroundElement,
-          }}>
-            <ThemedText type="small" style={{ marginBottom: Spacing.two }}>
-              Status Pemindaian
-            </ThemedText>
-            <ThemedText type="smallBold">
-              Scan: {capability.scan}
-            </ThemedText>
-            <ThemedText type="smallBold">
-              Lokasi: {capability.locationPermission}
-            </ThemedText>
-            <ThemedText type="smallBold">
-              WiFi Dekat: {capability.nearbyWifiPermission}
-            </ThemedText>
-          </ThemedView>
-        )}
-
-        {!permissionGranted && !wifiEnabled ? (
-          <TouchableOpacity
-            style={{
-              backgroundColor: buttonColor,
-              paddingVertical: Spacing.three,
+          {capability && (
+            <ThemedView style={{
+              marginBottom: Spacing.four,
+              padding: Spacing.three,
               borderRadius: Spacing.three,
-              alignItems: 'center',
-              marginBottom: Spacing.three,
-            }}
-            onPress={requestPermissions}
-            disabled={scanning}
-          >
-            <ThemedText type="smallBold" style={{ color: buttonTextColor }}>
-              Izinkan Akses WiFi
-            </ThemedText>
-          </TouchableOpacity>
-        ) : error ? (
-          <ThemedView style={{
-            marginBottom: Spacing.three,
-            padding: Spacing.three,
-            borderRadius: Spacing.three,
-            backgroundColor: '#fdecea',
-          }}>
-            <ThemedText type="smallBold" style={{ color: '#b3261e' }}>
-              {error}
-            </ThemedText>
-          </ThemedView>
-        ) : (
-          <>
+              backgroundColor: theme.backgroundElement,
+            }}>
+              <ThemedText type="small" style={{ marginBottom: Spacing.two }}>
+                Status Pemindaian
+              </ThemedText>
+              <ThemedText type="smallBold">
+                Scan: {capability.scan}
+              </ThemedText>
+              <ThemedText type="smallBold">
+                Lokasi: {capability.locationPermission}
+              </ThemedText>
+              <ThemedText type="smallBold">
+                WiFi Dekat: {capability.nearbyWifiPermission}
+              </ThemedText>
+            </ThemedView>
+          )}
+
+          {!permissionGranted && !wifiEnabled ? (
             <TouchableOpacity
               style={{
                 backgroundColor: buttonColor,
@@ -151,74 +159,200 @@ export default function HomeScreen() {
                 alignItems: 'center',
                 marginBottom: Spacing.three,
               }}
-              onPress={handleScan}
-              disabled={scanning}
+              onPress={requestPermissions}
+              disabled={scanning || connecting}
             >
               <ThemedText type="smallBold" style={{ color: buttonTextColor }}>
-                {scanning ? 'Memindai...' : 'Mulai Pemindaian'}
+                Izinkan Akses WiFi
               </ThemedText>
             </TouchableOpacity>
-          </>
-        )}
-
-        {scanning && (
-          <View style={{ marginBottom: Spacing.three, alignItems: 'center' }}>
-            <ActivityIndicator size="small" color={theme.text} />
-          </View>
-        )}
-
-        {networks.length === 0 && !scanning && !error && permissionGranted && wifiEnabled ? (
-          <ThemedText type="small" style={{ textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.three }}>
-            Tekan "Mulai Pemindaian" untuk mencari jaringan WiFi di sekitar.
-          </ThemedText>
-        ) : null}
-
-        {networks.length > 0 && (
-          <ThemedText type="smallBold" style={{ marginBottom: Spacing.three }}>
-            Ditemukan {networks.length} jaringan
-          </ThemedText>
-        )}
-
-        <FlatList
-          data={networks}
-          keyExtractor={(item) => item.bssid || item.ssid}
-          renderItem={({ item }) => (
+          ) : error ? (
             <ThemedView style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              paddingVertical: Spacing.two,
-              paddingHorizontal: Spacing.three,
-              borderBottomWidth: 1,
-              borderBottomColor: theme.backgroundElement,
+              marginBottom: Spacing.three,
+              padding: Spacing.three,
+              borderRadius: Spacing.three,
+              backgroundColor: '#fdecea',
             }}>
-              <ThemedView>
-                <ThemedText type="smallBold" style={{ marginBottom: Spacing.one }}>
-                  {item.ssid || '(tidak diketahui)'}
+              <ThemedText type="smallBold" style={{ color: '#b3261e' }}>
+                {error}
+              </ThemedText>
+            </ThemedView>
+          ) : (
+            <>
+              <TouchableOpacity
+                style={{
+                  backgroundColor: buttonColor,
+                  paddingVertical: Spacing.three,
+                  borderRadius: Spacing.three,
+                  alignItems: 'center',
+                  marginBottom: Spacing.three,
+                }}
+                onPress={handleScan}
+                disabled={scanning || connecting}
+              >
+                <ThemedText type="smallBold" style={{ color: buttonTextColor }}>
+                  {scanning ? 'Memindai...' : 'Mulai Pemindaian'}
                 </ThemedText>
-                <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                  BSSID: {item.bssid}
+              </TouchableOpacity>
+            </>
+          )}
+
+          {scanning && (
+            <View style={{ marginBottom: Spacing.three, alignItems: 'center' }}>
+              <ActivityIndicator size="small" color={theme.text} />
+            </View>
+          )}
+
+          {networks.length === 0 && !scanning && !error && permissionGranted && wifiEnabled ? (
+            <ThemedText type="small" style={{ textAlign: 'center', color: theme.textSecondary, marginBottom: Spacing.three }}>
+              Tekan "Mulai Pemindaian" untuk mencari jaringan WiFi di sekitar.
+            </ThemedText>
+          ) : null}
+
+          {networks.length > 0 && (
+            <ThemedText type="smallBold" style={{ marginBottom: Spacing.three }}>
+              Ditemukan {networks.length} jaringan
+            </ThemedText>
+          )}
+
+          <FlatList
+            data={networks}
+            keyExtractor={(item) => item.bssid || item.ssid}
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                onPress={() => {
+                  setSelectedNetwork(item)
+                  setPassword('')
+                  setConnectResult(null)
+                }}
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  paddingVertical: Spacing.two,
+                  paddingHorizontal: Spacing.three,
+                  borderBottomWidth: 1,
+                  borderBottomColor: theme.backgroundElement,
+                }}
+              >
+                <ThemedView>
+                  <ThemedText type="smallBold" style={{ marginBottom: Spacing.one }}>
+                    {item.ssid || '(tidak diketahui)'}
+                  </ThemedText>
+                  <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                    BSSID: {item.bssid}
+                  </ThemedText>
+                </ThemedView>
+                <ThemedView>
+                  <ThemedText type="smallBold">
+                    {item.rssi != null ? `${item.rssi} dBm` : '—'}
+                  </ThemedText>
+                  <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                    {item.frequency != null ? `${item.frequency} MHz` : '—'}
+                    {item.channel != null ? ` (ch ${item.channel})` : ''}
+                  </ThemedText>
+                  <ThemedText type="small" style={{ color: theme.textSecondary, marginTop: Spacing.one }}>
+                    {item.securityType}
+                  </ThemedText>
+                </ThemedView>
+              </TouchableOpacity>
+            )}
+            contentContainerStyle={{
+              paddingHorizontal: Spacing.six,
+              paddingBottom: Spacing.six + BottomTabInset,
+            }}
+          />
+
+          {selectedNetwork && (
+            <ThemedView style={{
+              marginTop: Spacing.three,
+              padding: Spacing.three,
+              borderRadius: Spacing.three,
+              backgroundColor: theme.backgroundElement,
+            }}>
+              <ThemedText type="smallBold" style={{ marginBottom: Spacing.two }}>
+                Sambungkan ke {selectedNetwork.ssid}
+              </ThemedText>
+              {selectedNetwork.securityType !== 'open' && (
+                <TextInput
+                  placeholder="Masukkan sandi"
+                  secureTextEntry
+                  value={password}
+                  onChangeText={setPassword}
+                  style={{
+                    borderWidth: 1,
+                    borderColor: theme.backgroundElement,
+                    borderRadius: Spacing.two,
+                    paddingHorizontal: Spacing.two,
+                    paddingVertical: Spacing.two,
+                    marginBottom: Spacing.two,
+                    color: theme.text,
+                    fontSize: 14,
+                  }}
+                />
+              )}
+              {!isOpen && (
+                <ThemedText type="small" style={{ color: theme.textSecondary, marginBottom: Spacing.two }}>
+                  Sandi diperlukan untuk {selectedNetwork.securityType}
                 </ThemedText>
-              </ThemedView>
-              <ThemedView>
-                <ThemedText type="smallBold">
-                  {item.rssi != null ? `${item.rssi} dBm` : '—'}
+              )}
+              <TouchableOpacity
+                style={{
+                  backgroundColor: buttonColor,
+                  paddingVertical: Spacing.three,
+                  borderRadius: Spacing.three,
+                  alignItems: 'center',
+                  marginRight: Spacing.two,
+                }}
+                onPress={handleConnect}
+                disabled={connecting}
+              >
+                <ThemedText type="smallBold" style={{ color: buttonTextColor }}>
+                  {connecting ? 'Menghubungkan...' : 'Sambungkan'}
                 </ThemedText>
-                <ThemedText type="small" style={{ color: theme.textSecondary }}>
-                  {item.frequency != null ? `${item.frequency} MHz` : '—'}
-                  {item.channel != null ? ` (ch ${item.channel})` : ''}
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{
+                  paddingVertical: Spacing.three,
+                  borderRadius: Spacing.three,
+                  alignItems: 'center',
+                }}
+                onPress={closeConnect}
+              >
+                <ThemedText type="smallBold" style={{ color: theme.textSecondary }}>
+                  Batal
                 </ThemedText>
-                <ThemedText type="small" style={{ color: theme.textSecondary, marginTop: Spacing.one }}>
-                  {item.securityType}
-                </ThemedText>
-              </ThemedView>
+              </TouchableOpacity>
             </ThemedView>
           )}
-          contentContainerStyle={{
-            paddingHorizontal: Spacing.six,
-            paddingBottom: Spacing.six + BottomTabInset,
-          }}
-        />
-      </ThemedView>
+
+          {connectResult && (
+            <ThemedView style={{
+              marginTop: Spacing.three,
+              padding: Spacing.three,
+              borderRadius: Spacing.three,
+              backgroundColor: connectResult.status === 'presented' || connectResult.status === 'connected'
+                ? '#e6f4ea'
+                : '#fdecea',
+            }}>
+              <ThemedText type="smallBold" style={{ color: connectResult.status === 'failed' ? '#b3261e' : '#1e7a34' }}>
+                {connectResult.status === 'presented' ? 'Dialog sambungan ditampilkan' :
+                 connectResult.status === 'connected' ? 'Tersambung ke WiFi' :
+                 connectResult.status === 'failed' ? 'Gagal tersambung' : connectResult.status}
+              </ThemedText>
+              {connectResult.ssid && (
+                <ThemedText type="small" style={{ color: theme.textSecondary, marginTop: Spacing.one }}>
+                  {connectResult.ssid}
+                </ThemedText>
+              )}
+              {connectResult.message && (
+                <ThemedText type="small" style={{ color: theme.textSecondary, marginTop: Spacing.one }}>
+                  {connectResult.message}
+                </ThemedText>
+              )}
+            </ThemedView>
+          )}
+        </ThemedView>
+      </KeyboardAvoidingView>
     </ThemedView>
   )
 }

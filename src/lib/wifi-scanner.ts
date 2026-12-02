@@ -59,6 +59,22 @@ export interface WifiCapabilityStatus {
 export type WifiScanCallback = (networks: WifiNetwork[], info: ScanResultInfo) => void
 export type WifiScanErrorCallback = (message: string) => void
 
+// Connection options (mirrors munim-wifi ConnectionOptions)
+export interface ConnectionOptions {
+  ssid: string
+  password?: string
+  security?: WifiSecurityType
+  bssid?: string
+  timeout?: number
+}
+
+// Connection outcome (mirrors munim-wifi ConnectionOutcome)
+export interface ConnectionOutcome {
+  status: 'connected' | 'configured' | 'presented' | 'released' | 'unsupported' | 'cancelled' | 'failed'
+  ssid?: string
+  message?: string
+}
+
 // Public API interface (mirrors munim-wifi MunimWifi hybrid object)
 export interface WifiScanner {
   isWifiEnabled(): Promise<boolean>
@@ -80,6 +96,7 @@ export interface WifiScanner {
     nextScanAllowedAt: number
     cachedResultsAgeMs?: number
   }>
+  connectToNetwork(options: ConnectionOptions): Promise<ConnectionOutcome>
 }
 
 // Re-export native implementations (platform-specific)
@@ -93,4 +110,5 @@ export {
   getCurrentNetwork,
   getWifiCapabilityStatus,
   getScanThrottleStatus,
+  connectToNetwork,
 } from './wifi-scanner.native'
