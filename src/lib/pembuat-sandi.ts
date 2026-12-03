@@ -25,3 +25,24 @@ export function buatSandiDariSsid(ssid: string, sandiAsli: string): string {
 export function prosesDaftarSandi(ssid: string, daftarSandi: string[]): string[] {
   return daftarSandi.map((sandi) => buatSandiDariSsid(ssid, sandi));
 }
+
+/**
+ * Memvalidasi panjang sandi minimal 8 karakter.
+ */
+export function validasiPanjangSandi(
+  daftarSandi: string[],
+  minimal: number = 8
+): { valid: boolean; terlaluPendek: string[] } {
+  const terlaluPendek = daftarSandi.filter((sandi) => sandi.length < minimal);
+  return {
+    valid: terlaluPendek.length === 0,
+    terlaluPendek,
+  };
+}
+/**
+ * Filter sandi yang panjangnya minimal 8 karakter.
+ * Sandi yang lebih pendek akan dibuang, tidak menghentikan proses.
+ */
+export function filterSandiMinPanjang(daftarSandi: string[], minimal: number = 8): string[] {
+  return daftarSandi.filter((sandi) => sandi.length >= minimal);
+}
