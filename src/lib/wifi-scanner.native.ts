@@ -3,35 +3,34 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 import type {
-  WifiNetwork,
-  ScanOptions,
-  ScanResultInfo,
-  WifiCapabilityStatus,
-  WifiScanCallback,
-  WifiScanErrorCallback,
   ConnectionOptions,
   ConnectionOutcome,
+  ScanOptions,
+  WifiCapabilityStatus,
+  WifiNetwork,
+  WifiScanCallback,
+  WifiScanErrorCallback,
 } from './wifi-scanner';
 
 interface WifiScannerNativeModule {
-  isWifiEnabled(): Promise<boolean>
-  requestWifiPermission(): Promise<boolean>
-  scanNetworks(options: ScanOptions): Promise<WifiNetwork[]>
-  startScan(options: ScanOptions, listenerId: string): Promise<boolean>
-  stopScan(): Promise<void>
-  getSSIDs(): Promise<string[]>
-  getCurrentNetwork(): Promise<WifiNetwork | null>
-  getWifiCapabilityStatus(): Promise<WifiCapabilityStatus>
+  isWifiEnabled(): Promise<boolean>;
+  requestWifiPermission(): Promise<boolean>;
+  scanNetworks(options: ScanOptions): Promise<WifiNetwork[]>;
+  startScan(options: ScanOptions, listenerId: string): Promise<boolean>;
+  stopScan(): Promise<void>;
+  getSSIDs(): Promise<string[]>;
+  getCurrentNetwork(): Promise<WifiNetwork | null>;
+  getWifiCapabilityStatus(): Promise<WifiCapabilityStatus>;
   getScanThrottleStatus(): Promise<{
-    maxScans: number
-    windowMs: number
-    scansInWindow: number
-    nextScanAllowedAt: number
-  }>
-  connectToNetwork(options: ConnectionOptions): Promise<ConnectionOutcome>
-  cancelConnectToNetwork(): Promise<boolean>
-  addListener(eventName: string, listener: (data: any) => void): { remove(): void }
-  removeListeners(eventName?: string): void
+    maxScans: number;
+    windowMs: number;
+    scansInWindow: number;
+    nextScanAllowedAt: number;
+  }>;
+  connectToNetwork(options: ConnectionOptions): Promise<ConnectionOutcome>;
+  cancelConnectToNetwork(): Promise<boolean>;
+  addListener(eventName: string, listener: (data: any) => void): { remove(): void };
+  removeListeners(eventName?: string): void;
 }
 
 const WifiScanner = requireOptionalNativeModule<WifiScannerNativeModule>('WifiScanner');
@@ -40,7 +39,8 @@ console.log('[wifi-scanner.native] WifiScanner module:', WifiScanner);
 
 function requireNative(): WifiScannerNativeModule {
   if (!WifiScanner) {
-    const msg = 'Native module WifiScanner tidak ditemukan dalam binary Android. Pastikan development build sudah termasuk module native wifi-scanner (build ulang via GitHub Actions android-debug.yml).';
+    const msg =
+      'Native module WifiScanner tidak ditemukan dalam binary Android. Pastikan development build sudah termasuk module native wifi-scanner (build ulang via GitHub Actions android-debug.yml).';
     console.error('[wifi-scanner.native] ' + msg);
     throw new Error(msg);
   }
@@ -79,13 +79,21 @@ export function scanNetworks(options?: ScanOptions): Promise<WifiNetwork[]> {
     return Promise.resolve([]);
   }
   const native = requireNative();
-  return native.scanNetworks(options ?? {}).then((networks) => {
-    console.log('[wifi-scanner.native] scanNetworks resolved:', networks, 'count:', networks?.length);
-    return networks;
-  }).catch((err) => {
-    console.log('[wifi-scanner.native] scanNetworks rejected:', err);
-    throw err;
-  });
+  return native
+    .scanNetworks(options ?? {})
+    .then((networks) => {
+      console.log(
+        '[wifi-scanner.native] scanNetworks resolved:',
+        networks,
+        'count:',
+        networks?.length
+      );
+      return networks;
+    })
+    .catch((err) => {
+      console.log('[wifi-scanner.native] scanNetworks rejected:', err);
+      throw err;
+    });
 }
 
 export function startScan(
@@ -106,25 +114,19 @@ export function startScan(
 
   if (onNetworks) {
     scanListeners.set(listenerId, onNetworks);
-    const subscription = native.addListener(
-      'onNetworksFound',
-      (data: any) => {
-        console.log('[wifi-scanner.native] onNetworksFound event received:', data);
-        onNetworks(data.networks, data.info);
-      }
-    );
+    const subscription = native.addListener('onNetworksFound', (data: any) => {
+      console.log('[wifi-scanner.native] onNetworksFound event received:', data);
+      onNetworks(data.networks, data.info);
+    });
     scanSubscriptions.set(listenerId, subscription);
   }
 
   if (onError) {
     errorListeners.set(listenerId, onError);
-    const errorSubscription = native.addListener(
-      'onScanError',
-      (data: any) => {
-        console.log('[wifi-scanner.native] onScanError event received:', data);
-        onError(data.message);
-      }
-    );
+    const errorSubscription = native.addListener('onScanError', (data) => {
+      console.log('[wifi-scanner.native] onScanError event received:', data);
+      onError(data.message ?? '');
+    });
     errorSubscriptions.set(listenerId, errorSubscription);
   }
 
@@ -155,13 +157,16 @@ export function getSSIDs(): Promise<string[]> {
     return Promise.resolve([]);
   }
   const native = requireNative();
-  return native.getSSIDs().then((ssids) => {
-    console.log('[wifi-scanner.native] getSSIDs resolved:', ssids);
-    return ssids;
-  }).catch((err: any) => {
-    console.log('[wifi-scanner.native] getSSIDs rejected:', err);
-    throw err;
-  });
+  return native
+    .getSSIDs()
+    .then((ssids) => {
+      console.log('[wifi-scanner.native] getSSIDs resolved:', ssids);
+      return ssids;
+    })
+    .catch((err: any) => {
+      console.log('[wifi-scanner.native] getSSIDs rejected:', err);
+      throw err;
+    });
 }
 
 export function getCurrentNetwork(): Promise<any | null> {
@@ -171,13 +176,16 @@ export function getCurrentNetwork(): Promise<any | null> {
     return Promise.resolve(null);
   }
   const native = requireNative();
-  return native.getCurrentNetwork().then((network) => {
-    console.log('[wifi-scanner.native] getCurrentNetwork resolved:', network);
-    return network;
-  }).catch((err: any) => {
-    console.log('[wifi-scanner.native] getCurrentNetwork rejected:', err);
-    throw err;
-  });
+  return native
+    .getCurrentNetwork()
+    .then((network) => {
+      console.log('[wifi-scanner.native] getCurrentNetwork resolved:', network);
+      return network;
+    })
+    .catch((err: any) => {
+      console.log('[wifi-scanner.native] getCurrentNetwork rejected:', err);
+      throw err;
+    });
 }
 
 export function getWifiCapabilityStatus(): Promise<WifiCapabilityStatus> {
@@ -193,21 +201,24 @@ export function getWifiCapabilityStatus(): Promise<WifiCapabilityStatus> {
     });
   }
   const native = requireNative();
-  return native.getWifiCapabilityStatus().then((cap) => {
-    console.log('[wifi-scanner.native] getWifiCapabilityStatus resolved:', cap);
-    return cap;
-  }).catch((err: any) => {
-    console.log('[wifi-scanner.native] getWifiCapabilityStatus rejected:', err);
-    throw err;
-  });
+  return native
+    .getWifiCapabilityStatus()
+    .then((cap) => {
+      console.log('[wifi-scanner.native] getWifiCapabilityStatus resolved:', cap);
+      return cap;
+    })
+    .catch((err: any) => {
+      console.log('[wifi-scanner.native] getWifiCapabilityStatus rejected:', err);
+      throw err;
+    });
 }
 
 export function getScanThrottleStatus(): Promise<{
-  maxScans: number
-  windowMs: number
-  scansInWindow: number
-  nextScanAllowedAt: number
-  cachedResultsAgeMs?: number
+  maxScans: number;
+  windowMs: number;
+  scansInWindow: number;
+  nextScanAllowedAt: number;
+  cachedResultsAgeMs?: number;
 }> {
   console.log('[wifi-scanner.native] getScanThrottleStatus called');
   if (Platform.OS !== 'android') {
@@ -220,13 +231,16 @@ export function getScanThrottleStatus(): Promise<{
     });
   }
   const native = requireNative();
-  return native.getScanThrottleStatus().then((status) => {
-    console.log('[wifi-scanner.native] getScanThrottleStatus resolved:', status);
-    return status;
-  }).catch((err: any) => {
-    console.log('[wifi-scanner.native] getScanThrottleStatus rejected:', err);
-    throw err;
-  });
+  return native
+    .getScanThrottleStatus()
+    .then((status) => {
+      console.log('[wifi-scanner.native] getScanThrottleStatus resolved:', status);
+      return status;
+    })
+    .catch((err: any) => {
+      console.log('[wifi-scanner.native] getScanThrottleStatus rejected:', err);
+      throw err;
+    });
 }
 
 export function connectToNetwork(options: ConnectionOptions): Promise<ConnectionOutcome> {
@@ -256,23 +270,25 @@ export function connectToNetwork(options: ConnectionOptions): Promise<Connection
       reject(new Error(`CONNECT_TIMEOUT: no result from native within ${timeoutMs}ms`));
     }, timeoutMs);
   });
-  return Promise.race([nativePromise, timeoutPromise]).then((outcome) => {
-    console.log('[wifi-scanner.native] connectToNetwork resolved:', {
-      ssid: options.ssid,
-      traceId: options.traceId,
-      durationMs: Date.now() - callStart,
-      outcome,
+  return Promise.race([nativePromise, timeoutPromise])
+    .then((outcome) => {
+      console.log('[wifi-scanner.native] connectToNetwork resolved:', {
+        ssid: options.ssid,
+        traceId: options.traceId,
+        durationMs: Date.now() - callStart,
+        outcome,
+      });
+      return outcome;
+    })
+    .catch((err: any) => {
+      console.log('[wifi-scanner.native] connectToNetwork rejected:', {
+        ssid: options.ssid,
+        traceId: options.traceId,
+        durationMs: Date.now() - callStart,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      throw err;
     });
-    return outcome;
-  }).catch((err: any) => {
-    console.log('[wifi-scanner.native] connectToNetwork rejected:', {
-      ssid: options.ssid,
-      traceId: options.traceId,
-      durationMs: Date.now() - callStart,
-      error: err instanceof Error ? err.message : String(err),
-    });
-    throw err;
-  });
 }
 
 export function cancelConnectToNetwork(): Promise<boolean> {
@@ -282,22 +298,20 @@ export function cancelConnectToNetwork(): Promise<boolean> {
     return Promise.resolve(false);
   }
   const native = requireNative();
-  return native.cancelConnectToNetwork().then((result) => {
-    console.log('[wifi-scanner.native] cancelConnectToNetwork resolved:', result);
-    return result;
-  }).catch((err: any) => {
-    console.log('[wifi-scanner.native] cancelConnectToNetwork rejected:', err);
-    throw err;
-  });
+  return native
+    .cancelConnectToNetwork()
+    .then((result) => {
+      console.log('[wifi-scanner.native] cancelConnectToNetwork resolved:', result);
+      return result;
+    })
+    .catch((err: any) => {
+      console.log('[wifi-scanner.native] cancelConnectToNetwork rejected:', err);
+      throw err;
+    });
 }
 
 export function subscribeNativeLogs(
-  callback: (log: {
-    level: string
-    message: string
-    traceId?: string
-    timestamp: number
-  }) => void
+  callback: (log: { level: string; message: string; traceId?: string; timestamp: number }) => void
 ) {
   if (!WifiScanner) {
     console.log('[wifi-scanner.native] subscribeNativeLogs: WifiScanner tidak tersedia');
