@@ -55,12 +55,7 @@ function isStringArray(value: unknown): value is string[] {
 }
 
 function isWifiNetwork(value: unknown): value is WifiNetwork {
-  return (
-    value !== null &&
-    typeof value === 'object' &&
-    'ssid' in value &&
-    'bssid' in value
-  );
+  return value !== null && typeof value === 'object' && 'ssid' in value && 'bssid' in value;
 }
 
 export async function saveFailedPasswords(ssid: string, passwords: string[]) {
@@ -372,8 +367,7 @@ export default function HomeScreen() {
         parentInvocationId: invocationId,
       });
       const start = Date.now();
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      const rawNetwork = await getCurrentNetwork();
+      const rawNetwork: unknown = await getCurrentNetwork();
       const network = isWifiNetwork(rawNetwork) ? rawNetwork : null;
       debugLog('HomeScreen', 'completed', {
         function: 'getCurrentNetwork',
