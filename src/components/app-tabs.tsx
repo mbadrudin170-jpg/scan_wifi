@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Image } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
@@ -24,10 +24,7 @@ export default function AppTabs() {
         options={{
           title: 'Home',
           tabBarIcon: ({ focused, color, size }) => (
-            <Image
-              source={require('@/assets/images/tabIcons/home.png')}
-              style={{ width: size, height: size, tintColor: color }}
-            />
+            <Ionicons name="home" size={size} color={String(color ?? colors.text)} />
           ),
         }}
       />
@@ -36,10 +33,7 @@ export default function AppTabs() {
         options={{
           title: 'Explore',
           tabBarIcon: ({ focused, color, size }) => (
-            <Image
-              source={require('@/assets/images/tabIcons/explore.png')}
-              style={{ width: size, height: size, tintColor: color }}
-            />
+            <Ionicons name="navigate" size={size} color={String(color ?? colors.text)} />
           ),
         }}
       />
