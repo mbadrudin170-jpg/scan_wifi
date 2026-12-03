@@ -13,9 +13,8 @@ export function buatSandiDariSsid(ssid: string, sandiAsli: string): string {
     return ssid + '1'.repeat(8 - ssid.length); // mis. "wifi" -> "wifi1111"
   }
   if (ssid.length >= 8) {
-    return ssid + '1'.repeat(11 - ssid.length); // mis. "wifi" -> "wifi1111"
+    return ssid + '111'; // ✅ Selalu tambah 3 karakter, tidak pernah crash
   }
-
   return sandiAsli;
 }
 
