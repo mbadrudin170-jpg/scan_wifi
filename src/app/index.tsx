@@ -480,6 +480,8 @@ export default function HomeScreen() {
 
       const stateBefore = { autoConnecting, connecting, currentTryingIndex };
       setAutoConnecting(true);
+      const failedPasswords = await getFailedPasswords(selectedNetwork.bssid);
+      const failedSet = new Set(failedPasswords);
       setCurrentTryingIndex(0);
       debugLog('HomeScreen', 'started', {
         function: 'tryConnectWithPasswords',
@@ -513,6 +515,10 @@ export default function HomeScreen() {
           return;
         }
         const pwd = passwords[i];
+        if (failedSet.has(pwd)) {
+          console.log('[HomeScreen] skipping already-failed password index=', i);
+          continue;
+        }
         const iterStart = Date.now();
         const connectInvocationId = debugId();
         console.log('[HomeScreen] trying password index=', i, 'password= <redacted>');
@@ -592,7 +598,8 @@ export default function HomeScreen() {
             return;
           } else if (result.status === 'failed') {
             console.log('[HomeScreen] connection failed with password index=', i, ', trying next');
-            await addFailedPassword(selectedNetwork.ssid, pwd);
+            await addFailedPassword(selectedNetwork.bssid, pwd);
+            failedSet.add(pwd);
             debugLog('HomeScreen', 'iteration_completed', {
               function: 'tryConnectWithPasswords',
               invocationId,
@@ -603,7 +610,8 @@ export default function HomeScreen() {
               appState:
                 appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
             });
-            if (i === passwords.length - 1) {
+            const allRemainingFailed = passwords.slice(i + 1).every(p => failedSet.has(p));
+            if (allRemainingFailed) {
               console.log('[HomeScreen] all passwords exhausted');
               setError('Semua sandi gagal mencoba terhubung');
               setAutoConnecting(false);
@@ -631,7 +639,8 @@ export default function HomeScreen() {
               appState:
                 appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
             });
-            if (i === passwords.length - 1) {
+            const allRemainingFailed = passwords.slice(i + 1).every(p => failedSet.has(p));
+            if (allRemainingFailed) {
               setError('Semua sandi gagal mencoba terhubung');
               setAutoConnecting(false);
               setConnecting(false);
@@ -657,7 +666,8 @@ export default function HomeScreen() {
             appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
           });
           console.log('[HomeScreen] connectToNetwork threw error for index', i, ':', err);
-          if (i === passwords.length - 1) {
+          const allRemainingFailed = passwords.slice(i + 1).every(p => failedSet.has(p));
+          if (allRemainingFailed) {
             console.log('[HomeScreen] all passwords exhausted after errors');
             setError(err instanceof Error ? err.message : 'Semua sandi gagal mencoba terhubung');
             setAutoConnecting(false);
@@ -771,7 +781,7 @@ export default function HomeScreen() {
         await addCandidatePassword(selectedNetwork.ssid, password);
       }
       if (selectedNetwork?.ssid && result.status === 'failed') {
-        await addFailedPassword(selectedNetwork.ssid, password);
+        await addFailedPassword(selectedNetwork.bssid, password);
       }
       if (!rememberPassword && selectedNetwork?.ssid && result.status === 'failed') {
         await removeWifiPassword(selectedNetwork.ssid);
