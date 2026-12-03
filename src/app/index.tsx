@@ -13,8 +13,8 @@ import {
   requestWifiPermission,
   scanNetworks,
 } from '@/lib/wifi-scanner';
-import * as SecureStore from 'expo-secure-store';
 import * as Clipboard from 'expo-clipboard';
+import * as SecureStore from 'expo-secure-store';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -228,6 +228,8 @@ export default function HomeScreen() {
   const [debugLogs, setDebugLogs] = useState<string[]>([]);
   const MAX_DEBUG_LOGS = 1000;
   const [copied, setCopied] = useState(false);
+  const [autoConnectTimeout, setAutoConnectTimeout] = useState(10000); // default 10 detik
+  const [timeoutInput, setTimeoutInput] = useState('10000'); // input teks dari pengguna
 
   const appStateRef = useRef<AppStateStatus | null>(null);
   const autoConnectRef = useRef<{ invocationId: string; startedAt: number } | null>(null);
@@ -489,11 +491,10 @@ export default function HomeScreen() {
           autoConnectRef.current?.invocationId === invocationId &&
           !cancelAutoConnectRef.current
         ) {
-          console.log('[HomeScreen] tryConnectWithPasswords timeout 10s reached, cancelling');
+          console.log('[HomeScreen] tryConnectWithPasswords timeout reached, cancelling');
           cancelAutoConnect();
         }
-      }, 10000);
-
+      }, autoConnectTimeout);
       let lastResult: ConnectionOutcome | null = null;
       for (let i = 0; i < passwords.length; i++) {
         if (cancelAutoConnectRef.current) {
@@ -1371,11 +1372,33 @@ export default function HomeScreen() {
                   </ThemedText>
                 </TouchableOpacity>
               </ThemedView>
-              <TouchableOpacity style={styles.batalButton} onPress={closeConnect}>
-                <ThemedText type="smallBold" style={styles.batalText}>
-                  Batal
-                </ThemedText>
-              </TouchableOpacity>
+              <View>
+                <TouchableOpacity style={styles.batalButton} onPress={closeConnect}>
+                  <ThemedText type="smallBold" style={styles.batalText}>
+                    Batal
+                  </ThemedText>
+                </TouchableOpacity>
+                <TextInput
+                  placeholder="Timeout (ms)"
+                  keyboardType="numeric"
+                  value={timeoutInput}
+                  onChangeText={setTimeoutInput}
+                  style={styles.timeoutInput}
+                />
+                <TouchableOpacity
+                  style={styles.timeoutSetButton}
+                  onPress={() => {
+                    const ms = parseInt(timeoutInput, 10);
+                    if (!isNaN(ms) && ms > 0) {
+                      setAutoConnectTimeout(ms);
+                    }
+                  }}
+                >
+                  <ThemedText type="smallBold" style={styles.timeoutSetText}>
+                    Set
+                  </ThemedText>
+                </TouchableOpacity>
+              </View>
             </ThemedView>
           )}
 
@@ -1647,5 +1670,24 @@ function homeScreenStyles(theme: ReturnType<typeof useTheme>, inset: { top: numb
     debugLogsTitle: { color: theme.text, fontWeight: 'bold' },
     debugLogsCopy: { paddingHorizontal: Spacing.one },
     debugLogsCopyText: { color: '#1e7a3e' },
+    timeoutInput: {
+      borderWidth: 1,
+      borderColor: theme.backgroundElement,
+      borderRadius: Spacing.two,
+      paddingHorizontal: Spacing.two,
+      paddingVertical: Spacing.two,
+      width: 100,
+      color: theme.text,
+      fontSize: 12,
+    },
+    timeoutSetButton: {
+      backgroundColor: buttonColor,
+      paddingVertical: Spacing.one,
+      paddingHorizontal: Spacing.two,
+      borderRadius: Spacing.one,
+      alignItems: 'center',
+      marginLeft: Spacing.two,
+    },
+    timeoutSetText: { color: buttonTextColor, fontSize: 12 },
   });
 }
