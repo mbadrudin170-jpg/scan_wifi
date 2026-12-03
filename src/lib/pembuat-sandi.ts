@@ -4,16 +4,19 @@
  */
 export function buatSandiDariSsid(ssid: string, sandiAsli: string): string {
   if (ssid.length === 4) {
-    return ssid + '1'.repeat(8 - ssid.length); // mis. "wifi" -> "wifi1111"
+    return ssid + '1'.repeat(4);
   }
   if (ssid.length === 5) {
-    return ssid + '1'.repeat(8 - ssid.length); // mis. "wifi" -> "wifi1111"
+    return ssid + '1'.repeat(3);
   }
   if (ssid.length === 6) {
-    return ssid + '1'.repeat(8 - ssid.length); // mis. "wifi" -> "wifi1111"
+    return ssid + '1'.repeat(2);
+  }
+  if (ssid.length === 7) {
+    return ssid + '1';
   }
   if (ssid.length >= 8) {
-    return ssid + '111'; // ✅ Selalu tambah 3 karakter, tidak pernah crash
+    return ssid + '111';
   }
   return sandiAsli;
 }
