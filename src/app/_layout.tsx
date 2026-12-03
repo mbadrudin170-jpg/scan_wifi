@@ -6,8 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { StatusBar, useColorScheme } from 'react-native';
-import Toast from 'react-native-toast-message';
-
+import { Toaster } from 'sonner-native';
 SplashScreen.preventAutoHideAsync();
 
 export default function TabLayout() {
@@ -38,7 +37,7 @@ export default function TabLayout() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <StatusBar barStyle="dark-content" />
-      <Toast />
+      <Toaster />
       <AnimatedSplashOverlay />
       <AppTabs />
     </ThemeProvider>

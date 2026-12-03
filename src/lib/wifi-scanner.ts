@@ -122,4 +122,4 @@ export {
   connectToNetwork,
   cancelConnectToNetwork,
   subscribeNativeLogs,
-} from './wifi-scanner.native'
+} from './wifi-scanner.native';
