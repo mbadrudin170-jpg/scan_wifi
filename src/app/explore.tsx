@@ -76,72 +76,73 @@ export default function BackupScreen() {
     }
   };
 
-const handleImport = async () => {
-  if (!jsonText.trim()) {
-    setMessage('Masukkan JSON cadangan terlebih dahulu');
-    setMessageType('error');
-    return;
-  }
-  setImporting(true);
-  setMessage(null);
-  try {
-    const parsed = JSON.parse(jsonText);
-    if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === 'string')) {
-      setMessage('Format JSON tidak valid. Harus berupa array string.');
+  const handleImport = async () => {
+    if (!jsonText.trim()) {
+      setMessage('Masukkan JSON cadangan terlebih dahulu');
       setMessageType('error');
       return;
     }
-    const valid = filterSandiMinPanjang(parsed);
-    const existingRaw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
-    const existing = existingRaw ? JSON.parse(existingRaw) : [];
-    const existingArr = Array.isArray(existing) ? existing : [];
-    const gabungan = [...existingArr, ...valid];
-    const unik = Array.from(new Set(gabungan));
-    await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
-    setCandidateCount(unik.length);
-    setJsonText('');
-    setMessage(`Berhasil mengimpor ${valid.length} sandi (total ${unik.length})`);
-    setMessageType('success');
-  } catch (err) {
-    setMessage('Gagal mengimpor: ' + (err instanceof Error ? err.message : String(err)));
-    setMessageType('error');
-  } finally {
-    setImporting(false);
-  }
-};
-const handleTambahImport = async () => {
-  if (!jsonText.trim()) {
-    setMessage('Masukkan JSON sandi yang ingin ditambahkan terlebih dahulu');
-    setMessageType('error');
-    return;
-  }
-  setImporting(true);
-  setMessage(null);
-  try {
-    const parsed = JSON.parse(jsonText);
-    if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === 'string')) {
-      setMessage('Format JSON tidak valid. Harus berupa array string.');
+    setImporting(true);
+    setMessage(null);
+    try {
+      const parsed = JSON.parse(jsonText);
+      if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === 'string')) {
+        setMessage('Format JSON tidak valid. Harus berupa array string.');
+        setMessageType('error');
+        return;
+      }
+      const valid = filterSandiMinPanjang(parsed);
+      const existingRaw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
+      const existing = existingRaw ? JSON.parse(existingRaw) : [];
+      const existingArr = Array.isArray(existing) ? existing : [];
+      const gabungan = [...existingArr, ...valid];
+      const unik = Array.from(new Set(gabungan));
+      await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
+      setCandidateCount(unik.length);
+      setJsonText('');
+      setMessage(`Berhasil mengimpor ${valid.length} sandi (total ${unik.length})`);
+      setMessageType('success');
+    } catch (err) {
+      setMessage('Gagal mengimpor: ' + (err instanceof Error ? err.message : String(err)));
+      setMessageType('error');
+    } finally {
+      setImporting(false);
+    }
+  };
+  const handleTambahImport = async () => {
+    if (!jsonText.trim()) {
+      setMessage('Masukkan JSON sandi yang ingin ditambahkan terlebih dahulu');
       setMessageType('error');
       return;
     }
-    const valid = filterSandiMinPanjang(parsed);
-    const existingRaw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
-    const existing = existingRaw ? JSON.parse(existingRaw) : [];
-    const existingArr = Array.isArray(existing) ? existing : [];
-    const gabungan = [...existingArr, ...valid];
-    const unik = Array.from(new Set(gabungan));
-    await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
-    setCandidateCount(unik.length);
-    setJsonText('');
-    setMessage(`Berhasil menambahkan ${valid.length} sandi (total ${unik.length})`);
-    setMessageType('success');
-  } catch (err) {
-    setMessage('Gagal menambahkan: ' + (err instanceof Error ? err.message : String(err)));
-    setMessageType('error');
-  } finally {
-    setImporting(false);
-  }
-};
+    setImporting(true);
+    setMessage(null);
+    try {
+      const parsed = JSON.parse(jsonText);
+      if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === 'string')) {
+        setMessage('Format JSON tidak valid. Harus berupa array string.');
+        setMessageType('error');
+        return;
+      }
+      const valid = filterSandiMinPanjang(parsed);
+      const existingRaw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
+      const existing = existingRaw ? JSON.parse(existingRaw) : [];
+      const existingArr = Array.isArray(existing) ? existing : [];
+      const gabungan = [...existingArr, ...valid];
+      const unik = Array.from(new Set(gabungan));
+      await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
+      setCandidateCount(unik.length);
+      setJsonText('');
+      setMessage(`Berhasil menambahkan ${valid.length} sandi (total ${unik.length})`);
+      setMessageType('success');
+    } catch (err) {
+      setMessage('Gagal menambahkan: ' + (err instanceof Error ? err.message : String(err)));
+      setMessageType('error');
+    } finally {
+      setImporting(false);
+    }
+  };
+  
   return (
     <ScrollView
       style={[styles.scrollView, { backgroundColor: theme.background }, contentPlatformStyle]}
