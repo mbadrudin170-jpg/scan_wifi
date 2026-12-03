@@ -1,8 +1,6 @@
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Keyframe, Easing } from 'react-native-reanimated';
-import expoLogo from '@/assets/images/expo-logo.png';
-import logoGlow from '@/assets/images/logo-glow.png';
+import Animated, { Easing, Keyframe } from 'react-native-reanimated';
 
 import classes from './animated-icon.module.css';
 const DURATION = 300;

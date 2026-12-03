@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { StatusBar, useColorScheme } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Toaster } from 'sonner-native';
 SplashScreen.preventAutoHideAsync();
 
@@ -36,10 +37,12 @@ export default function TabLayout() {
   void SystemUI.setBackgroundColorAsync('#ffffff');
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <StatusBar barStyle="dark-content" />
-      <Toaster />
-      <AnimatedSplashOverlay />
-      <AppTabs />
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <StatusBar barStyle="dark-content" />
+        <Toaster position="bottom-center" richColors />
+        <AnimatedSplashOverlay />
+        <AppTabs />
+      </GestureHandlerRootView>
     </ThemeProvider>
   );
 }
