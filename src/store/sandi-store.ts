@@ -33,9 +33,9 @@ export const useSandiStore = create<SandiState>((set, get) => ({
   },
 
   generateDaftarSandi: () => {
-    const { ssid, daftarSandi } = get();
+    const { ssid } = get();
     const hasil = prosesDaftarSandi(ssid);
-    set({ daftarSandiHasil: hasil });
+    set({ daftarSandiHasil: [...get().daftarSandiHasil, ...hasil] });
   },
 
   reset: () =>
