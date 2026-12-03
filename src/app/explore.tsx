@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import * as SecureStore from 'expo-secure-store';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -60,7 +60,9 @@ export default function BackupScreen() {
       setCandidateCount(0);
     }
   };
-
+  useEffect(() => {
+    loadCount();
+  }, []);
   const handleExport = async () => {
     setExporting(true);
     setMessage(null);
@@ -154,7 +156,7 @@ export default function BackupScreen() {
       setImporting(false);
     }
   };
-  
+
   return (
     <ScrollView
       style={[styles.scrollView, { backgroundColor: theme.background }, contentPlatformStyle]}
