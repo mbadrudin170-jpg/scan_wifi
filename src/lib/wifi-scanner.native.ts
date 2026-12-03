@@ -6,6 +6,7 @@ import type {
   ConnectionOptions,
   ConnectionOutcome,
   ScanOptions,
+  ScanResultInfo,
   WifiCapabilityStatus,
   WifiNetwork,
   WifiScanCallback,
@@ -31,6 +32,40 @@ interface WifiScannerNativeModule {
   cancelConnectToNetwork(): Promise<boolean>;
   addListener(eventName: string, listener: (data: any) => void): { remove(): void };
   removeListeners(eventName?: string): void;
+}
+
+function isWifiNetwork(value: unknown): value is WifiNetwork {
+  if (value === null || typeof value !== 'object') return false;
+  if (!('ssid' in value) || !('bssid' in value) || !('securityType' in value)) return false;
+  return (
+    typeof value.ssid === 'string' &&
+    typeof value.bssid === 'string' &&
+    typeof value.securityType === 'string'
+  );
+}
+
+function isWifiNetworkArray(value: unknown): value is WifiNetwork[] {
+  return Array.isArray(value) && value.every(isWifiNetwork);
+}
+
+function isScanResultInfo(value: unknown): value is ScanResultInfo {
+  if (value === null || typeof value !== 'object') return false;
+  if (!('fresh' in value) || !('throttled' in value)) return false;
+  return typeof value.fresh === 'boolean' && typeof value.throttled === 'boolean';
+}
+
+function isScanNetworksEventData(
+  value: unknown
+): value is { networks: WifiNetwork[]; info: ScanResultInfo } {
+  if (value === null || typeof value !== 'object') return false;
+  if (!('networks' in value) || !('info' in value)) return false;
+  return isWifiNetworkArray(value.networks) && isScanResultInfo(value.info);
+}
+
+function isScanErrorEventData(value: unknown): value is { message?: string } {
+  if (value === null || typeof value !== 'object') return false;
+  if (!('message' in value)) return true;
+  return typeof value.message === 'string';
 }
 
 const WifiScanner = requireOptionalNativeModule<WifiScannerNativeModule>('WifiScanner');
@@ -114,18 +149,22 @@ export function startScan(
 
   if (onNetworks) {
     scanListeners.set(listenerId, onNetworks);
-    const subscription = native.addListener('onNetworksFound', (data: any) => {
+    const subscription = native.addListener('onNetworksFound', (data: unknown) => {
       console.log('[wifi-scanner.native] onNetworksFound event received:', data);
-      onNetworks(data.networks, data.info);
+      if (isScanNetworksEventData(data)) {
+        onNetworks(data.networks, data.info);
+      }
     });
     scanSubscriptions.set(listenerId, subscription);
   }
 
   if (onError) {
     errorListeners.set(listenerId, onError);
-    const errorSubscription = native.addListener('onScanError', (data) => {
+    const errorSubscription = native.addListener('onScanError', (data: unknown) => {
       console.log('[wifi-scanner.native] onScanError event received:', data);
-      onError(data.message ?? '');
+      if (isScanErrorEventData(data)) {
+        onError(data.message ?? '');
+      }
     });
     errorSubscriptions.set(listenerId, errorSubscription);
   }
