@@ -59,3 +59,17 @@ export function validasiPanjangSandi(
 export function filterSandiMinPanjang(daftarSandi: string[], minimal: number = 8): string[] {
   return daftarSandi.filter((sandi) => sandi.length >= minimal);
 }
+
+export function parseStringArray(json: string | null): string[] {
+  if (!json) return [];
+  try {
+    const value: unknown = JSON.parse(json);
+    if (
+      Array.isArray(value) &&
+      value.every((item): item is string => typeof item === 'string')
+    ) {
+      return value;
+    }
+  } catch {}
+  return [];
+}

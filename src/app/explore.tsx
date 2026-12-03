@@ -9,7 +9,7 @@ import { ThemedView } from '@/components/themed-view';
 import { WebBadge } from '@/components/web-badge';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { filterSandiMinPanjang } from '@/lib/pembuat-sandi';
+import { filterSandiMinPanjang, parseStringArray } from '@/lib/pembuat-sandi';
 
 const GLOBAL_CANDIDATES_KEY = 'wifi_candidates_global';
 
@@ -102,8 +102,7 @@ export default function BackupScreen() {
       }
       const valid = filterSandiMinPanjang(parsed);
       const existingRaw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      const existingParsed = existingRaw ? JSON.parse(existingRaw) : [];
+      const existingParsed = parseStringArray(existingRaw);
       const existing = isStringArray(existingParsed) ? existingParsed : [];
       const existingArr = Array.isArray(existing) ? existing : [];
       const gabungan = [...existingArr, ...valid];
@@ -138,8 +137,7 @@ export default function BackupScreen() {
       }
       const valid = filterSandiMinPanjang(parsed);
       const existingRaw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      const existingParsed = existingRaw ? JSON.parse(existingRaw) : [];
+      const existingParsed = parseStringArray(existingRaw);
       const existing = isStringArray(existingParsed) ? existingParsed : [];
       const existingArr = Array.isArray(existing) ? existing : [];
       const gabungan = [...existingArr, ...valid];
