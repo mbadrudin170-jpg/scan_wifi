@@ -1225,7 +1225,7 @@ export default function HomeScreen() {
                           {showNewCandidatePassword ? '🙈' : '👁️'}
                         </ThemedText>
                       </TouchableOpacity>
-                      {newCandidatePassword.length >= 8 && (
+                      {newCandidatePassword.length <= 0 && (
                         <ThemedText type="small" style={styles.passwordLengthIcon}>
                           {newCandidatePassword.length}
                         </ThemedText>
