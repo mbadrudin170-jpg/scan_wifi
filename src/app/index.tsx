@@ -2,7 +2,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { parseStringArray } from '@/lib/pembuat-sandi';
+import { parseStringArray, validasiPanjangSandi } from '@/lib/pembuat-sandi';
 import type { ConnectionOptions, ConnectionOutcome, WifiNetwork } from '@/lib/wifi-scanner';
 import {
   cancelConnectToNetwork,
@@ -947,9 +947,11 @@ export default function HomeScreen() {
       newCandidatePasswordProvided: Boolean(newCandidatePassword.trim()),
     });
     if (!newCandidatePassword.trim()) {
+      console.log('berhenti karena sandi pendek');
       return;
     }
-
+    const validasi = validasiPanjangSandi(newCandidatePassword);
+    if (!validasi) return;
     const existing = await getGlobalCandidatePasswords();
     if (existing.includes(newCandidatePassword)) {
       console.log('[HomeScreen] addCandidate: password already exists, skipping');
@@ -1225,7 +1227,7 @@ export default function HomeScreen() {
                           {showNewCandidatePassword ? '🙈' : '👁️'}
                         </ThemedText>
                       </TouchableOpacity>
-                      {newCandidatePassword.length <= 0 && (
+                      {newCandidatePassword.length > 0 && (
                         <ThemedText type="small" style={styles.passwordLengthIcon}>
                           {newCandidatePassword.length}
                         </ThemedText>

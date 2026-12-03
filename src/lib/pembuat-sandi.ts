@@ -42,15 +42,9 @@ export function prosesDaftarSandi(ssid: string): string[] {
 /**
  * Memvalidasi panjang sandi minimal 8 karakter.
  */
-export function validasiPanjangSandi(
-  daftarSandi: string[],
-  minimal: number = 8
-): { valid: boolean; terlaluPendek: string[] } {
-  const terlaluPendek = daftarSandi.filter((sandi) => sandi.length < minimal);
-  return {
-    valid: terlaluPendek.length === 0,
-    terlaluPendek,
-  };
+export function validasiPanjangSandi(sandi: string, minimal: number = 8): boolean {
+  const terlaluPendek = sandi.length >= minimal;
+  return terlaluPendek;
 }
 /**
  * Filter sandi yang panjangnya minimal 8 karakter.
@@ -64,10 +58,7 @@ export function parseStringArray(json: string | null): string[] {
   if (!json) return [];
   try {
     const value: unknown = JSON.parse(json);
-    if (
-      Array.isArray(value) &&
-      value.every((item): item is string => typeof item === 'string')
-    ) {
+    if (Array.isArray(value) && value.every((item): item is string => typeof item === 'string')) {
       return value;
     }
   } catch {}
