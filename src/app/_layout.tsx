@@ -1,12 +1,12 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme, StatusBar } from 'react-native';
-import * as SystemUI from 'expo-system-ui';
-import { useEffect } from 'react';
-
-import { subscribeNativeLogs } from '@/lib/wifi-scanner.native';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
+import { subscribeNativeLogs } from '@/lib/wifi-scanner.native';
+import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect } from 'react';
+import { StatusBar, useColorScheme } from 'react-native';
+import Toast from 'react-native-toast-message';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -18,7 +18,7 @@ export default function TabLayout() {
       const time = new Date(log.timestamp).toLocaleTimeString();
       const message =
         `[KOTLIN][${log.level}][${time}]` +
-        (log.traceId ? `[${log.traceId}]` : "") +
+        (log.traceId ? `[${log.traceId}]` : '') +
         ` ${log.message}`;
       switch (log.level) {
         case 'ERROR':
@@ -38,6 +38,7 @@ export default function TabLayout() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <StatusBar barStyle="dark-content" />
+      <Toast />
       <AnimatedSplashOverlay />
       <AppTabs />
     </ThemeProvider>

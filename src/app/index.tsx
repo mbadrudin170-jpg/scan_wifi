@@ -3,6 +3,7 @@ import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { parseStringArray, validasiPanjangSandi } from '@/lib/pembuat-sandi';
+import { showToast } from '@/lib/toast';
 import type { ConnectionOptions, ConnectionOutcome, WifiNetwork } from '@/lib/wifi-scanner';
 import {
   cancelConnectToNetwork,
@@ -947,11 +948,13 @@ export default function HomeScreen() {
       newCandidatePasswordProvided: Boolean(newCandidatePassword.trim()),
     });
     if (!newCandidatePassword.trim()) {
-      console.log('berhenti karena sandi pendek');
       return;
     }
     const validasi = validasiPanjangSandi(newCandidatePassword);
-    if (!validasi) return;
+    if (!validasi) {
+      showToast('error', 'Sandi terlalu pendek', 'Minimal 8 karakter');
+      return;
+    }
     const existing = await getGlobalCandidatePasswords();
     if (existing.includes(newCandidatePassword)) {
       console.log('[HomeScreen] addCandidate: password already exists, skipping');
