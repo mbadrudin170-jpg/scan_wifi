@@ -440,7 +440,7 @@ export default function HomeScreen() {
         invocationId,
         passwordCount: passwords.length,
         selectedNetworkSsid: selectedNetwork?.ssid ?? null,
-        appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+        appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
       });
       console.log('[HomeScreen] tryConnectWithPasswords called, count=', passwords.length);
       if (!selectedNetwork) {
@@ -448,7 +448,7 @@ export default function HomeScreen() {
           function: 'tryConnectWithPasswords',
           invocationId,
           reason: 'no selectedNetwork',
-          appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+          appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
         });
         console.log('[HomeScreen] tryConnectWithPasswords: no selectedNetwork, returning');
         autoConnectInvocationId = null;
@@ -508,7 +508,7 @@ export default function HomeScreen() {
           passwordIndex: i,
           passwordProvided: Boolean(pwd || undefined),
           connectInvocationId,
-          appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+          appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
           stateBeforeIteration: { autoConnecting, connecting, currentTryingIndex },
         });
         setCurrentTryingIndex(i);
@@ -532,7 +532,7 @@ export default function HomeScreen() {
           security: selectedNetwork.securityType,
           bssid: selectedNetwork.bssid,
           passwordProvided: Boolean(options.password),
-          appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+          appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
         });
         try {
           const connectStart = Date.now();
@@ -546,7 +546,7 @@ export default function HomeScreen() {
             iteration: i,
             durationMs: connectDuration,
             result,
-            appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+            appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
           });
           setConnectResult(result);
           lastResult = result;
@@ -586,7 +586,7 @@ export default function HomeScreen() {
               durationMs: Date.now() - iterStart,
               result,
               appState:
-                appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+                appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
             });
             if (i === passwords.length - 1) {
               console.log('[HomeScreen] all passwords exhausted');
@@ -614,7 +614,7 @@ export default function HomeScreen() {
               durationMs: Date.now() - iterStart,
               result,
               appState:
-                appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+                appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
             });
             if (i === passwords.length - 1) {
               setError('Semua sandi gagal mencoba terhubung');
@@ -639,7 +639,7 @@ export default function HomeScreen() {
             iteration: i,
             durationMs: Date.now() - iterStart,
             exception: err instanceof Error ? err.message : String(err),
-            appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+            appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
           });
           console.log('[HomeScreen] connectToNetwork threw error for index', i, ':', err);
           if (i === passwords.length - 1) {
@@ -665,7 +665,7 @@ export default function HomeScreen() {
         status: 'loop_ended_without_terminal_status',
         lastResult,
         durationMs: Date.now() - (autoConnectRef.current?.startedAt ?? Date.now()),
-        appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+        appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
       });
       autoConnectInvocationId = null;
       autoConnectRef.current = null;
@@ -710,7 +710,7 @@ export default function HomeScreen() {
       invocationId,
       stateBefore: { connecting: false, autoConnecting: false },
       stateAfter: { connecting: true, autoConnecting: false },
-      appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+      appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
     });
     try {
       const options: ConnectionOptions = {
@@ -736,7 +736,7 @@ export default function HomeScreen() {
         security: selectedNetwork.securityType,
         bssid: selectedNetwork.bssid,
         passwordProvided: Boolean(options.password),
-        appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+        appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
       });
       const connectStart = Date.now();
       const result: ConnectionOutcome = await connectToNetwork(options);
@@ -746,7 +746,7 @@ export default function HomeScreen() {
         invocationId,
         durationMs: Date.now() - connectStart,
         result,
-        appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+        appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
       });
       console.log('[HomeScreen] handleConnectManual result:', result);
       setConnectResult(result);
@@ -766,7 +766,7 @@ export default function HomeScreen() {
         invocationId,
         durationMs: Date.now() - startedAt,
         result,
-        appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+        appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
       });
     } catch (err) {
       debugLog('HomeScreen', 'failed', {
@@ -774,7 +774,7 @@ export default function HomeScreen() {
         invocationId,
         durationMs: Date.now() - startedAt,
         exception: err instanceof Error ? err.message : String(err),
-        appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+        appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
       });
       console.log('[HomeScreen] handleConnectManual error:', err);
       setError(err instanceof Error ? err.message : String(err));
@@ -785,7 +785,7 @@ export default function HomeScreen() {
         function: 'handleConnectManual',
         invocationId,
         status: 'finally_connecting_false',
-        appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+        appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
       });
     }
   }, [selectedNetwork, password, rememberPassword]);
@@ -798,7 +798,7 @@ export default function HomeScreen() {
       function: 'handleConnectAuto',
       invocationId,
       selectedNetworkSsid: selectedNetwork?.ssid ?? null,
-      appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+      appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
     });
     console.log('[HomeScreen] handleConnectAuto called');
     if (!selectedNetwork) {
@@ -813,7 +813,7 @@ export default function HomeScreen() {
       return;
     }
     // Hentikan percobaan auto-connect sebelumnya jika masih berjalan
-    if (autoConnecting || autoConnectRef.current != null) {
+    if (autoConnecting || autoConnectRef.current !== null) {
       console.log('[HomeScreen] handleConnectAuto: cancelling previous auto-connect attempt');
       debugLog('HomeScreen', 'cancelled', {
         function: 'handleConnectAuto',
@@ -834,7 +834,7 @@ export default function HomeScreen() {
       parentInvocationId: invocationId,
       ssid: selectedNetwork?.ssid ?? null,
       passwordCount: passwords.length,
-      appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+      appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
     });
     if (passwords.length === 0) {
       console.log('[HomeScreen] handleConnectAuto: no candidate passwords');
@@ -844,7 +844,7 @@ export default function HomeScreen() {
         invocationId,
         status: 'no_candidate_passwords',
         errorSet: 'Tidak ada sandi dalam daftar otomatis',
-        appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+        appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
       });
       autoConnectInvocationId = null;
       autoConnectRef.current = null;
@@ -856,7 +856,7 @@ export default function HomeScreen() {
       passwordCount: passwords.length,
       stateBefore: { autoConnecting },
       stateAfter: { autoConnecting: true },
-      appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+      appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
     });
     await tryConnectWithPasswords(passwords);
     debugLog('HomeScreen', 'completed', {
@@ -864,7 +864,7 @@ export default function HomeScreen() {
       invocationId,
       status: 'delegated_to_tryConnectWithPasswords',
       passwordCount: passwords.length,
-      appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+      appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
     });
   }, [selectedNetwork, tryConnectWithPasswords]);
 
@@ -905,7 +905,7 @@ export default function HomeScreen() {
       selectedNetworkSsid: selectedNetwork?.ssid ?? null,
       autoConnecting,
       connecting,
-      appState: appStateRef.current == null ? 'unknown' : appStateLabel(appStateRef.current),
+      appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
     });
     console.log('[HomeScreen] closeConnect called');
     cancelAutoConnectRef.current = true;
@@ -980,7 +980,7 @@ export default function HomeScreen() {
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextAppState: AppStateStatus) => {
       const prev = appStateRef.current;
-      const prevLabel = prev == null ? 'unknown' : appStateLabel(prev);
+      const prevLabel = prev === null ? 'unknown' : appStateLabel(prev);
       const nextLabel = appStateLabel(nextAppState);
       appStateRef.current = nextAppState;
       debugLog('HomeScreen', 'appStateChange', {
@@ -1148,11 +1148,11 @@ export default function HomeScreen() {
                 </ThemedView>
                 <ThemedView>
                   <ThemedText type="smallBold">
-                    {item.rssi != null ? `${item.rssi} dBm` : '—'}
+                    {item.rssi !== null ? `${item.rssi} dBm` : '—'}
                   </ThemedText>
                   <ThemedText type="small" style={styles.networkFrequency}>
-                    {item.frequency != null ? `${item.frequency} MHz` : '—'}
-                    {item.channel != null ? ` (ch ${item.channel})` : ''}
+                    {item.frequency !== null ? `${item.frequency} MHz` : '—'}
+                    {item.channel !== null ? ` (ch ${item.channel})` : ''}
                   </ThemedText>
                   <ThemedText type="small" style={styles.networkSecurity}>
                     {item.securityType}
@@ -1417,6 +1417,7 @@ export default function HomeScreen() {
                 <TouchableOpacity
                   style={styles.debugLogsCopy}
                   onPress={() => {
+                    // eslint-disable-next-line @typescript-eslint/no-deprecated
                     Clipboard.setString(debugLogs.join('\n'));
                     setDebugLogs([]);
                     setCopied(true);
