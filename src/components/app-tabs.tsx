@@ -1,8 +1,37 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useColorScheme } from 'react-native';
+import { Platform, Pressable, useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+
+type TabButtonProps = {
+  focused?: boolean;
+  color?: string;
+  onPress?: (e: any) => void;
+  children: React.ReactNode;
+  style?: any;
+  [key: string]: any;
+};
+
+function TabButton({ focused, color, onPress, children, style }: TabButtonProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[
+        {
+          alignItems: 'center',
+          justifyContent: 'center',
+          flex: 1,
+          paddingVertical: 10,
+        },
+        focused && { backgroundColor: Platform.OS === 'android' ? 'transparent' : undefined },
+        style,
+      ]}
+    >
+      {children}
+    </Pressable>
+  );
+}
 
 export default function AppTabs() {
   const scheme = useColorScheme();
@@ -17,6 +46,7 @@ export default function AppTabs() {
         tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarShowLabel: true,
+        tabBarButton: TabButton,
       }}
     >
       <Tabs.Screen
