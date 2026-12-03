@@ -3,48 +3,45 @@ import { create } from 'zustand';
 
 interface SandiState {
   ssid: string;
-  sandiAsli: string;
-  sandiHasil: string;
+  sandiHasil: string[];
   daftarSandi: string[];
   daftarSandiHasil: string[];
 
   // Actions
   setSsid: (ssid: string) => void;
-  setSandiAsli: (sandi: string) => void;
   setDaftarSandi: (daftar: string[]) => void;
   generateSandi: () => void;
   generateDaftarSandi: () => void;
   reset: () => void;
+  load: () => void;
 }
 
 export const useSandiStore = create<SandiState>((set, get) => ({
   ssid: '',
   sandiAsli: '',
-  sandiHasil: '',
+  sandiHasil: [],
   daftarSandi: [],
   daftarSandiHasil: [],
 
   setSsid: (ssid) => set({ ssid }),
-  setSandiAsli: (sandiAsli) => set({ sandiAsli }),
   setDaftarSandi: (daftarSandi) => set({ daftarSandi }),
-
+  load() {},
   generateSandi: () => {
-    const { ssid, sandiAsli } = get();
-    const hasil = buatSandiDariSsid(ssid, sandiAsli);
+    const { ssid } = get();
+    const hasil = buatSandiDariSsid(ssid);
     set({ sandiHasil: hasil });
   },
 
   generateDaftarSandi: () => {
     const { ssid, daftarSandi } = get();
-    const hasil = prosesDaftarSandi(ssid, daftarSandi);
+    const hasil = prosesDaftarSandi(ssid);
     set({ daftarSandiHasil: hasil });
   },
 
   reset: () =>
     set({
       ssid: '',
-      sandiAsli: '',
-      sandiHasil: '',
+      sandiHasil: [],
       daftarSandi: [],
       daftarSandiHasil: [],
     }),

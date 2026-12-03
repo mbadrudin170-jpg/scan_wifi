@@ -4,36 +4,39 @@
  * SSID dengan panjang >= 8 karakter akan ditambahi '111'.
  * Jika SSID kurang dari 1 karakter atau panjangnya 2, sandi asli dikembalikan tanpa perubahan.
  */
-export function buatSandiDariSsid(ssid: string, sandiAsli: string): string {
+export function buatSandiDariSsid(ssid: string): string[] {
+  let daftar: string[] = [];
+
   if (ssid.length === 1) {
-    return ssid + '1'.repeat(7);
+    daftar.push(ssid + '1'.repeat(7));
   }
   if (ssid.length === 3) {
-    return ssid + '1'.repeat(5);
+    daftar.push(ssid + '1'.repeat(5));
   }
   if (ssid.length === 4) {
-    return ssid + '1'.repeat(4);
+    daftar.push(ssid + '1'.repeat(4));
   }
   if (ssid.length === 5) {
-    return ssid + '1'.repeat(3);
+    daftar.push(ssid + '1'.repeat(3));
   }
   if (ssid.length === 6) {
-    return ssid + '1'.repeat(2);
+    daftar.push(ssid + '1'.repeat(2));
   }
   if (ssid.length === 7) {
-    return ssid + '1';
+    daftar.push(ssid + '1');
   }
   if (ssid.length >= 8) {
-    return ssid + '111';
+    daftar.push(ssid + '111');
   }
-  return sandiAsli;
+
+  return daftar;
 }
 
 /**
  * Memproses array sandi berdasarkan SSID.
  */
-export function prosesDaftarSandi(ssid: string, daftarSandi: string[]): string[] {
-  return daftarSandi.map((sandi) => buatSandiDariSsid(ssid, sandi));
+export function prosesDaftarSandi(ssid: string): string[] {
+  return buatSandiDariSsid(ssid);
 }
 
 /**
