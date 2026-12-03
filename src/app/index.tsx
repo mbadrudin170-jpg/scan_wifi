@@ -2,16 +2,18 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { cancelConnectToNetwork } from '@/lib/wifi-scanner';
-import { connectToNetwork } from '@/lib/wifi-scanner';
-import { getCurrentNetwork } from '@/lib/wifi-scanner';
-import { getWifiCapabilityStatus } from '@/lib/wifi-scanner';
-import { isWifiEnabled } from '@/lib/wifi-scanner';
-import { requestWifiPermission } from '@/lib/wifi-scanner';
-import { scanNetworks } from '@/lib/wifi-scanner';
 import { parseStringArray } from '@/lib/pembuat-sandi';
-import * as SecureStore from 'expo-secure-store';
 import type { ConnectionOptions, ConnectionOutcome, WifiNetwork } from '@/lib/wifi-scanner';
+import {
+  cancelConnectToNetwork,
+  connectToNetwork,
+  getCurrentNetwork,
+  getWifiCapabilityStatus,
+  isWifiEnabled,
+  requestWifiPermission,
+  scanNetworks,
+} from '@/lib/wifi-scanner';
+import * as SecureStore from 'expo-secure-store';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -30,10 +32,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const PASSWORD_KEY_PREFIX = 'wifi_password_';
-const CANDIDATES_KEY_PREFIX = 'wifi_candidates_';
-const GLOBAL_CANDIDATES_KEY = 'wifi_candidates_global';
-const FAILED_KEY_PREFIX = 'wifi_failed_';
+const PASSWORD_KEY_PREFIX = 'wifi_password_'; // Kunci penyimpanan sandi Wi-Fi yang berhasil per SSID (contoh: wifi_password_RumahSaya)
+const CANDIDATES_KEY_PREFIX = 'wifi_candidates_'; // Kunci penyimpanan daftar sandi kandidat untuk dicoba otomatis per SSID (contoh: wifi_candidates_RumahSaya)
+const GLOBAL_CANDIDATES_KEY = 'wifi_candidates_global'; // Kunci penyimpanan daftar sandi global yang bisa digunakan untuk semua Wi-Fi
+const FAILED_KEY_PREFIX = 'wifi_failed_'; // Kunci penyimpanan sandi yang gagal mencoba terhubung per SSID (contoh: wifi_failed_RumahSaya)
 
 function failedKey(ssid: string) {
   return FAILED_KEY_PREFIX + ssid;
