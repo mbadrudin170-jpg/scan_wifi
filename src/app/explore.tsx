@@ -161,7 +161,9 @@ export default function BackupScreen() {
         setMessageType('error');
         return;
       }
-      const content = await FileSystem.readAsStringAsync(asset.uri, { encoding: FileSystem.EncodingType.UTF8 });
+      const content = await FileSystem.readAsStringAsync(asset.uri, {
+        encoding: FileSystem.EncodingType.UTF8,
+      });
       const parsed = parseStringArray(content);
       if (parsed.length === 0) {
         setMessage('Format JSON tidak valid. Harus berupa array string.');
@@ -177,7 +179,9 @@ export default function BackupScreen() {
       setMessage(`Berhasil mengimpor ${valid.length} sandi dari file (total ${unik.length})`);
       setMessageType('success');
     } catch (err) {
-      setMessage('Gagal mengunggah cadangan: ' + (err instanceof Error ? err.message : String(err)));
+      setMessage(
+        'Gagal mengunggah cadangan: ' + (err instanceof Error ? err.message : String(err))
+      );
       setMessageType('error');
     } finally {
       setImporting(false);

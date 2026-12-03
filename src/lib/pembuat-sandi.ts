@@ -6,30 +6,41 @@
  */
 export function buatSandiDariSsid(ssid: string): string[] {
   let daftar: string[] = [];
+  const upper = ssid.toUpperCase();
+  const lower = ssid.toLowerCase();
+  const variants = [ssid, upper, lower];
+  const digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
-  if (ssid.length === 1) {
-    daftar.push(ssid + '1'.repeat(7));
-  }
-  if (ssid.length === 3) {
-    daftar.push(ssid + '1'.repeat(5));
-  }
-  if (ssid.length === 4) {
-    daftar.push(ssid + '1'.repeat(4));
-  }
-  if (ssid.length === 5) {
-    daftar.push(ssid + '1'.repeat(3));
-  }
-  if (ssid.length === 6) {
-    daftar.push(ssid + '1'.repeat(2));
-  }
-  if (ssid.length === 7) {
-    daftar.push(ssid + '1');
-  }
-  if (ssid.length >= 8) {
-    daftar.push(ssid + '111');
+  for (const variant of variants) {
+    for (const digit of digits) {
+      if (variant.length === 1) {
+        daftar.push(variant + digit.repeat(7));
+      }
+      if (variant.length === 2) {
+        daftar.push(variant + digit.repeat(6));
+      }
+      if (variant.length === 3) {
+        daftar.push(variant + digit.repeat(5));
+      }
+      if (variant.length === 4) {
+        daftar.push(variant + digit.repeat(4));
+      }
+      if (variant.length === 5) {
+        daftar.push(variant + digit.repeat(3));
+      }
+      if (variant.length === 6) {
+        daftar.push(variant + digit.repeat(2));
+      }
+      if (variant.length === 7) {
+        daftar.push(variant + digit);
+      }
+      if (variant.length >= 8) {
+        daftar.push(variant + '111');
+      }
+    }
   }
 
-  return daftar;
+  return Array.from(new Set(daftar));
 }
 
 /**
