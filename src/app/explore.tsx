@@ -1,10 +1,9 @@
-import * as SecureStore from 'expo-secure-store';
 import * as Clipboard from 'expo-clipboard';
-import { Platform, Pressable, ScrollView, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as SecureStore from 'expo-secure-store';
 import { useState } from 'react';
+import { Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ExternalLink } from '@/components/external-link';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { WebBadge } from '@/components/web-badge';
@@ -69,9 +68,7 @@ export default function BackupScreen() {
       setMessage('Berhasil menyalin cadangan sandi ke clipboard');
       setMessageType('success');
     } catch (err) {
-      setMessage(
-        'Gagal menyalin cadangan: ' + (err instanceof Error ? err.message : String(err))
-      );
+      setMessage('Gagal menyalin cadangan: ' + (err instanceof Error ? err.message : String(err)));
       setMessageType('error');
     } finally {
       setExporting(false);
@@ -141,13 +138,10 @@ export default function BackupScreen() {
 
   return (
     <ScrollView
-      style={[
-        styles.scrollView,
-        { backgroundColor: theme.background },
-        contentPlatformStyle,
-      ]}
+      style={[styles.scrollView, { backgroundColor: theme.background }, contentPlatformStyle]}
       contentInset={insets}
-      contentContainerStyle={styles.contentContainer}>
+      contentContainerStyle={styles.contentContainer}
+    >
       <ThemedView style={styles.container}>
         <ThemedView style={styles.titleContainer}>
           <ThemedText type="subtitle">Cadangan Sandi</ThemedText>
@@ -156,12 +150,7 @@ export default function BackupScreen() {
           </ThemedText>
         </ThemedView>
 
-        <ThemedView
-          style={[
-            styles.card,
-            { backgroundColor: theme.backgroundElement },
-          ]}
-        >
+        <ThemedView style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold" style={styles.sectionTitle}>
             Jumlah sandi tersimpan: {candidateCount}
           </ThemedText>
@@ -179,22 +168,14 @@ export default function BackupScreen() {
           {message && (
             <ThemedText
               type="small"
-              style={[
-                styles.message,
-                messageType === 'error' && styles.messageError,
-              ]}
+              style={[styles.message, messageType === 'error' && styles.messageError]}
             >
               {message}
             </ThemedText>
           )}
         </ThemedView>
 
-        <ThemedView
-          style={[
-            styles.card,
-            { backgroundColor: theme.backgroundElement },
-          ]}
-        >
+        <ThemedView style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold" style={styles.sectionTitle}>
             Impor dari Cadangan
           </ThemedText>
@@ -202,10 +183,7 @@ export default function BackupScreen() {
             Tempelkan JSON cadangan yang sebelumnya disalin
           </ThemedText>
           <TextInput
-            style={[
-              styles.textInput,
-              { backgroundColor: theme.background, color: theme.text },
-            ]}
+            style={[styles.textInput, { backgroundColor: theme.background, color: theme.text }]}
             placeholder="['sandi1', 'sandi2', 'sandi3']"
             value={jsonText}
             onChangeText={setJsonText}
@@ -234,12 +212,7 @@ export default function BackupScreen() {
           </ThemedView>
         </ThemedView>
 
-        <ThemedView
-          style={[
-            styles.warningCard,
-            { backgroundColor: '#fff3e0' },
-          ]}
-        >
+        <ThemedView style={[styles.warningCard, { backgroundColor: '#fff3e0' }]}>
           <ThemedText type="smallBold" style={styles.warningTitle}>
             Peringatan Keamanan
           </ThemedText>
