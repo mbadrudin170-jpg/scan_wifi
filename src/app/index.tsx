@@ -484,6 +484,15 @@ export default function HomeScreen() {
         stateBefore,
         stateAfter: { autoConnecting: true, connecting, currentTryingIndex: 0 },
       });
+      setTimeout(() => {
+        if (
+          autoConnectRef.current?.invocationId === invocationId &&
+          !cancelAutoConnectRef.current
+        ) {
+          console.log('[HomeScreen] tryConnectWithPasswords timeout 10s reached, cancelling');
+          cancelAutoConnect();
+        }
+      }, 10000);
 
       let lastResult: ConnectionOutcome | null = null;
       for (let i = 0; i < passwords.length; i++) {
