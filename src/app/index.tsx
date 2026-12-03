@@ -3,8 +3,8 @@ import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
-  connectToNetwork,
   cancelConnectToNetwork,
+  connectToNetwork,
   getCurrentNetwork,
   getWifiCapabilityStatus,
   isWifiEnabled,
@@ -191,19 +191,16 @@ export default function HomeScreen() {
   const autoConnectRef = useRef<{ invocationId: string; startedAt: number } | null>(null);
   const cancelAutoConnectRef = useRef(false);
 
-  const debugLog = useCallback(
-    (tag: string, event: string, extra?: Record<string, unknown>) => {
-      const fields = {
-        event,
-        ts: new Date().toISOString(),
-        ...extra,
-      };
-      const line = `[${tag}] ${JSON.stringify(fields)}`;
-      console.log(`[${tag}]`, JSON.stringify(fields));
-      setDebugLogs((prev) => [line, ...prev].slice(0, MAX_DEBUG_LOGS));
-    },
-    []
-  );
+  const debugLog = useCallback((tag: string, event: string, extra?: Record<string, unknown>) => {
+    const fields = {
+      event,
+      ts: new Date().toISOString(),
+      ...extra,
+    };
+    const line = `[${tag}] ${JSON.stringify(fields)}`;
+    console.log(`[${tag}]`, JSON.stringify(fields));
+    setDebugLogs((prev) => [line, ...prev].slice(0, MAX_DEBUG_LOGS));
+  }, []);
 
   const requestPermissions = useCallback(async () => {
     const invocationId = debugId();
@@ -1190,14 +1187,10 @@ export default function HomeScreen() {
                         {candidatePasswords
                           .slice(
                             showAllCandidates ? 0 : candidateOffset,
-                            showAllCandidates
-                              ? candidatePasswords.length
-                              : candidateOffset + 10
+                            showAllCandidates ? candidatePasswords.length : candidateOffset + 10
                           )
                           .map((pwd, idx) => {
-                            const realIdx = showAllCandidates
-                              ? idx
-                              : candidateOffset + idx;
+                            const realIdx = showAllCandidates ? idx : candidateOffset + idx;
                             return (
                               <ThemedView key={pwd} style={styles.candidateItem}>
                                 <ThemedText type="small" style={styles.candidateText}>
@@ -1215,18 +1208,21 @@ export default function HomeScreen() {
                               </ThemedView>
                             );
                           })}
-                        {!showAllCandidates && candidateOffset + 10 < candidatePasswords.length || !showAllCandidates && candidatePasswords.length > 10 || showAllCandidates && candidatePasswords.length > 10 ? (
+                        {(!showAllCandidates && candidateOffset + 10 < candidatePasswords.length) ||
+                        (!showAllCandidates && candidatePasswords.length > 10) ||
+                        (showAllCandidates && candidatePasswords.length > 10) ? (
                           <ThemedView style={styles.candidateButtonRow}>
-                            {!showAllCandidates && candidateOffset + 10 < candidatePasswords.length && (
-                              <TouchableOpacity
-                                style={styles.candidateButton}
-                                onPress={() => setCandidateOffset((prev) => prev + 10)}
-                              >
-                                <ThemedText type="smallBold" style={styles.candidateButtonText}>
-                                  Lihat 10 seanjutnya
-                                </ThemedText>
-                              </TouchableOpacity>
-                            )}
+                            {!showAllCandidates &&
+                              candidateOffset + 10 < candidatePasswords.length && (
+                                <TouchableOpacity
+                                  style={styles.candidateButton}
+                                  onPress={() => setCandidateOffset((prev) => prev + 10)}
+                                >
+                                  <ThemedText type="smallBold" style={styles.candidateButtonText}>
+                                    Lihat 10 seanjutnya
+                                  </ThemedText>
+                                </TouchableOpacity>
+                              )}
                             {!showAllCandidates && candidatePasswords.length > 10 && (
                               <TouchableOpacity
                                 style={styles.candidateButton}
