@@ -106,6 +106,39 @@ export default function BackupScreen() {
     }
   };
 
+  const handleTambahImport = async () => {
+    if (!jsonText.trim()) {
+      setMessage('Masukkan JSON sandi yang ingin ditambahkan terlebih dahulu');
+      setMessageType('error');
+      return;
+    }
+    setImporting(true);
+    setMessage(null);
+    try {
+      const parsed = JSON.parse(jsonText);
+      if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === 'string')) {
+        setMessage('Format JSON tidak valid. Harus berupa array string.');
+        setMessageType('error');
+        return;
+      }
+      const existingRaw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
+      const existing = existingRaw ? JSON.parse(existingRaw) : [];
+      const existingArr = Array.isArray(existing) ? existing : [];
+      const gabungan = [...existingArr, ...parsed];
+      const unik = Array.from(new Set(gabungan));
+      await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
+      setCandidateCount(unik.length);
+      setJsonText('');
+      setMessage(`Berhasil menambahkan ${parsed.length} sandi (total ${unik.length})`);
+      setMessageType('success');
+    } catch (err) {
+      setMessage('Gagal menambahkan: ' + (err instanceof Error ? err.message : String(err)));
+      setMessageType('error');
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <ScrollView
       style={[
@@ -189,6 +222,15 @@ export default function BackupScreen() {
                 {importing ? 'Mengimpor...' : 'Impor'}
               </ThemedText>
             </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.button, styles.buttonTambah]}
+              disabled={importing}
+              onPress={handleTambahImport}
+            >
+              <ThemedText type="smallBold" style={styles.buttonText}>
+                {importing ? 'Menambahkan...' : 'Tambah Tanpa Menimpa'}
+              </ThemedText>
+            </TouchableOpacity>
           </ThemedView>
         </ThemedView>
 
@@ -257,6 +299,9 @@ const styles = StyleSheet.create({
   },
   buttonImport: {
     backgroundColor: '#1a5f7a',
+  },
+  buttonTambah: {
+    backgroundColor: '#6b5b95',
   },
   buttonText: {
     color: '#ffffff',
