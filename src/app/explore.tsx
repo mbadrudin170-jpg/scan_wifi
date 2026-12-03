@@ -184,6 +184,38 @@ export default function BackupScreen() {
     }
   };
 
+  const handleTambahImport = async () => {
+    if (!jsonText.trim()) {
+      setMessage('Masukkan JSON sandi yang ingin ditambahkan terlebih dahulu');
+      setMessageType('error');
+      return;
+    }
+    setImporting(true);
+    setMessage(null);
+    try {
+      const parsed = parseStringArray(jsonText);
+      if (parsed.length === 0) {
+        setMessage('Format JSON tidak valid. Harus berupa array string.');
+        setMessageType('error');
+        return;
+      }
+      const valid = filterSandiMinPanjang(parsed);
+      const existing = parseStringArray(await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY));
+      const gabungan = [...existing, ...valid];
+      const unik = Array.from(new Set(gabungan));
+      await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
+      setCandidateCount(unik.length);
+      setJsonText('');
+      setMessage(`Berhasil menambahkan ${valid.length} sandi (total ${unik.length})`);
+      setMessageType('success');
+    } catch (err) {
+      setMessage('Gagal menambahkan: ' + (err instanceof Error ? err.message : String(err)));
+      setMessageType('error');
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <ScrollView
       style={[styles.scrollView, { backgroundColor: theme.background }, contentPlatformStyle]}
