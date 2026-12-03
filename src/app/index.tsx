@@ -14,12 +14,12 @@ import {
   scanNetworks,
 } from '@/lib/wifi-scanner';
 import * as SecureStore from 'expo-secure-store';
+import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
   AppStateStatus,
-  Clipboard,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -1420,9 +1420,8 @@ export default function HomeScreen() {
                 </ThemedText>
                 <TouchableOpacity
                   style={styles.debugLogsCopy}
-                  onPress={() => {
-                    // eslint-disable-next-line @typescript-eslint/no-deprecated
-                    Clipboard.setString(debugLogs.join('\n'));
+                  onPress={async () => {
+                    await Clipboard.setStringAsync(debugLogs.join('\n'));
                     setDebugLogs([]);
                     setCopied(true);
                     setTimeout(() => setCopied(false), 2000);
