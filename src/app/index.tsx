@@ -50,6 +50,19 @@ function candidatesKey(ssid: string) {
   return CANDIDATES_KEY_PREFIX + ssid;
 }
 
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+function isWifiNetwork(value: unknown): value is WifiNetwork {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    'ssid' in value &&
+    'bssid' in value
+  );
+}
+
 export async function saveFailedPasswords(ssid: string, passwords: string[]) {
   await SecureStore.setItemAsync(failedKey(ssid), JSON.stringify(passwords));
 }
@@ -60,7 +73,9 @@ export async function getFailedPasswords(ssid: string): Promise<string[]> {
     return [];
   }
   try {
-    return JSON.parse(raw) as string[];
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+    const parsed = JSON.parse(raw);
+    return isStringArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
@@ -93,7 +108,9 @@ export async function getGlobalCandidatePasswords(): Promise<string[]> {
     return [];
   }
   try {
-    return JSON.parse(raw) as string[];
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+    const parsed = JSON.parse(raw);
+    return isStringArray(parsed) ? parsed : [];
   } catch {
     console.log('[wifi-password] getGlobalCandidatePasswords: invalid JSON, returning []');
     return [];
@@ -147,7 +164,9 @@ export async function getCandidatePasswords(ssid: string): Promise<string[]> {
     return [];
   }
   try {
-    return JSON.parse(raw) as string[];
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+    const parsed = JSON.parse(raw);
+    return isStringArray(parsed) ? parsed : [];
   } catch {
     console.log('[wifi-password] getCandidatePasswords: invalid JSON, returning []');
     return [];
@@ -353,7 +372,9 @@ export default function HomeScreen() {
         parentInvocationId: invocationId,
       });
       const start = Date.now();
-      const network = (await getCurrentNetwork()) as WifiNetwork | null;
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+      const rawNetwork = await getCurrentNetwork();
+      const network = isWifiNetwork(rawNetwork) ? rawNetwork : null;
       debugLog('HomeScreen', 'completed', {
         function: 'getCurrentNetwork',
         parentInvocationId: invocationId,
