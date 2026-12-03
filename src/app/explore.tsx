@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
-import { Clipboard, Platform, Pressable, ScrollView, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { Platform, Pressable, ScrollView, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState } from 'react';
 
@@ -64,7 +65,7 @@ export default function BackupScreen() {
         setMessageType('info');
         return;
       }
-      await Clipboard.setString(raw);
+      await Clipboard.setStringAsync(raw);
       setMessage('Berhasil menyalin cadangan sandi ke clipboard');
       setMessageType('success');
     } catch (err) {
