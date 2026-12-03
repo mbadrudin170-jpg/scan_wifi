@@ -2,19 +2,16 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import {
-  cancelConnectToNetwork,
-  connectToNetwork,
-  getCurrentNetwork,
-  getWifiCapabilityStatus,
-  isWifiEnabled,
-  requestWifiPermission,
-  scanNetworks,
-  type ConnectionOptions,
-  type ConnectionOutcome,
-  type WifiNetwork,
-} from '@/lib/wifi-scanner';
+import { cancelConnectToNetwork } from '@/lib/wifi-scanner';
+import { connectToNetwork } from '@/lib/wifi-scanner';
+import { getCurrentNetwork } from '@/lib/wifi-scanner';
+import { getWifiCapabilityStatus } from '@/lib/wifi-scanner';
+import { isWifiEnabled } from '@/lib/wifi-scanner';
+import { requestWifiPermission } from '@/lib/wifi-scanner';
+import { scanNetworks } from '@/lib/wifi-scanner';
+import { parseStringArray } from '@/lib/pembuat-sandi';
 import * as SecureStore from 'expo-secure-store';
+import type { ConnectionOptions, ConnectionOutcome, WifiNetwork } from '@/lib/wifi-scanner';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -50,10 +47,6 @@ function candidatesKey(ssid: string) {
   return CANDIDATES_KEY_PREFIX + ssid;
 }
 
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === 'string');
-}
-
 function isWifiNetwork(value: unknown): value is WifiNetwork {
   return value !== null && typeof value === 'object' && 'ssid' in value && 'bssid' in value;
 }
@@ -68,9 +61,7 @@ export async function getFailedPasswords(ssid: string): Promise<string[]> {
     return [];
   }
   try {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-    const parsed = JSON.parse(raw);
-    return isStringArray(parsed) ? parsed : [];
+    return parseStringArray(raw);
   } catch {
     return [];
   }
@@ -103,9 +94,7 @@ export async function getGlobalCandidatePasswords(): Promise<string[]> {
     return [];
   }
   try {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-    const parsed = JSON.parse(raw);
-    return isStringArray(parsed) ? parsed : [];
+    return parseStringArray(raw);
   } catch {
     console.log('[wifi-password] getGlobalCandidatePasswords: invalid JSON, returning []');
     return [];
@@ -159,9 +148,7 @@ export async function getCandidatePasswords(ssid: string): Promise<string[]> {
     return [];
   }
   try {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-    const parsed = JSON.parse(raw);
-    return isStringArray(parsed) ? parsed : [];
+    return parseStringArray(raw);
   } catch {
     console.log('[wifi-password] getCandidatePasswords: invalid JSON, returning []');
     return [];
