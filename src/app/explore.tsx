@@ -1,5 +1,8 @@
 import * as Clipboard from 'expo-clipboard';
+import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as SecureStore from 'expo-secure-store';
+import * as Sharing from 'expo-sharing';
 import { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -105,16 +108,61 @@ export default function BackupScreen() {
       setImporting(false);
     }
   };
-  const handleTambahImport = async () => {
-    if (!jsonText.trim()) {
-      setMessage('Masukkan JSON sandi yang ingin ditambahkan terlebih dahulu');
+  const handleDownload = async () => {
+    setExporting(true);
+    setMessage(null);
+    try {
+      const raw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
+      if (!raw) {
+        setMessage('Tidak ada sandi tersimpan untuk diunduh');
+        setMessageType('info');
+        return;
+      }
+      const fileName = `cadangan-sandi-${new Date().toISOString().slice(0, 10)}.json`;
+      const fileUri = `${FileSystem.documentDirectory}${fileName}`;
+      await FileSystem.writeAsStringAsync(fileUri, raw, { encoding: FileSystem.EncodingType.UTF8 });
+      const isAvailable = await Sharing.isAvailableAsync();
+      if (!isAvailable) {
+        setMessage('Fitur berbagi file tidak tersedia di perangkat ini');
+        setMessageType('error');
+        return;
+      }
+      await Sharing.shareAsync(fileUri, {
+        mimeType: 'application/json',
+        dialogTitle: 'Simpan Cadangan Sandi',
+        UTI: 'public.json',
+      });
+      setMessage('File cadangan berhasil dibuat');
+      setMessageType('success');
+    } catch (err) {
+      setMessage('Gagal mengunduh cadangan: ' + (err instanceof Error ? err.message : String(err)));
       setMessageType('error');
-      return;
+    } finally {
+      setExporting(false);
     }
+  };
+
+  const handleUpload = async () => {
     setImporting(true);
     setMessage(null);
     try {
-      const parsed = parseStringArray(jsonText);
+      const result = await DocumentPicker.getDocumentAsync({
+        type: 'application/json',
+        copyToCacheDirectory: true,
+      });
+      if (result.canceled) {
+        setMessage('Pemilihan file dibatalkan');
+        setMessageType('info');
+        return;
+      }
+      const asset = result.assets[0];
+      if (!asset) {
+        setMessage('Tidak ada file yang dipilih');
+        setMessageType('error');
+        return;
+      }
+      const content = await FileSystem.readAsStringAsync(asset.uri, { encoding: FileSystem.EncodingType.UTF8 });
+      const parsed = parseStringArray(content);
       if (parsed.length === 0) {
         setMessage('Format JSON tidak valid. Harus berupa array string.');
         setMessageType('error');
@@ -126,11 +174,10 @@ export default function BackupScreen() {
       const unik = Array.from(new Set(gabungan));
       await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
       setCandidateCount(unik.length);
-      setJsonText('');
-      setMessage(`Berhasil menambahkan ${valid.length} sandi (total ${unik.length})`);
+      setMessage(`Berhasil mengimpor ${valid.length} sandi dari file (total ${unik.length})`);
       setMessageType('success');
     } catch (err) {
-      setMessage('Gagal menambahkan: ' + (err instanceof Error ? err.message : String(err)));
+      setMessage('Gagal mengunggah cadangan: ' + (err instanceof Error ? err.message : String(err)));
       setMessageType('error');
     } finally {
       setImporting(false);
@@ -163,6 +210,15 @@ export default function BackupScreen() {
             >
               <ThemedText type="smallBold" style={styles.buttonText}>
                 {exporting ? 'Mengcopy...' : 'Salin ke Clipboard'}
+              </ThemedText>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.button, styles.buttonDownload]}
+              disabled={exporting}
+              onPress={handleDownload}
+            >
+              <ThemedText type="smallBold" style={styles.buttonText}>
+                {exporting ? 'Mengunduh...' : 'Unduh File'}
               </ThemedText>
             </TouchableOpacity>
           </ThemedView>
@@ -199,6 +255,15 @@ export default function BackupScreen() {
             >
               <ThemedText type="smallBold" style={styles.buttonText}>
                 {importing ? 'Mengimpor...' : 'Impor'}
+              </ThemedText>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.button, styles.buttonUpload]}
+              disabled={importing}
+              onPress={handleUpload}
+            >
+              <ThemedText type="smallBold" style={styles.buttonText}>
+                {importing ? 'Mengunggah...' : 'Unggah File'}
               </ThemedText>
             </TouchableOpacity>
             <TouchableOpacity
@@ -271,8 +336,14 @@ const styles = StyleSheet.create({
   buttonExport: {
     backgroundColor: '#1e7a3e',
   },
+  buttonDownload: {
+    backgroundColor: '#2e7d32',
+  },
   buttonImport: {
     backgroundColor: '#1a5f7a',
+  },
+  buttonUpload: {
+    backgroundColor: '#0277bd',
   },
   buttonTambah: {
     backgroundColor: '#6b5b95',
