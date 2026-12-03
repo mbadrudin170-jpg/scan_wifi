@@ -6,9 +6,11 @@
  */
 export function buatSandiDariSsid(ssid: string): string[] {
   let daftar: string[] = [];
-  const upper = ssid.toUpperCase();
-  const lower = ssid.toLowerCase();
-  const variants = [ssid, upper, lower];
+  const capitalize = (s: string): string => {
+    if (!s) return s;
+    return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+  };
+  const variants = [ssid, ssid.toUpperCase(), ssid.toLowerCase(), capitalize(ssid)];
   const digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
   for (const variant of variants) {
