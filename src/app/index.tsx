@@ -36,6 +36,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const PASSWORD_KEY_PREFIX = 'wifi_password_';
 const CANDIDATES_KEY_PREFIX = 'wifi_candidates_';
 const GLOBAL_CANDIDATES_KEY = 'wifi_candidates_global';
+const FAILED_KEY_PREFIX = 'wifi_failed_';
+
+function failedKey(ssid: string) {
+  return FAILED_KEY_PREFIX + ssid;
+}
 
 function passwordKey(ssid: string) {
   return PASSWORD_KEY_PREFIX + ssid;
@@ -45,6 +50,36 @@ function candidatesKey(ssid: string) {
   return CANDIDATES_KEY_PREFIX + ssid;
 }
 
+export async function saveFailedPasswords(ssid: string, passwords: string[]) {
+  await SecureStore.setItemAsync(failedKey(ssid), JSON.stringify(passwords));
+}
+
+export async function getFailedPasswords(ssid: string): Promise<string[]> {
+  const raw = await SecureStore.getItemAsync(failedKey(ssid));
+  if (!raw) {
+    return [];
+  }
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return [];
+  }
+}
+
+export async function addFailedPassword(ssid: string, password: string) {
+  const existing = await getFailedPasswords(ssid);
+  if (!existing.includes(password)) {
+    await saveFailedPasswords(ssid, [password, ...existing]);
+  }
+}
+
+export async function removeFailedPassword(ssid: string, password: string) {
+  const existing = await getFailedPasswords(ssid);
+  await saveFailedPasswords(
+    ssid,
+    existing.filter((p) => p !== password)
+  );
+}
 /* ===== Kandidat sandi global (bisa digunakan oleh semua Wi-Fi) ===== */
 export async function saveGlobalCandidatePasswords(passwords: string[]) {
   console.log('[wifi-password] saveGlobalCandidatePasswords count=', passwords.length);
@@ -54,7 +89,9 @@ export async function saveGlobalCandidatePasswords(passwords: string[]) {
 export async function getGlobalCandidatePasswords(): Promise<string[]> {
   console.log('[wifi-password] getGlobalCandidatePasswords');
   const raw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
-  if (!raw) return [];
+  if (!raw) {
+    return [];
+  }
   try {
     return JSON.parse(raw);
   } catch {
@@ -106,7 +143,9 @@ export async function saveCandidatePasswords(ssid: string, passwords: string[]) 
 export async function getCandidatePasswords(ssid: string): Promise<string[]> {
   console.log('[wifi-password] getCandidatePasswords ssid=', ssid);
   const raw = await SecureStore.getItemAsync(candidatesKey(ssid));
-  if (!raw) return [];
+  if (!raw) {
+    return [];
+  }
   try {
     return JSON.parse(raw);
   } catch {
@@ -538,6 +577,7 @@ export default function HomeScreen() {
             return;
           } else if (result.status === 'failed') {
             console.log('[HomeScreen] connection failed with password index=', i, ', trying next');
+            await addFailedPassword(selectedNetwork.ssid, pwd);
             debugLog('HomeScreen', 'iteration_completed', {
               function: 'tryConnectWithPasswords',
               invocationId,
@@ -715,6 +755,9 @@ export default function HomeScreen() {
         await saveWifiPassword(selectedNetwork.ssid, password);
         await addCandidatePassword(selectedNetwork.ssid, password);
       }
+      if (selectedNetwork?.ssid && result.status === 'failed') {
+        await addFailedPassword(selectedNetwork.ssid, password);
+      }
       if (!rememberPassword && selectedNetwork?.ssid && result.status === 'failed') {
         await removeWifiPassword(selectedNetwork.ssid);
       }
@@ -889,7 +932,9 @@ export default function HomeScreen() {
       function: 'addCandidate',
       newCandidatePasswordProvided: Boolean(newCandidatePassword.trim()),
     });
-    if (!newCandidatePassword.trim()) return;
+    if (!newCandidatePassword.trim()) {
+      return;
+    }
 
     const existing = await getGlobalCandidatePasswords();
     if (existing.includes(newCandidatePassword)) {
