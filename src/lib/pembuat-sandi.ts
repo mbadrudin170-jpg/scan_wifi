@@ -1,8 +1,16 @@
 /**
  * Menghasilkan sandi berdasarkan SSID.
- * Jika SSID tepat 4 karakter, tambahkan angka '1' hingga total 8 karakter.
+ * SSID dengan panjang 1, 3, 4, 5, 6, atau 7 karakter akan ditambahi '1' hingga total 8 karakter.
+ * SSID dengan panjang >= 8 karakter akan ditambahi '111'.
+ * Jika SSID kurang dari 1 karakter atau panjangnya 2, sandi asli dikembalikan tanpa perubahan.
  */
 export function buatSandiDariSsid(ssid: string, sandiAsli: string): string {
+  if (ssid.length === 1) {
+    return ssid + '1'.repeat(7);
+  }
+  if (ssid.length === 3) {
+    return ssid + '1'.repeat(5);
+  }
   if (ssid.length === 4) {
     return ssid + '1'.repeat(4);
   }
