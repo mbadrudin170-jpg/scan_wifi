@@ -13,10 +13,6 @@ import { filterSandiMinPanjang, parseStringArray } from '@/lib/pembuat-sandi';
 
 const GLOBAL_CANDIDATES_KEY = 'wifi_candidates_global';
 
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === 'string');
-}
-
 export default function BackupScreen() {
   const safeAreaInsets = useSafeAreaInsets();
   const insets = {
@@ -48,13 +44,7 @@ export default function BackupScreen() {
   const loadCount = async () => {
     try {
       const raw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
-      if (!raw) {
-        setCandidateCount(0);
-        return;
-      }
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      const parsed = JSON.parse(raw);
-      const arr = isStringArray(parsed) ? parsed : [];
+      const arr = parseStringArray(raw);
       setCandidateCount(arr.length);
     } catch {
       setCandidateCount(0);
@@ -93,19 +83,15 @@ export default function BackupScreen() {
     setImporting(true);
     setMessage(null);
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      const parsed = JSON.parse(jsonText);
-      if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === 'string')) {
+      const parsed = parseStringArray(jsonText);
+      if (parsed.length === 0) {
         setMessage('Format JSON tidak valid. Harus berupa array string.');
         setMessageType('error');
         return;
       }
       const valid = filterSandiMinPanjang(parsed);
-      const existingRaw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
-      const existingParsed = parseStringArray(existingRaw);
-      const existing = isStringArray(existingParsed) ? existingParsed : [];
-      const existingArr = Array.isArray(existing) ? existing : [];
-      const gabungan = [...existingArr, ...valid];
+      const existing = parseStringArray(await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY));
+      const gabungan = [...existing, ...valid];
       const unik = Array.from(new Set(gabungan));
       await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
       setCandidateCount(unik.length);
@@ -128,19 +114,15 @@ export default function BackupScreen() {
     setImporting(true);
     setMessage(null);
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      const parsed = JSON.parse(jsonText);
-      if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === 'string')) {
+      const parsed = parseStringArray(jsonText);
+      if (parsed.length === 0) {
         setMessage('Format JSON tidak valid. Harus berupa array string.');
         setMessageType('error');
         return;
       }
       const valid = filterSandiMinPanjang(parsed);
-      const existingRaw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
-      const existingParsed = parseStringArray(existingRaw);
-      const existing = isStringArray(existingParsed) ? existingParsed : [];
-      const existingArr = Array.isArray(existing) ? existing : [];
-      const gabungan = [...existingArr, ...valid];
+      const existing = parseStringArray(await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY));
+      const gabungan = [...existing, ...valid];
       const unik = Array.from(new Set(gabungan));
       await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
       setCandidateCount(unik.length);
