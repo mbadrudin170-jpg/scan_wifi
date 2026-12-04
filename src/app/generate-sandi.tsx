@@ -23,6 +23,7 @@ const WifiItem = ({ item, onPress, isSelected }: WifiItemProps) => (
     <Text>{item.ssid}</Text>
   </TouchableOpacity>
 );
+
 export default function GenerateSandi() {
   const daftarWifi = useSandiStore((s) => s.daftarWifi);
   const [dipilih, setDipilih] = useState<WifiNetwork | undefined>(undefined);
