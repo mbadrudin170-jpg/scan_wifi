@@ -31,7 +31,6 @@ export default function GenerateSandi() {
   const [sandi, setSandi] = useState('');
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      <Text>kopi</Text>
       <FlatList
         style={styles.listWifi}
         data={daftarWifi}
