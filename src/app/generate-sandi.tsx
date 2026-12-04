@@ -1,6 +1,12 @@
-import { getGlobalCandidatePasswords, saveGlobalCandidatePasswords } from '@/app/index';
+import {
+  getCandidatePasswords,
+  getGlobalCandidatePasswords,
+  saveCandidatePasswords,
+  saveGlobalCandidatePasswords,
+} from '@/app/index';
 import { Spacing } from '@/constants/theme';
 import { prosesDaftarSandi } from '@/lib/pembuat-sandi';
+import { showToast } from '@/lib/toast';
 import type { WifiNetwork } from '@/lib/wifi-scanner';
 import { useSandiStore } from '@/store/sandi-store';
 import { useState } from 'react';
@@ -100,10 +106,23 @@ export default function GenerateSandi() {
               <TouchableOpacity
                 style={styles.buttonSimpan}
                 onPress={async () => {
-                  const existing = await getGlobalCandidatePasswords();
-                  const merged = [...existing, ...dafatrSandi];
-                  const unique = Array.from(new Set(merged));
-                  await saveGlobalCandidatePasswords(unique);
+                  if (tabOpsi === OpsiGenerate.Global) {
+                    // Simpan ke Global (semua Wi-Fi)
+                    const existing = await getGlobalCandidatePasswords();
+                    const merged = [...existing, ...dafatrSandi];
+                    const unique = Array.from(new Set(merged));
+                    await saveGlobalCandidatePasswords(unique);
+                  } else if (tabOpsi === OpsiGenerate.Ssid) {
+                    // Simpan per SSID (hanya Wi-Fi yang dipilih)
+                    if (!dipilih) {
+                      showToast('error', 'Tidak ada Wi-Fi yang dipilih');
+                      return;
+                    }
+                    const existing = await getCandidatePasswords(dipilih.ssid);
+                    const merged = [...existing, ...dafatrSandi];
+                    const unique = Array.from(new Set(merged));
+                    await saveCandidatePasswords(dipilih.ssid, unique);
+                  }
                 }}
               >
                 <Text style={styles.buttonText}>Simpan</Text>
