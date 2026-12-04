@@ -16,6 +16,7 @@ enum OpsiGenerate {
   Global = 'global',
   Ssid = 'ssid',
 }
+
 type WifiItemProps = {
   item: WifiNetwork;
   onPress: () => void;
