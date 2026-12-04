@@ -10,30 +10,28 @@ export default function GenerateSandi() {
   const [dipilih, setDipilih] = useState<WifiNetwork | undefined>(undefined);
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      <View style={{ flex: 1 }}>
-        <Text>kopi</Text>
-        <FlatList
-          style={styles.listWifi}
-          data={daftarWifi}
-          keyExtractor={(item, index) => item.bssid || item.ssid || String(index)}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              onPress={() => {
-                setDipilih(item);
-                console.log(item);
-              }}
-              style={[
-                styles.item,
-                { width: '100%' },
-                item === dipilih ? { borderColor: '#db1a1a' } : undefined,
-              ]}
-            >
-              <Text>{item.ssid}</Text>
-            </TouchableOpacity>
-          )}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
-        />
-      </View>
+      <Text>kopi</Text>
+      <FlatList
+        style={styles.listWifi}
+        data={daftarWifi}
+        keyExtractor={(item, index) => item.bssid || item.ssid || String(index)}
+        renderItem={({ item }) => (
+          <TouchableOpacity
+            onPress={() => {
+              setDipilih(item);
+              console.log(item);
+            }}
+            style={[
+              styles.item,
+              { width: '100%' },
+              item === dipilih ? { borderColor: '#db1a1a' } : undefined,
+            ]}
+          >
+            <Text>{item.ssid}</Text>
+          </TouchableOpacity>
+        )}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+      />
     </SafeAreaView>
   );
 }
