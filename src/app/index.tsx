@@ -956,7 +956,6 @@ export default function HomeScreen() {
     );
   }
 
-  const isOpen = selectedNetwork?.securityType === 'open';
 
   return (
     <ThemedView style={styles.container}>
