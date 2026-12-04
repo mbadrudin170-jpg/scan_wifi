@@ -5,6 +5,24 @@ import { useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+type WifiItemProps = {
+  item: WifiNetwork;
+  onPress: () => void;
+  isSelected: boolean;
+};
+
+const WifiItem = ({ item, onPress, isSelected }: WifiItemProps) => (
+  <TouchableOpacity
+    onPress={onPress}
+    style={[
+      styles.item,
+      { width: '100%' },
+      isSelected ? { borderColor: '#db1a1a', borderWidth: 2 } : undefined,
+    ]}
+  >
+    <Text>{item.ssid}</Text>
+  </TouchableOpacity>
+);
 export default function GenerateSandi() {
   const daftarWifi = useSandiStore((s) => s.daftarWifi);
   const [dipilih, setDipilih] = useState<WifiNetwork | undefined>(undefined);
@@ -16,19 +34,11 @@ export default function GenerateSandi() {
         data={daftarWifi}
         keyExtractor={(item, index) => item.bssid || item.ssid || String(index)}
         renderItem={({ item }) => (
-          <TouchableOpacity
-            onPress={() => {
-              setDipilih(item);
-              console.log(item);
-            }}
-            style={[
-              styles.item,
-              { width: '100%' },
-              item === dipilih ? { borderColor: '#db1a1a' } : undefined,
-            ]}
-          >
-            <Text>{item.ssid}</Text>
-          </TouchableOpacity>
+          <WifiItem
+            item={item}
+            onPress={() => setDipilih(item)}
+            isSelected={dipilih?.bssid === item.bssid}
+          />
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
       />
