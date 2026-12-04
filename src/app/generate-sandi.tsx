@@ -32,12 +32,10 @@ export default function GenerateSandi() {
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
       />
-      <View>
-        <View>
-          <TouchableOpacity>
-            <Text>kopi</Text>
-          </TouchableOpacity>
-        </View>
+      <View style={styles.listTombolOpsi}>
+        <TouchableOpacity>
+          <Text>kopi</Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
@@ -57,5 +55,8 @@ const styles = StyleSheet.create({
     height: 8,
     width: '100%',
     backgroundColor: '#f5f5f5',
+  },
+  listTombolOpsi: {
+    width: '100%',
   },
 });
