@@ -2,7 +2,7 @@ import { Spacing } from '@/constants/theme';
 import type { WifiNetwork } from '@/lib/wifi-scanner';
 import { useSandiStore } from '@/store/sandi-store';
 import { useState } from 'react';
-import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 enum OpsiGenerate {}
@@ -28,6 +28,7 @@ const WifiItem = ({ item, onPress, isSelected }: WifiItemProps) => (
 export default function GenerateSandi() {
   const daftarWifi = useSandiStore((s) => s.daftarWifi);
   const [dipilih, setDipilih] = useState<WifiNetwork | undefined>(undefined);
+  const [sandi, setSandi] = useState('');
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <Text>kopi</Text>
@@ -45,19 +46,19 @@ export default function GenerateSandi() {
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListFooterComponent={
-          <>
-            <View style={styles.listTombolOpsi}>
-              <TouchableOpacity>
-                <Text>kopi</Text>
-              </TouchableOpacity>
-              <TouchableOpacity>
-                <Text>kopi</Text>
-              </TouchableOpacity>
-            </View>
-            <View>
-              <Text>oke</Text>
-            </View>
-          </>
+          <View>
+            <Text>oke</Text>
+            <TextInput
+              style={styles.input}
+              value={sandi}
+              onChangeText={setSandi}
+              placeholder="Masukkan sandi"
+              autoCapitalize="none"
+            />
+            <TouchableOpacity>
+              <Text>Generate</Text>
+            </TouchableOpacity>
+          </View>
         }
       />
     </SafeAreaView>
@@ -83,5 +84,14 @@ const styles = StyleSheet.create({
   listTombolOpsi: {
     width: '100%',
     flexDirection: 'row',
+  },
+  input: {
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 8,
+    backgroundColor: '#f9f9f9',
+    fontSize: 16,
+    marginBottom: 8,
   },
 });
