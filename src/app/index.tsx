@@ -21,21 +21,16 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { parseStringArray, validasiPanjangSandi } from '@/lib/pembuat-sandi';
+import { validasiPanjangSandi } from '@/lib/pembuat-sandi';
 import {
   addCandidatePassword,
   addFailedPassword,
   addGlobalCandidatePassword,
-  getCandidatePasswords,
   getFailedPasswords,
   getGlobalCandidatePasswords,
   passwordKey,
-  removeCandidatePassword,
-  removeFailedPassword,
   removeGlobalCandidatePassword,
   saveCandidatePasswords,
-  saveFailedPasswords,
-  saveGlobalCandidatePasswords,
 } from '@/lib/storage';
 import { showToast } from '@/lib/toast';
 import type { ConnectionOptions, ConnectionOutcome, WifiNetwork } from '@/lib/wifi-scanner';
@@ -49,7 +44,7 @@ import {
   scanNetworks,
 } from '@/lib/wifi-scanner';
 import { useSandiStore } from '@/store/sandi-store';
-
+import * as Location from 'expo-location';
 function isWifiNetwork(value: unknown): value is WifiNetwork {
   return value !== null && typeof value === 'object' && 'ssid' in value && 'bssid' in value;
 }
@@ -287,6 +282,12 @@ export default function HomeScreen() {
     setScanning(true);
     const startedAt = Date.now();
     try {
+      const servicesEnabled = await Location.hasServicesEnabledAsync();
+      if (!servicesEnabled) {
+        showToast('error', 'Lokasi tidak aktif', 'Aktifkan GPS/lokasi di pengaturan perangkat');
+        setScanning(false);
+        return;
+      }
       console.log('[HomeScreen] calling scanNetworks()');
       debugLog('HomeScreen', 'call_requested', {
         function: 'scanNetworks',
