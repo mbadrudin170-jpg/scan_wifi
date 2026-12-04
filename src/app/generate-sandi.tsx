@@ -54,6 +54,7 @@ export default function GenerateSandi() {
     </SafeAreaView>
   );
 }
+
 const styles = StyleSheet.create({
   listWifi: {
     flex: 1,
