@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { FlatList, Text, TouchableOpacity } from 'react-native';
+import { FlatList, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getGlobalCandidatePasswords } from '.';
 
 export default function DaftarSandi() {
   const [daftarSandi, setDaftarSandi] = useState<string[]>([]);
-
+  const [selectedSsid, setSelectedSsid] = useState<string>('');
   useEffect(() => {
     const load = async () => {
       const existing = await getGlobalCandidatePasswords();
@@ -16,10 +16,16 @@ export default function DaftarSandi() {
 
   return (
     <SafeAreaView>
-      <TouchableOpacity>
-        <Text>Global</Text>
-      </TouchableOpacity>
-      <FlatList data={undefined} />
+      <View>
+        <TouchableOpacity>
+          <Text>Global</Text>
+        </TouchableOpacity>
+      </View>
+      <FlatList
+        data={daftarSandi}
+        keyExtractor={(item, index) => String(index)}
+        renderItem={({ item }) => <Text>{item}</Text>}
+      />
     </SafeAreaView>
   );
 }
