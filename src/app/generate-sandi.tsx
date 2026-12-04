@@ -49,6 +49,14 @@ export default function GenerateSandi() {
         ListFooterComponent={
           <>
             <View>
+              <TouchableOpacity>
+                <Text>Global</Text>
+              </TouchableOpacity>
+              <TouchableOpacity>
+                <Text>SSID</Text>
+              </TouchableOpacity>
+            </View>
+            <View>
               <TextInput
                 style={styles.input}
                 value={sandi}
