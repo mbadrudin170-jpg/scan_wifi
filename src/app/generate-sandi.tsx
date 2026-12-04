@@ -1,3 +1,4 @@
+import { Spacing } from '@/constants/theme';
 import type { WifiNetwork } from '@/lib/wifi-scanner';
 import { useSandiStore } from '@/store/sandi-store';
 import { useState } from 'react';
@@ -12,7 +13,7 @@ export default function GenerateSandi() {
       <View style={{ flex: 1 }}>
         <Text>kopi</Text>
         <FlatList
-          style={{ flex: 1 }}
+          style={styles.listWifi}
           data={daftarWifi}
           keyExtractor={(item, index) => item.bssid || item.ssid || String(index)}
           renderItem={({ item }) => (
@@ -37,10 +38,14 @@ export default function GenerateSandi() {
   );
 }
 const styles = StyleSheet.create({
+  listWifi: {
+    flex: 1,
+    paddingHorizontal: Spacing.two,
+  },
   item: {
     padding: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderWidth: 1, // <-- tambahkan ini
+    borderColor: 'transparent', // <-- default transparan
     backgroundColor: '#ffffff',
   },
   separator: {
