@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { parseStringArray } from '../pembuat-sandi';
-import { GLOBAL_CANDIDATES_KEY, candidatesKey } from './keys';
-const CANDIDATE_SSIDS_KEY = 'wifi_candidate_ssids';
+import { CANDIDATE_SSIDS_KEY, GLOBAL_CANDIDATES_KEY, candidatesKey } from './keys';
+
 export async function saveGlobalCandidatePasswords(passwords: string[]) {
   await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(passwords));
 }
