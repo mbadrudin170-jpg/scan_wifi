@@ -76,6 +76,15 @@ export default function AppTabs() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="daftar-sandi"
+        options={{
+          title: 'Daftar Sandi',
+          tabBarIcon: ({ focused, color, size }) => (
+            <Ionicons name="list" size={size} color={String(color ?? colors.text)} />
+          ),
+        }}
+      />
     </Tabs>
   );
 }
