@@ -1,5 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
+
 import { parseStringArray } from '../pembuat-sandi';
+
 import { CANDIDATE_SSIDS_KEY, GLOBAL_CANDIDATES_KEY, candidatesKey } from './keys';
 
 export async function saveGlobalCandidatePasswords(passwords: string[]) {

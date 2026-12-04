@@ -1,11 +1,12 @@
+import { useEffect, useState } from 'react';
+import { FlatList, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import {
   getAllCandidateSsids,
   getCandidatePasswords,
   getGlobalCandidatePasswords,
 } from '@/lib/storage';
-import { useEffect, useState } from 'react';
-import { FlatList, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 type TombolProps = {
   label: string;

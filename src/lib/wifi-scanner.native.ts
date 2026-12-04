@@ -2,6 +2,7 @@
 // Mirrors munim-wifi's HybridObject pattern but using Expo Modules
 import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
+
 import type {
   ConnectionOptions,
   ConnectionOutcome,
