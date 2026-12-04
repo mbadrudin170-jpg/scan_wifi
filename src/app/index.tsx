@@ -610,7 +610,7 @@ export default function HomeScreen() {
               appState:
                 appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
             });
-            const allRemainingFailed = passwords.slice(i + 1).every(p => failedSet.has(p));
+            const allRemainingFailed = passwords.slice(i + 1).every((p) => failedSet.has(p));
             if (allRemainingFailed) {
               console.log('[HomeScreen] all passwords exhausted');
               setError('Semua sandi gagal mencoba terhubung');
@@ -639,7 +639,7 @@ export default function HomeScreen() {
               appState:
                 appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
             });
-            const allRemainingFailed = passwords.slice(i + 1).every(p => failedSet.has(p));
+            const allRemainingFailed = passwords.slice(i + 1).every((p) => failedSet.has(p));
             if (allRemainingFailed) {
               setError('Semua sandi gagal mencoba terhubung');
               setAutoConnecting(false);
@@ -666,7 +666,7 @@ export default function HomeScreen() {
             appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
           });
           console.log('[HomeScreen] connectToNetwork threw error for index', i, ':', err);
-          const allRemainingFailed = passwords.slice(i + 1).every(p => failedSet.has(p));
+          const allRemainingFailed = passwords.slice(i + 1).every((p) => failedSet.has(p));
           if (allRemainingFailed) {
             console.log('[HomeScreen] all passwords exhausted after errors');
             setError(err instanceof Error ? err.message : 'Semua sandi gagal mencoba terhubung');
