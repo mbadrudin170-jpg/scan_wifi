@@ -13,7 +13,7 @@ interface SandiState {
   daftarSandiGlobal: string[];
 
   // Actions
-  load: () => void;
+  load: () => Promise<void>;
   setSsid: (ssid: string) => void;
   setDaftarSandi: (daftar: string[]) => void;
   setTambahSandiGlobal: (dg: string[]) => Promise<void>;
@@ -64,7 +64,10 @@ export const useSandiStore = create<SandiState>((set, get) => ({
       daftarSandiHasil: [],
     }),
 
-  load() {
-    
+  load: async () => {
+    const daftarSandiGlobal = await getGlobalCandidatePasswords();
+    set({
+      daftarSandiGlobal: daftarSandiGlobal,
+    });
   },
 }));
