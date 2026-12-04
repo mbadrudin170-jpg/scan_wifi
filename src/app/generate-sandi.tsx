@@ -96,17 +96,19 @@ export default function GenerateSandi() {
               renderItem={({ item }) => <Text style={styles.hasilSandi}>{item}</Text>}
               extraData={dafatrSandi}
             />
-            <TouchableOpacity
-              style={styles.buttonSimpan}
-              onPress={async () => {
-                const existing = await getGlobalCandidatePasswords();
-                const merged = [...existing, ...dafatrSandi];
-                const unique = Array.from(new Set(merged));
-                await saveGlobalCandidatePasswords(unique);
-              }}
-            >
-              <Text style={styles.buttonText}>Simpan</Text>
-            </TouchableOpacity>
+            {dafatrSandi.length > 0 && (
+              <TouchableOpacity
+                style={styles.buttonSimpan}
+                onPress={async () => {
+                  const existing = await getGlobalCandidatePasswords();
+                  const merged = [...existing, ...dafatrSandi];
+                  const unique = Array.from(new Set(merged));
+                  await saveGlobalCandidatePasswords(unique);
+                }}
+              >
+                <Text style={styles.buttonText}>Simpan</Text>
+              </TouchableOpacity>
+            )}
           </>
         }
       />
