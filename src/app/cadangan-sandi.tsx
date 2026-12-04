@@ -14,7 +14,9 @@ import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { filterSandiMinPanjang, parseStringArray } from '@/lib/pembuat-sandi';
 import { GLOBAL_CANDIDATES_KEY } from '@/lib/storage';
+import { showToast } from '@/lib/toast';
 import { useSandiStore } from '@/store/sandi-store';
+
 
 export default function BackupScreen() {
   const safeAreaInsets = useSafeAreaInsets();
@@ -52,6 +54,7 @@ export default function BackupScreen() {
       }
       await Clipboard.setStringAsync(raw);
     } catch (err) {
+      showToast('error', 'Gagal', err instanceof Error ? err.message : String(err));
     } finally {
       setExporting(false);
     }
@@ -72,6 +75,7 @@ export default function BackupScreen() {
       await setTambahSandiGlobal(valid);
       setJsonText('');
     } catch (err) {
+      showToast('error', 'Gagal', err instanceof Error ? err.message : String(err));
     } finally {
       setImporting(false);
     }
@@ -96,6 +100,7 @@ export default function BackupScreen() {
         UTI: 'public.json',
       });
     } catch (err) {
+      showToast('error', 'Gagal', err instanceof Error ? err.message : String(err));
     } finally {
       setExporting(false);
     }
@@ -128,6 +133,7 @@ export default function BackupScreen() {
       const unik = Array.from(new Set(gabungan));
       await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
     } catch (err) {
+      showToast('error', 'Gagal', err instanceof Error ? err.message : String(err));
     } finally {
       setImporting(false);
     }
@@ -150,6 +156,7 @@ export default function BackupScreen() {
       await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
       setJsonText('');
     } catch (err) {
+      showToast('error', 'Gagal', err instanceof Error ? err.message : String(err));
     } finally {
       setImporting(false);
     }
