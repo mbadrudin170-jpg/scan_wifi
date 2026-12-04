@@ -59,9 +59,9 @@ export default function AppTabs() {
         }}
       />
       <Tabs.Screen
-        name="explore"
+        name="cadangan-sandi"
         options={{
-          title: 'Explore',
+          title: 'Cadangan Sandi',
           tabBarIcon: ({ focused, color, size }) => (
             <Ionicons name="navigate" size={size} color={String(color ?? colors.text)} />
           ),
