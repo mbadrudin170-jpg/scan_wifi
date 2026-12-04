@@ -155,7 +155,8 @@ const styles = StyleSheet.create({
   },
   tabOpsi: {
     flexDirection: 'row',
-    gap: 8,
+    justifyContent: 'space-between',
+    width: '100%',
     marginBottom: 12,
   },
   tombolOpsi: {
