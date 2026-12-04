@@ -9,10 +9,12 @@ interface SandiState {
   daftarSandi: string[];
   daftarSandiHasil: string[];
   daftarWifi: WifiNetwork[];
+  daftarSandiGlobal: string[];
 
   // Actions
   setSsid: (ssid: string) => void;
   setDaftarSandi: (daftar: string[]) => void;
+  setDaftarSandiGlobal: (dg: string[]) => void;
   setDaftarWifi: (daftar: WifiNetwork[]) => void;
   generateSandi: () => void;
   generateDaftarSandi: () => void;
@@ -26,7 +28,8 @@ export const useSandiStore = create<SandiState>((set, get) => ({
   daftarSandi: [],
   daftarSandiHasil: [],
   daftarWifi: [],
-
+  daftarSandiGlobal: [],
+  setDaftarSandiGlobal(dg) {},
   setSsid: (ssid) => set({ ssid }),
   setDaftarSandi: (daftarSandi) => set({ daftarSandi }),
   setDaftarWifi(daftar) {

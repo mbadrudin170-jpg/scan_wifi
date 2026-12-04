@@ -26,7 +26,7 @@ const Tombol = memo(({ label, onPress, selected = false }: TombolProps) => {
 export default function DaftarSandi() {
   const [daftarSsids, setDaftarSsids] = useState<string[]>([]);
   const [daftarSandi, setDaftarSandi] = useState<string[]>([]);
-  const [selectedSsid, setSelectedSsid] = useState<string>('');
+  const [selectedSsid, setSelectedSsid] = useState<string | null>(null);
 
   useEffect(() => {
     const loadSsids = async () => {
@@ -61,7 +61,7 @@ export default function DaftarSandi() {
           label={'Global'}
           selected={!selectedSsid}
           onPress={() => {
-            setSelectedSsid('');
+            setSelectedSsid(null);
             void handleSandi(null);
           }}
         />
