@@ -1,1 +1,1 @@
-/home/mbadrudin170/scan_wifi/docs/MEMORI.md
+/home/warkopalic35/scan_wifi/docs/MEMORI.md
