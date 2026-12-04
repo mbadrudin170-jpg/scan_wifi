@@ -32,6 +32,13 @@ export default function GenerateSandi() {
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
       />
+      <View>
+        <View>
+          <TouchableOpacity>
+            <Text>kopi</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
     </SafeAreaView>
   );
 }
