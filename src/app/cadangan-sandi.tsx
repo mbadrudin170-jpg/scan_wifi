@@ -44,27 +44,27 @@ export default function BackupScreen() {
 
   const handleExport = async () => {
     setExporting(true);
-        try {
+    try {
       const raw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
       if (!raw) {
-                        return;
+        return;
       }
       await Clipboard.setStringAsync(raw);
-                } catch (err) {
-                } finally {
+    } catch (err) {
+    } finally {
       setExporting(false);
     }
   };
 
   const handleImport = async () => {
     if (!jsonText.trim()) {
-                  return;
+      return;
     }
     setImporting(true);
-        try {
+    try {
       const parsed = parseStringArray(jsonText);
       if (parsed.length === 0) {
-                        return;
+        return;
       }
 
       const valid = filterSandiMinPanjang(parsed);
@@ -73,48 +73,48 @@ export default function BackupScreen() {
       const unik = Array.from(new Set(gabungan));
       await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
       setJsonText('');
-                } catch (err) {
-                } finally {
+    } catch (err) {
+    } finally {
       setImporting(false);
     }
   };
   const handleDownload = async () => {
     setExporting(true);
-        try {
+    try {
       const raw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
       if (!raw) {
-                        return;
+        return;
       }
       const fileName = `cadangan-sandi-${new Date().toISOString().slice(0, 10)}.json`;
       const fileUri = `${FileSystem.documentDirectory}${fileName}`;
       await FileSystem.writeAsStringAsync(fileUri, raw, { encoding: FileSystem.EncodingType.UTF8 });
       const isAvailable = await Sharing.isAvailableAsync();
       if (!isAvailable) {
-                        return;
+        return;
       }
       await Sharing.shareAsync(fileUri, {
         mimeType: 'application/json',
         dialogTitle: 'Simpan Cadangan Sandi',
         UTI: 'public.json',
       });
-                } catch (err) {
-                } finally {
+    } catch (err) {
+    } finally {
       setExporting(false);
     }
   };
 
   const handleUpload = async () => {
     setImporting(true);
-        try {
+    try {
       const result = await DocumentPicker.getDocumentAsync({
         type: 'application/json',
         copyToCacheDirectory: true,
       });
       if (result.canceled) {
-                        return;
+        return;
       }
       if (result.assets.length === 0) {
-                        return;
+        return;
       }
       const asset = result.assets[0];
       const content = await FileSystem.readAsStringAsync(asset.uri, {
@@ -122,28 +122,28 @@ export default function BackupScreen() {
       });
       const parsed = parseStringArray(content);
       if (parsed.length === 0) {
-                        return;
+        return;
       }
       const valid = filterSandiMinPanjang(parsed);
       const existing = parseStringArray(await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY));
       const gabungan = [...existing, ...valid];
       const unik = Array.from(new Set(gabungan));
       await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
-                } catch (err) {
-                } finally {
+    } catch (err) {
+    } finally {
       setImporting(false);
     }
   };
 
   const handleTambahImport = async () => {
     if (!jsonText.trim()) {
-                  return;
+      return;
     }
     setImporting(true);
-        try {
+    try {
       const parsed = parseStringArray(jsonText);
       if (parsed.length === 0) {
-                        return;
+        return;
       }
       const valid = filterSandiMinPanjang(parsed);
       const existing = parseStringArray(await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY));
@@ -151,8 +151,8 @@ export default function BackupScreen() {
       const unik = Array.from(new Set(gabungan));
       await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
       setJsonText('');
-                } catch (err) {
-                } finally {
+    } catch (err) {
+    } finally {
       setImporting(false);
     }
   };
@@ -195,7 +195,7 @@ export default function BackupScreen() {
               </ThemedText>
             </TouchableOpacity>
           </ThemedView>
-                  </ThemedView>
+        </ThemedView>
 
         <ThemedView style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold" style={styles.sectionTitle}>
