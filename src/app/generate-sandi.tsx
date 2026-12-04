@@ -1,3 +1,4 @@
+import { saveGlobalCandidatePasswords } from '@/app/index';
 import { Spacing } from '@/constants/theme';
 import { prosesDaftarSandi } from '@/lib/pembuat-sandi';
 import type { WifiNetwork } from '@/lib/wifi-scanner';
@@ -71,7 +72,10 @@ export default function GenerateSandi() {
               renderItem={({ item }) => <Text style={styles.hasilSandi}>{item}</Text>}
               extraData={dafatrSandi}
             />
-            <TouchableOpacity style={styles.buttonSimpan}>
+            <TouchableOpacity
+              style={styles.buttonSimpan}
+              onPress={() => saveGlobalCandidatePasswords(dafatrSandi)}
+            >
               <Text style={styles.buttonText}>Simpan</Text>
             </TouchableOpacity>
           </>
