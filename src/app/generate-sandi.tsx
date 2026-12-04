@@ -17,7 +17,7 @@ export default function GenerateSandi() {
           renderItem={({ item }) => (
             <TouchableOpacity
               onPress={() => setDipilih(item)}
-              style={[styles.item, item === dipilih && { borderColor: '#110101' }]}
+              style={[styles.item, item === dipilih ? { borderColor: '#110101' } : undefined]}
             >
               <Text>{item.ssid}</Text>
             </TouchableOpacity>
@@ -33,8 +33,10 @@ const styles = StyleSheet.create({
     padding: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#eee',
+    backgroundColor: '#ffffff',
   },
   separator: {
-    height: 8, // jarak vertikal antar item
+    height: 8,
+    backgroundColor: '#f5f5f5',
   },
 });
