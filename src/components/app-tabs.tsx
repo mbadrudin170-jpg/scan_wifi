@@ -1,5 +1,5 @@
-import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { Tabs } from 'expo-router';
 import { Platform, Pressable, useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
@@ -64,6 +64,15 @@ export default function AppTabs() {
           title: 'Cadangan Sandi',
           tabBarIcon: ({ focused, color, size }) => (
             <Ionicons name="navigate" size={size} color={String(color ?? colors.text)} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="generate-sandi"
+        options={{
+          title: 'Generate Sandi',
+          tabBarIcon: ({ focused, color, size }) => (
+            <Ionicons name="key" size={size} color={String(color ?? colors.text)} />
           ),
         }}
       />

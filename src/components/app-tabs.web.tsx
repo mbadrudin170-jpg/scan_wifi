@@ -27,6 +27,9 @@ export default function AppTabs() {
           <TabTrigger name="cadangan-sandi" href="/cadangan-sandi" asChild>
             <TabButton>Cadangan Sandi</TabButton>
           </TabTrigger>
+          <TabTrigger name="generate_sandi" href="/generate_sandi" asChild>
+            <TabButton>Generate Sandi</TabButton>
+          </TabTrigger>
         </CustomTabList>
       </TabList>
     </Tabs>
