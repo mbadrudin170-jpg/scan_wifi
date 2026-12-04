@@ -6,7 +6,10 @@ import { useSandiStore } from '@/store/sandi-store';
 import { useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-enum OpsiGenerate {}
+enum OpsiGenerate {
+  Global = 'global',
+  Ssid = 'ssid',
+}
 type WifiItemProps = {
   item: WifiNetwork;
   onPress: () => void;
@@ -31,6 +34,7 @@ export default function GenerateSandi() {
   const [dipilih, setDipilih] = useState<WifiNetwork | undefined>(undefined);
   const [sandi, setSandi] = useState('');
   const [dafatrSandi, setDaftarSandi] = useState<string[]>([]);
+  const [tabOpsi, setTabOpsi] = useState<OpsiGenerate>(OpsiGenerate.Global);
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <FlatList
@@ -49,10 +53,22 @@ export default function GenerateSandi() {
         ListFooterComponent={
           <>
             <View style={styles.tabOpsi}>
-              <TouchableOpacity style={styles.tombolOpsi}>
+              <TouchableOpacity
+                style={[
+                  styles.tombolOpsi,
+                  tabOpsi === OpsiGenerate.Global && { backgroundColor: '#e3f2fd' },
+                ]}
+                onPress={() => setTabOpsi(OpsiGenerate.Global)}
+              >
                 <Text style={styles.tombolOpsiText}>Global</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.tombolOpsi}>
+              <TouchableOpacity
+                style={[
+                  styles.tombolOpsi,
+                  tabOpsi === OpsiGenerate.Ssid && { backgroundColor: '#e3f2fd' },
+                ]}
+                onPress={() => setTabOpsi(OpsiGenerate.Ssid)}
+              >
                 <Text style={styles.tombolOpsiText}>SSID</Text>
               </TouchableOpacity>
             </View>
