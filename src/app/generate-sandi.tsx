@@ -1,4 +1,4 @@
-import { saveGlobalCandidatePasswords } from '@/app/index';
+import { getGlobalCandidatePasswords, saveGlobalCandidatePasswords } from '@/app/index';
 import { Spacing } from '@/constants/theme';
 import { prosesDaftarSandi } from '@/lib/pembuat-sandi';
 import type { WifiNetwork } from '@/lib/wifi-scanner';
@@ -74,9 +74,10 @@ export default function GenerateSandi() {
             />
             <TouchableOpacity
               style={styles.buttonSimpan}
-              onPress={() => {
-                saveGlobalCandidatePasswords(dafatrSandi);
-              
+              onPress={async () => {
+                const existing = await getGlobalCandidatePasswords();
+                const merged = [...existing, ...dafatrSandi];
+                await saveGlobalCandidatePasswords(merged);
               }}
             >
               <Text style={styles.buttonText}>Simpan</Text>
