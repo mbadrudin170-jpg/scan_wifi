@@ -48,12 +48,12 @@ export default function GenerateSandi() {
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListFooterComponent={
           <>
-            <View>
-              <TouchableOpacity>
-                <Text>Global</Text>
+            <View style={styles.tabOpsi}>
+              <TouchableOpacity style={styles.tombolOpsi}>
+                <Text style={styles.tombolOpsiText}>Global</Text>
               </TouchableOpacity>
-              <TouchableOpacity>
-                <Text>SSID</Text>
+              <TouchableOpacity style={styles.tombolOpsi}>
+                <Text style={styles.tombolOpsiText}>SSID</Text>
               </TouchableOpacity>
             </View>
             <View>
@@ -152,5 +152,22 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
     marginBottom: 8,
+  },
+  tabOpsi: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  tombolOpsi: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 6,
+    backgroundColor: '#f9f9f9',
+  },
+  tombolOpsiText: {
+    fontSize: 14,
+    color: '#333333',
   },
 });
