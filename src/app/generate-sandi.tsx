@@ -47,6 +47,9 @@ export default function GenerateSandi() {
         <TouchableOpacity>
           <Text>kopi</Text>
         </TouchableOpacity>
+        <TouchableOpacity>
+          <Text>kopi</Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
@@ -69,5 +72,6 @@ const styles = StyleSheet.create({
   },
   listTombolOpsi: {
     width: '100%',
+    flexDirection: 'row',
   },
 });
