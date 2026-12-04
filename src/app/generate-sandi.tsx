@@ -33,6 +33,7 @@ export default function GenerateSandi() {
         style={styles.listWifi}
         data={daftarWifi}
         keyExtractor={(item, index) => item.bssid || item.ssid || String(index)}
+        extraData={dipilih}
         renderItem={({ item }) => (
           <WifiItem
             item={item}
