@@ -99,7 +99,7 @@ export default function GenerateSandi() {
             </View>
             <FlatList
               data={dafatrSandi}
-              keyExtractor={(item, index) => String(index)}
+              keyExtractor={(index) => String(index)}
               renderItem={({ item }) => <Text style={styles.hasilSandi}>{item}</Text>}
               extraData={dafatrSandi}
             />
