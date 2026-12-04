@@ -74,7 +74,10 @@ export default function GenerateSandi() {
             />
             <TouchableOpacity
               style={styles.buttonSimpan}
-              onPress={() => saveGlobalCandidatePasswords(dafatrSandi)}
+              onPress={() => {
+                saveGlobalCandidatePasswords(dafatrSandi);
+              
+              }}
             >
               <Text style={styles.buttonText}>Simpan</Text>
             </TouchableOpacity>
