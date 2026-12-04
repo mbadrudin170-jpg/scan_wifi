@@ -1,4 +1,5 @@
 import { buatSandiDariSsid, prosesDaftarSandi } from '@/lib/pembuat-sandi';
+import { WifiNetwork } from '@/lib/wifi-scanner';
 import { create } from 'zustand';
 
 interface SandiState {
@@ -6,10 +7,12 @@ interface SandiState {
   sandiHasil: string[];
   daftarSandi: string[];
   daftarSandiHasil: string[];
+  daftarWifi: WifiNetwork[];
 
   // Actions
   setSsid: (ssid: string) => void;
   setDaftarSandi: (daftar: string[]) => void;
+  setDaftarWifi:(daftar:WifiNetwork[])=> void;
   generateSandi: () => void;
   generateDaftarSandi: () => void;
   reset: () => void;
@@ -22,9 +25,13 @@ export const useSandiStore = create<SandiState>((set, get) => ({
   sandiHasil: [],
   daftarSandi: [],
   daftarSandiHasil: [],
+  daftarWifi: [],
 
   setSsid: (ssid) => set({ ssid }),
   setDaftarSandi: (daftarSandi) => set({ daftarSandi }),
+  setDaftarWifi(daftar) {
+    
+  },
   load() {},
   generateSandi: () => {
     const { ssid } = get();

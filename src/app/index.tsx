@@ -14,6 +14,7 @@ import {
   requestWifiPermission,
   scanNetworks,
 } from '@/lib/wifi-scanner';
+import { useSandiStore } from '@/store/sandi-store';
 import * as Clipboard from 'expo-clipboard';
 import * as SecureStore from 'expo-secure-store';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -199,6 +200,8 @@ function appStateLabel(state: AppStateStatus): string {
 }
 
 export default function HomeScreen() {
+  const MAX_DEBUG_LOGS = 1000;
+
   const theme = useTheme();
   const inset = useSafeAreaInsets();
   const styles = useMemo(() => homeScreenStyles(theme, inset), [theme, inset]);
@@ -227,11 +230,11 @@ export default function HomeScreen() {
   const [showNewCandidatePassword, setShowNewCandidatePassword] = useState(false);
   const [currentNetwork, setCurrentNetwork] = useState<WifiNetwork | null>(null);
   const [debugLogs, setDebugLogs] = useState<string[]>([]);
-  const MAX_DEBUG_LOGS = 1000;
   const [copied, setCopied] = useState(false);
   const [autoConnectTimeout, setAutoConnectTimeout] = useState(10000); // default 10 detik
   const [timeoutInput, setTimeoutInput] = useState('10000'); // input teks dari pengguna
 
+  const setDaftarWifi = useSandiStore((s) => s.setDaftarWifi);
   const appStateRef = useRef<AppStateStatus | null>(null);
   const autoConnectRef = useRef<{ invocationId: string; startedAt: number } | null>(null);
   const cancelAutoConnectRef = useRef(false);
@@ -409,6 +412,7 @@ export default function HomeScreen() {
       });
       console.log('[HomeScreen] scanNetworks result:', result, 'count:', result.length);
       setNetworks(result);
+      setDaftarWifi(result);
       debugLog('HomeScreen', 'completed', {
         function: 'handleScan',
         invocationId,
