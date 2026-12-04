@@ -1,11 +1,35 @@
+import {
+  getAllCandidateSsids,
+  getCandidatePasswords,
+  getGlobalCandidatePasswords,
+} from '@/lib/storage';
 import { useEffect, useState } from 'react';
 import { FlatList, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { getGlobalCandidatePasswords } from '.';
+
+type TombolProps = {
+  label: string;
+  onPress: () => void;
+};
+const Tombol = ({ label, onPress }: TombolProps) => (
+  <TouchableOpacity onPress={onPress}>
+    <Text>{label}</Text>
+  </TouchableOpacity>
+);
 
 export default function DaftarSandi() {
+  const [daftarSsids, setDaftarSsids] = useState<string[]>([]);
   const [daftarSandi, setDaftarSandi] = useState<string[]>([]);
   const [selectedSsid, setSelectedSsid] = useState<string>('');
+
+  useEffect(() => {
+    const loadSsids = async () => {
+      const ssids = await getAllCandidateSsids();
+      setDaftarSsids(ssids);
+    };
+    loadSsids();
+  }, []);
+
   useEffect(() => {
     const load = async () => {
       const existing = await getGlobalCandidatePasswords();
@@ -14,12 +38,25 @@ export default function DaftarSandi() {
     load();
   }, []);
 
+  useEffect(() => {
+    const loadPasswords = async () => {
+      if (!selectedSsid) {
+        setDaftarSandi([]);
+        return;
+      }
+      const existing = await getCandidatePasswords(selectedSsid);
+      setDaftarSandi(existing);
+    };
+    loadPasswords();
+  }, [selectedSsid]);
   return (
-    <SafeAreaView>
+    <SafeAreaView style={{ flex: 1 }}>
+      {' '}
       <View>
-        <TouchableOpacity>
-          <Text>Global</Text>
-        </TouchableOpacity>
+        <Tombol label={'Global'} onPress={() => setSelectedSsid('')} />
+        {daftarSsids.map((ssid) => (
+          <Tombol key={ssid} label={ssid} onPress={() => setSelectedSsid(ssid)} />
+        ))}
       </View>
       <FlatList
         data={daftarSandi}
