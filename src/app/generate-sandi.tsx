@@ -9,24 +9,32 @@ export default function GenerateSandi() {
   const [dipilih, setDipilih] = useState<WifiNetwork | undefined>(undefined);
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      <View>
+      <View style={{ flex: 1 }}>
         <Text>kopi</Text>
         <FlatList
           data={daftarWifi}
-          keyExtractor={(item) => item.bssid || item.ssid}
+          keyExtractor={(item, index) => item.bssid || item.ssid || String(index)}
           renderItem={({ item }) => (
             <TouchableOpacity
               onPress={() => setDipilih(item)}
-              style={(styles.item, { borderColor: item === dipilih ? '#110101' : null })}
+              style={[styles.item, item === dipilih && { borderColor: '#110101' }]}
             >
               <Text>{item.ssid}</Text>
             </TouchableOpacity>
           )}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
         />
       </View>
     </SafeAreaView>
   );
 }
 const styles = StyleSheet.create({
-  item: {},
+  item: {
+    padding: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  separator: {
+    height: 8, // jarak vertikal antar item
+  },
 });
