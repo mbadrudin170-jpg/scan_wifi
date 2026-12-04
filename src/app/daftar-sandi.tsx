@@ -25,6 +25,7 @@ export default function DaftarSandi() {
   const [daftarSandi, setDaftarSandi] = useState<string[]>([]);
   const [selectedSsid, setSelectedSsid] = useState<string | null>(null);
   const daftarSandiGlobal = useSandiStore((s) => s.daftarSandiGlobal);
+  const loadSandiStore = useSandiStore((s) => s.loadSandiStore);
 
   useEffect(() => {
     const loadSsids = async () => {
@@ -35,8 +36,12 @@ export default function DaftarSandi() {
   }, []);
 
   useEffect(() => {
-    void handleSandi(null);
-  }, []);
+    const init = async () => {
+      await loadSandiStore();
+      void handleSandi(null);
+    };
+    void init();
+  }, [loadSandiStore]);
 
   const handleSandi = useCallback(async (ssid: string | null) => {
     try {
