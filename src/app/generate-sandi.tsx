@@ -5,9 +5,7 @@ import { useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-enum OpsiGenerate{
-  
-}
+enum OpsiGenerate {}
 type WifiItemProps = {
   item: WifiNetwork;
   onPress: () => void;
@@ -47,14 +45,19 @@ export default function GenerateSandi() {
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListFooterComponent={
-          <View style={styles.listTombolOpsi}>
-            <TouchableOpacity>
-              <Text>kopi</Text>
-            </TouchableOpacity>
-            <TouchableOpacity>
-              <Text>kopi</Text>
-            </TouchableOpacity>
-          </View>
+          <>
+            <View style={styles.listTombolOpsi}>
+              <TouchableOpacity>
+                <Text>kopi</Text>
+              </TouchableOpacity>
+              <TouchableOpacity>
+                <Text>kopi</Text>
+              </TouchableOpacity>
+            </View>
+            <View>
+              <Text>oke</Text>
+            </View>
+          </>
         }
       />
     </SafeAreaView>
