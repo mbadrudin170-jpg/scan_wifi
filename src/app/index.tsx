@@ -22,7 +22,21 @@ import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { parseStringArray, validasiPanjangSandi } from '@/lib/pembuat-sandi';
-import { candidatesKey, failedKey, GLOBAL_CANDIDATES_KEY, passwordKey } from '@/lib/storage';
+import {
+  addCandidatePassword,
+  addFailedPassword,
+  addGlobalCandidatePassword,
+  getCandidatePasswords,
+  getFailedPasswords,
+  getGlobalCandidatePasswords,
+  passwordKey,
+  removeCandidatePassword,
+  removeFailedPassword,
+  removeGlobalCandidatePassword,
+  saveCandidatePasswords,
+  saveFailedPasswords,
+  saveGlobalCandidatePasswords,
+} from '@/lib/storage';
 import { showToast } from '@/lib/toast';
 import type { ConnectionOptions, ConnectionOutcome, WifiNetwork } from '@/lib/wifi-scanner';
 import {
@@ -40,132 +54,20 @@ function isWifiNetwork(value: unknown): value is WifiNetwork {
   return value !== null && typeof value === 'object' && 'ssid' in value && 'bssid' in value;
 }
 
-export async function saveFailedPasswords(ssid: string, passwords: string[]) {
-  await SecureStore.setItemAsync(failedKey(ssid), JSON.stringify(passwords));
-}
-
-export async function getFailedPasswords(ssid: string): Promise<string[]> {
-  const raw = await SecureStore.getItemAsync(failedKey(ssid));
-  if (!raw) {
-    return [];
-  }
-  try {
-    return parseStringArray(raw);
-  } catch {
-    return [];
-  }
-}
-
-export async function addFailedPassword(ssid: string, password: string) {
-  const existing = await getFailedPasswords(ssid);
-  if (!existing.includes(password)) {
-    await saveFailedPasswords(ssid, [password, ...existing]);
-  }
-}
-
-export async function removeFailedPassword(ssid: string, password: string) {
-  const existing = await getFailedPasswords(ssid);
-  await saveFailedPasswords(
-    ssid,
-    existing.filter((p) => p !== password)
-  );
-}
-/* ===== Kandidat sandi global (bisa digunakan oleh semua Wi-Fi) ===== */
-export async function saveGlobalCandidatePasswords(passwords: string[]) {
-  console.log('[wifi-password] saveGlobalCandidatePasswords count=', passwords.length);
-  await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(passwords));
-}
-
-export async function getGlobalCandidatePasswords(): Promise<string[]> {
-  console.log('[wifi-password] getGlobalCandidatePasswords');
-  const raw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
-  if (!raw) {
-    return [];
-  }
-  try {
-    return parseStringArray(raw);
-  } catch {
-    console.log('[wifi-password] getGlobalCandidatePasswords: invalid JSON, returning []');
-    return [];
-  }
-}
-
-export async function addGlobalCandidatePassword(password: string) {
-  console.log('[wifi-password] addGlobalCandidatePassword password= <redacted>');
-  const existing = await getGlobalCandidatePasswords();
-  if (!existing.includes(password)) {
-    const updated = [password, ...existing];
-    await saveGlobalCandidatePasswords(updated);
-    console.log('[wifi-password] addGlobalCandidatePassword: added, new count=', updated.length);
-  } else {
-    console.log('[wifi-password] addGlobalCandidatePassword: password already exists, skipping');
-  }
-}
-
-export async function removeGlobalCandidatePassword(password: string) {
-  console.log('[wifi-password] removeGlobalCandidatePassword password= <redacted>');
-  const existing = await getGlobalCandidatePasswords();
-  const updated = existing.filter((p) => p !== password);
-  await saveGlobalCandidatePasswords(updated);
-  console.log('[wifi-password] removeGlobalCandidatePassword: removed, new count=', updated.length);
-}
+/* ===== Debug instrumentation (auto-connect / background) ===== */
+let autoConnectInvocationId: string | null = null;
 
 export async function saveWifiPassword(ssid: string, password: string) {
-  console.log('[wifi-password] saveWifiPassword ssid=', ssid);
   await SecureStore.setItemAsync(passwordKey(ssid), password);
 }
 
 export async function getWifiPassword(ssid: string): Promise<string | null> {
-  console.log('[wifi-password] getWifiPassword ssid=', ssid);
   return await SecureStore.getItemAsync(passwordKey(ssid));
 }
 
 export async function removeWifiPassword(ssid: string) {
-  console.log('[wifi-password] removeWifiPassword ssid=', ssid);
   await SecureStore.deleteItemAsync(passwordKey(ssid));
 }
-
-export async function saveCandidatePasswords(ssid: string, passwords: string[]) {
-  console.log('[wifi-password] saveCandidatePasswords ssid=', ssid, 'count=', passwords.length);
-  await SecureStore.setItemAsync(candidatesKey(ssid), JSON.stringify(passwords));
-}
-
-export async function getCandidatePasswords(ssid: string): Promise<string[]> {
-  console.log('[wifi-password] getCandidatePasswords ssid=', ssid);
-  const raw = await SecureStore.getItemAsync(candidatesKey(ssid));
-  if (!raw) {
-    return [];
-  }
-  try {
-    return parseStringArray(raw);
-  } catch {
-    console.log('[wifi-password] getCandidatePasswords: invalid JSON, returning []');
-    return [];
-  }
-}
-
-export async function addCandidatePassword(ssid: string, password: string) {
-  console.log('[wifi-password] addCandidatePassword ssid=', ssid, 'password=', password);
-  const existing = await getCandidatePasswords(ssid);
-  if (!existing.includes(password)) {
-    const updated = [password, ...existing];
-    await saveCandidatePasswords(ssid, updated);
-    console.log('[wifi-password] addCandidatePassword: added, new count=', updated.length);
-  } else {
-    console.log('[wifi-password] addCandidatePassword: password already exists, skipping');
-  }
-}
-
-export async function removeCandidatePassword(ssid: string, password: string) {
-  console.log('[wifi-password] removeCandidatePassword ssid=', ssid, 'password= <redacted>');
-  const existing = await getCandidatePasswords(ssid);
-  const updated = existing.filter((p) => p !== password);
-  await saveCandidatePasswords(ssid, updated);
-  console.log('[wifi-password] removeCandidatePassword: removed, new count=', updated.length);
-}
-
-/* ===== Debug instrumentation (auto-connect / background) ===== */
-let autoConnectInvocationId: string | null = null;
 
 function debugId(): string {
   return `wc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;

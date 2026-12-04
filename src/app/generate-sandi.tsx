@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Spacing } from '@/constants/theme';
+import { prosesDaftarSandi } from '@/lib/pembuat-sandi';
 import {
   getCandidatePasswords,
   getGlobalCandidatePasswords,
   saveCandidatePasswords,
   saveGlobalCandidatePasswords,
-} from '@/app/index';
-import { Spacing } from '@/constants/theme';
-import { prosesDaftarSandi } from '@/lib/pembuat-sandi';
+} from '@/lib/storage';
 import { showToast } from '@/lib/toast';
 import type { WifiNetwork } from '@/lib/wifi-scanner';
 import { useSandiStore } from '@/store/sandi-store';
@@ -116,7 +116,7 @@ export default function GenerateSandi() {
                     const unique = Array.from(new Set(merged));
                     await saveGlobalCandidatePasswords(unique);
                     showToast('success', 'Sandi berhasil ditambahkan ke global');
-                  } else if (tabOpsi === OpsiGenerate.Ssid) {
+                  } else {
                     // Simpan per SSID (hanya Wi-Fi yang dipilih)
                     if (!dipilih) {
                       showToast('error', 'Tidak ada Wi-Fi yang dipilih');
