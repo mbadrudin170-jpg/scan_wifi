@@ -46,7 +46,6 @@ export default function GenerateSandi() {
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListFooterComponent={
           <View>
-            <Text>oke</Text>
             <TextInput
               style={styles.input}
               value={sandi}
