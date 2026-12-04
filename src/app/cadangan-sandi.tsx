@@ -3,7 +3,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as SecureStore from 'expo-secure-store';
 import * as Sharing from 'expo-sharing';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,6 +14,7 @@ import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { filterSandiMinPanjang, parseStringArray } from '@/lib/pembuat-sandi';
 import { GLOBAL_CANDIDATES_KEY } from '@/lib/storage';
+import { useSandiStore } from '@/store/sandi-store';
 
 export default function BackupScreen() {
   const safeAreaInsets = useSafeAreaInsets();
@@ -28,7 +29,7 @@ export default function BackupScreen() {
   const [exporting, setExporting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [messageType, setMessageType] = useState<'success' | 'error' | 'info'>('info');
-  const [candidateCount, setCandidateCount] = useState(0);
+  const daftarSandiGlobal = useSandiStore((s) => s.daftarSandiGlobal);
 
   const contentPlatformStyle = Platform.select({
     android: {
@@ -43,18 +44,6 @@ export default function BackupScreen() {
     },
   });
 
-  const loadCount = async () => {
-    try {
-      const raw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
-      const arr = parseStringArray(raw);
-      setCandidateCount(arr.length);
-    } catch {
-      setCandidateCount(0);
-    }
-  };
-  useEffect(() => {
-    void loadCount();
-  }, []);
   const handleExport = async () => {
     setExporting(true);
     setMessage(null);
@@ -91,12 +80,12 @@ export default function BackupScreen() {
         setMessageType('error');
         return;
       }
+
       const valid = filterSandiMinPanjang(parsed);
       const existing = parseStringArray(await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY));
       const gabungan = [...existing, ...valid];
       const unik = Array.from(new Set(gabungan));
       await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
-      setCandidateCount(unik.length);
       setJsonText('');
       setMessage(`Berhasil mengimpor ${valid.length} sandi (total ${unik.length})`);
       setMessageType('success');
@@ -174,7 +163,6 @@ export default function BackupScreen() {
       const gabungan = [...existing, ...valid];
       const unik = Array.from(new Set(gabungan));
       await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
-      setCandidateCount(unik.length);
       setMessage(`Berhasil mengimpor ${valid.length} sandi dari file (total ${unik.length})`);
       setMessageType('success');
     } catch (err) {
@@ -207,7 +195,6 @@ export default function BackupScreen() {
       const gabungan = [...existing, ...valid];
       const unik = Array.from(new Set(gabungan));
       await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
-      setCandidateCount(unik.length);
       setJsonText('');
       setMessage(`Berhasil menambahkan ${valid.length} sandi (total ${unik.length})`);
       setMessageType('success');
@@ -235,7 +222,7 @@ export default function BackupScreen() {
 
         <ThemedView style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold" style={styles.sectionTitle}>
-            Jumlah sandi tersimpan: {candidateCount}
+            Jumlah sandi tersimpan: {daftarSandiGlobal.length}
           </ThemedText>
           <ThemedView style={styles.buttonRow}>
             <TouchableOpacity
