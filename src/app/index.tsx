@@ -22,12 +22,7 @@ import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { parseStringArray, validasiPanjangSandi } from '@/lib/pembuat-sandi';
-import {
-  CANDIDATES_KEY_PREFIX,
-  FAILED_KEY_PREFIX,
-  GLOBAL_CANDIDATES_KEY,
-  PASSWORD_KEY_PREFIX,
-} from '@/lib/storage';
+import { candidatesKey, failedKey, GLOBAL_CANDIDATES_KEY, passwordKey } from '@/lib/storage';
 import { showToast } from '@/lib/toast';
 import type { ConnectionOptions, ConnectionOutcome, WifiNetwork } from '@/lib/wifi-scanner';
 import {
@@ -40,18 +35,6 @@ import {
   scanNetworks,
 } from '@/lib/wifi-scanner';
 import { useSandiStore } from '@/store/sandi-store';
-
-function failedKey(ssid: string) {
-  return FAILED_KEY_PREFIX + ssid;
-}
-
-function passwordKey(ssid: string) {
-  return PASSWORD_KEY_PREFIX + ssid;
-}
-
-function candidatesKey(ssid: string) {
-  return CANDIDATES_KEY_PREFIX + ssid;
-}
 
 function isWifiNetwork(value: unknown): value is WifiNetwork {
   return value !== null && typeof value === 'object' && 'ssid' in value && 'bssid' in value;
@@ -1357,9 +1340,9 @@ export default function HomeScreen() {
                     </ThemedText>
                   </ThemedView>
 
-                   <ThemedText type="small" style={styles.securityNote}>
-                     Sandi diperlukan untuk {selectedNetwork.securityType}
-                   </ThemedText>
+                  <ThemedText type="small" style={styles.securityNote}>
+                    Sandi diperlukan untuk {selectedNetwork.securityType}
+                  </ThemedText>
                 </>
               )}
 
