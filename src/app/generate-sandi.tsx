@@ -112,6 +112,7 @@ export default function GenerateSandi() {
                     const merged = [...existing, ...dafatrSandi];
                     const unique = Array.from(new Set(merged));
                     await saveGlobalCandidatePasswords(unique);
+                    showToast('success', 'Sandi berhasil ditambahkan ke global');
                   } else if (tabOpsi === OpsiGenerate.Ssid) {
                     // Simpan per SSID (hanya Wi-Fi yang dipilih)
                     if (!dipilih) {
@@ -122,6 +123,7 @@ export default function GenerateSandi() {
                     const merged = [...existing, ...dafatrSandi];
                     const unique = Array.from(new Set(merged));
                     await saveCandidatePasswords(dipilih.ssid, unique);
+                    showToast('success', `Sandi berhasil ditambahkan ke ${dipilih.ssid}`);
                   }
                 }}
               >
