@@ -1,10 +1,10 @@
 import { Spacing } from '@/constants/theme';
+import { prosesDaftarSandi } from '@/lib/pembuat-sandi';
 import type { WifiNetwork } from '@/lib/wifi-scanner';
 import { useSandiStore } from '@/store/sandi-store';
 import { useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
 enum OpsiGenerate {}
 type WifiItemProps = {
   item: WifiNetwork;
@@ -29,6 +29,7 @@ export default function GenerateSandi() {
   const daftarWifi = useSandiStore((s) => s.daftarWifi);
   const [dipilih, setDipilih] = useState<WifiNetwork | undefined>(undefined);
   const [sandi, setSandi] = useState('');
+  const [dafatrSandi, setDaftarSandi] = useState<string[]>([]);
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <FlatList
@@ -45,18 +46,27 @@ export default function GenerateSandi() {
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListFooterComponent={
-          <View>
-            <TextInput
-              style={styles.input}
-              value={sandi}
-              onChangeText={setSandi}
-              placeholder="Masukkan sandi"
-              autoCapitalize="none"
-            />
-            <TouchableOpacity style={styles.button}>
-              <Text style={styles.buttonText}>Generate</Text>
-            </TouchableOpacity>
-          </View>
+          <>
+            <View>
+              <TextInput
+                style={styles.input}
+                value={sandi}
+                onChangeText={setSandi}
+                placeholder="Masukkan sandi"
+                autoCapitalize="none"
+              />
+              <TouchableOpacity
+                style={styles.button}
+                onPress={() => {
+                  const hasil = prosesDaftarSandi(sandi);
+                  setDaftarSandi(hasil);
+                }}
+              >
+                <Text style={styles.buttonText}>Generate</Text>
+              </TouchableOpacity>
+            </View>
+            <FlatList data={dafatrSandi} />
+          </>
         }
       />
     </SafeAreaView>

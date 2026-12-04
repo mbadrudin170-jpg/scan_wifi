@@ -4,13 +4,13 @@
  * SSID dengan panjang >= 8 karakter akan ditambahi '111'.
  * Jika SSID kurang dari 1 karakter atau panjangnya 2, sandi asli dikembalikan tanpa perubahan.
  */
-export function buatSandiDariSsid(ssid: string): string[] {
+export function buatSandiDariSsid(nama: string): string[] {
   let daftar: string[] = [];
   const capitalize = (s: string): string => {
     if (!s) return s;
     return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
   };
-  const variants = [ssid, ssid.toUpperCase(), ssid.toLowerCase(), capitalize(ssid)];
+  const variants = [nama, nama.toUpperCase(), nama.toLowerCase(), capitalize(nama)];
   const digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
   for (const variant of variants) {
@@ -48,8 +48,8 @@ export function buatSandiDariSsid(ssid: string): string[] {
 /**
  * Memproses array sandi berdasarkan SSID.
  */
-export function prosesDaftarSandi(ssid: string): string[] {
-  return buatSandiDariSsid(ssid);
+export function prosesDaftarSandi(nama: string): string[] {
+  return buatSandiDariSsid(nama);
 }
 
 /**
