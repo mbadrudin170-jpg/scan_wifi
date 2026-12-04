@@ -12,12 +12,17 @@ export default function GenerateSandi() {
       <View style={{ flex: 1 }}>
         <Text>kopi</Text>
         <FlatList
+          style={{ flex: 1 }}
           data={daftarWifi}
           keyExtractor={(item, index) => item.bssid || item.ssid || String(index)}
           renderItem={({ item }) => (
             <TouchableOpacity
               onPress={() => setDipilih(item)}
-              style={[styles.item, item === dipilih ? { borderColor: '#110101' } : undefined]}
+              style={[
+                styles.item,
+                { width: '100%' },
+                item === dipilih ? { borderColor: '#110101' } : undefined,
+              ]}
             >
               <Text>{item.ssid}</Text>
             </TouchableOpacity>
@@ -37,6 +42,7 @@ const styles = StyleSheet.create({
   },
   separator: {
     height: 8,
+    width: '100%',
     backgroundColor: '#f5f5f5',
   },
 });
