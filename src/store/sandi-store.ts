@@ -1,9 +1,6 @@
 import { create } from 'zustand';
 
-import {
-  buatSandiDariSsid,
-  prosesDaftarSandi
-} from '@/lib/pembuat-sandi';
+import { buatSandiDariSsid, prosesDaftarSandi } from '@/lib/pembuat-sandi';
 import { getGlobalCandidatePasswords, saveGlobalCandidatePasswords } from '@/lib/storage';
 import { WifiNetwork } from '@/lib/wifi-scanner';
 
@@ -16,6 +13,7 @@ interface SandiState {
   daftarSandiGlobal: string[];
 
   // Actions
+  load: () => void;
   setSsid: (ssid: string) => void;
   setDaftarSandi: (daftar: string[]) => void;
   setTambahSandiGlobal: (dg: string[]) => Promise<void>;
@@ -65,4 +63,8 @@ export const useSandiStore = create<SandiState>((set, get) => ({
       daftarSandi: [],
       daftarSandiHasil: [],
     }),
+
+  load() {
+    
+  },
 }));
