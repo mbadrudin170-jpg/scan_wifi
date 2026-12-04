@@ -7,6 +7,7 @@ import {
   getCandidatePasswords,
   getGlobalCandidatePasswords,
 } from '@/lib/storage';
+import { useSandiStore } from '@/store/sandi-store';
 
 type TombolProps = {
   label: string;
@@ -27,6 +28,7 @@ export default function DaftarSandi() {
   const [daftarSsids, setDaftarSsids] = useState<string[]>([]);
   const [daftarSandi, setDaftarSandi] = useState<string[]>([]);
   const [selectedSsid, setSelectedSsid] = useState<string | null>(null);
+  const daftarSandiGlobal = useSandiStore((s) => s.daftarSandiGlobal);
 
   useEffect(() => {
     const loadSsids = async () => {
