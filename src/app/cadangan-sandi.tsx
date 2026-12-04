@@ -28,6 +28,7 @@ export default function BackupScreen() {
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const daftarSandiGlobal = useSandiStore((s) => s.daftarSandiGlobal);
+  const setDaftarSandiGlobal = useSandiStore((s) => s.setDaftarSandiGlobal);
 
   const contentPlatformStyle = Platform.select({
     android: {
@@ -68,10 +69,7 @@ export default function BackupScreen() {
       }
 
       const valid = filterSandiMinPanjang(parsed);
-      const existing = parseStringArray(await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY));
-      const gabungan = [...existing, ...valid];
-      const unik = Array.from(new Set(gabungan));
-      await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
+      await setDaftarSandiGlobal(valid);
       setJsonText('');
     } catch (err) {
     } finally {
