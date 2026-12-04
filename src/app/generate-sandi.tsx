@@ -71,10 +71,8 @@ export default function GenerateSandi() {
               renderItem={({ item }) => <Text style={styles.hasilSandi}>{item}</Text>}
               extraData={dafatrSandi}
             />
-            <TouchableOpacity>
-              <Text>
-                Simpan
-              </Text>
+            <TouchableOpacity style={styles.buttonSimpan}>
+              <Text style={styles.buttonText}>Simpan</Text>
             </TouchableOpacity>
           </>
         }
@@ -129,5 +127,13 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#eee',
     backgroundColor: '#ffffff',
+  },
+  buttonSimpan: {
+    backgroundColor: '#28A745',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginBottom: 8,
   },
 });
