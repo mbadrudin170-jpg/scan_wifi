@@ -27,8 +27,6 @@ export default function BackupScreen() {
   const [jsonText, setJsonText] = useState('');
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [messageType, setMessageType] = useState<'success' | 'error' | 'info'>('info');
   const daftarSandiGlobal = useSandiStore((s) => s.daftarSandiGlobal);
 
   const contentPlatformStyle = Platform.select({
@@ -46,39 +44,27 @@ export default function BackupScreen() {
 
   const handleExport = async () => {
     setExporting(true);
-    setMessage(null);
-    try {
+        try {
       const raw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
       if (!raw) {
-        setMessage('Tidak ada sandi tersimpan untuk diekspor');
-        setMessageType('info');
-        return;
+                        return;
       }
       await Clipboard.setStringAsync(raw);
-      setMessage('Berhasil menyalin cadangan sandi ke clipboard');
-      setMessageType('success');
-    } catch (err) {
-      setMessage('Gagal menyalin cadangan: ' + (err instanceof Error ? err.message : String(err)));
-      setMessageType('error');
-    } finally {
+                } catch (err) {
+                } finally {
       setExporting(false);
     }
   };
 
   const handleImport = async () => {
     if (!jsonText.trim()) {
-      setMessage('Masukkan JSON cadangan terlebih dahulu');
-      setMessageType('error');
-      return;
+                  return;
     }
     setImporting(true);
-    setMessage(null);
-    try {
+        try {
       const parsed = parseStringArray(jsonText);
       if (parsed.length === 0) {
-        setMessage('Format JSON tidak valid. Harus berupa array string.');
-        setMessageType('error');
-        return;
+                        return;
       }
 
       const valid = filterSandiMinPanjang(parsed);
@@ -87,66 +73,48 @@ export default function BackupScreen() {
       const unik = Array.from(new Set(gabungan));
       await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
       setJsonText('');
-      setMessage(`Berhasil mengimpor ${valid.length} sandi (total ${unik.length})`);
-      setMessageType('success');
-    } catch (err) {
-      setMessage('Gagal mengimpor: ' + (err instanceof Error ? err.message : String(err)));
-      setMessageType('error');
-    } finally {
+                } catch (err) {
+                } finally {
       setImporting(false);
     }
   };
   const handleDownload = async () => {
     setExporting(true);
-    setMessage(null);
-    try {
+        try {
       const raw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
       if (!raw) {
-        setMessage('Tidak ada sandi tersimpan untuk diunduh');
-        setMessageType('info');
-        return;
+                        return;
       }
       const fileName = `cadangan-sandi-${new Date().toISOString().slice(0, 10)}.json`;
       const fileUri = `${FileSystem.documentDirectory}${fileName}`;
       await FileSystem.writeAsStringAsync(fileUri, raw, { encoding: FileSystem.EncodingType.UTF8 });
       const isAvailable = await Sharing.isAvailableAsync();
       if (!isAvailable) {
-        setMessage('Fitur berbagi file tidak tersedia di perangkat ini');
-        setMessageType('error');
-        return;
+                        return;
       }
       await Sharing.shareAsync(fileUri, {
         mimeType: 'application/json',
         dialogTitle: 'Simpan Cadangan Sandi',
         UTI: 'public.json',
       });
-      setMessage('File cadangan berhasil dibuat');
-      setMessageType('success');
-    } catch (err) {
-      setMessage('Gagal mengunduh cadangan: ' + (err instanceof Error ? err.message : String(err)));
-      setMessageType('error');
-    } finally {
+                } catch (err) {
+                } finally {
       setExporting(false);
     }
   };
 
   const handleUpload = async () => {
     setImporting(true);
-    setMessage(null);
-    try {
+        try {
       const result = await DocumentPicker.getDocumentAsync({
         type: 'application/json',
         copyToCacheDirectory: true,
       });
       if (result.canceled) {
-        setMessage('Pemilihan file dibatalkan');
-        setMessageType('info');
-        return;
+                        return;
       }
       if (result.assets.length === 0) {
-        setMessage('Tidak ada file yang dipilih');
-        setMessageType('error');
-        return;
+                        return;
       }
       const asset = result.assets[0];
       const content = await FileSystem.readAsStringAsync(asset.uri, {
@@ -154,41 +122,28 @@ export default function BackupScreen() {
       });
       const parsed = parseStringArray(content);
       if (parsed.length === 0) {
-        setMessage('Format JSON tidak valid. Harus berupa array string.');
-        setMessageType('error');
-        return;
+                        return;
       }
       const valid = filterSandiMinPanjang(parsed);
       const existing = parseStringArray(await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY));
       const gabungan = [...existing, ...valid];
       const unik = Array.from(new Set(gabungan));
       await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
-      setMessage(`Berhasil mengimpor ${valid.length} sandi dari file (total ${unik.length})`);
-      setMessageType('success');
-    } catch (err) {
-      setMessage(
-        'Gagal mengunggah cadangan: ' + (err instanceof Error ? err.message : String(err))
-      );
-      setMessageType('error');
-    } finally {
+                } catch (err) {
+                } finally {
       setImporting(false);
     }
   };
 
   const handleTambahImport = async () => {
     if (!jsonText.trim()) {
-      setMessage('Masukkan JSON sandi yang ingin ditambahkan terlebih dahulu');
-      setMessageType('error');
-      return;
+                  return;
     }
     setImporting(true);
-    setMessage(null);
-    try {
+        try {
       const parsed = parseStringArray(jsonText);
       if (parsed.length === 0) {
-        setMessage('Format JSON tidak valid. Harus berupa array string.');
-        setMessageType('error');
-        return;
+                        return;
       }
       const valid = filterSandiMinPanjang(parsed);
       const existing = parseStringArray(await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY));
@@ -196,12 +151,8 @@ export default function BackupScreen() {
       const unik = Array.from(new Set(gabungan));
       await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
       setJsonText('');
-      setMessage(`Berhasil menambahkan ${valid.length} sandi (total ${unik.length})`);
-      setMessageType('success');
-    } catch (err) {
-      setMessage('Gagal menambahkan: ' + (err instanceof Error ? err.message : String(err)));
-      setMessageType('error');
-    } finally {
+                } catch (err) {
+                } finally {
       setImporting(false);
     }
   };
@@ -244,15 +195,7 @@ export default function BackupScreen() {
               </ThemedText>
             </TouchableOpacity>
           </ThemedView>
-          {message && (
-            <ThemedText
-              type="small"
-              style={[styles.message, messageType === 'error' && styles.messageError]}
-            >
-              {message}
-            </ThemedText>
-          )}
-        </ThemedView>
+                  </ThemedView>
 
         <ThemedView style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold" style={styles.sectionTitle}>
