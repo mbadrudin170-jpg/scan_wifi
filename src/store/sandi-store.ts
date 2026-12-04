@@ -16,7 +16,6 @@ interface SandiState {
   generateSandi: () => void;
   generateDaftarSandi: () => void;
   reset: () => void;
-  load: () => void;
 }
 
 export const useSandiStore = create<SandiState>((set, get) => ({
@@ -32,7 +31,6 @@ export const useSandiStore = create<SandiState>((set, get) => ({
   setDaftarWifi(daftar) {
     set({ daftarWifi: daftar });
   },
-  load() {},
   generateSandi: () => {
     const { ssid } = get();
     const hasil = buatSandiDariSsid(ssid);
