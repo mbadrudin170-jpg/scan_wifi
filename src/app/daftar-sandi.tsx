@@ -31,11 +31,7 @@ export default function DaftarSandi() {
   }, []);
 
   useEffect(() => {
-    const load = async () => {
-      const existing = await getGlobalCandidatePasswords();
-      setDaftarSandi(existing);
-    };
-    void load();
+    void handleSandi(null);
   }, []);
 
   const handleSandi = useCallback(async (ssid: string | null) => {
