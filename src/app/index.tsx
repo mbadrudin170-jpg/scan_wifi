@@ -196,6 +196,10 @@ function appStateLabel(state: AppStateStatus): string {
       return 'background';
     case 'inactive':
       return 'inactive';
+    case 'extension':
+      return 'extension';
+    case 'unknown':
+      return 'unknown';
     default:
       return state;
   }
@@ -501,12 +505,12 @@ export default function HomeScreen() {
           !cancelAutoConnectRef.current
         ) {
           console.log('[HomeScreen] tryConnectWithPasswords timeout reached, cancelling');
-          cancelAutoConnect();
+          void cancelAutoConnect();
         }
       }, autoConnectTimeout);
       let lastResult: ConnectionOutcome | null = null;
       for (let i = 0; i < passwords.length; i++) {
-        if (cancelAutoConnectRef.current) {
+        if (Boolean(cancelAutoConnectRef.current)) {
           console.log('[HomeScreen] tryConnectWithPasswords cancelled before iteration', i);
           debugLog('HomeScreen', 'cancelled', {
             function: 'tryConnectWithPasswords',
@@ -781,15 +785,15 @@ export default function HomeScreen() {
       });
       console.log('[HomeScreen] handleConnectManual result:', result);
       setConnectResult(result);
-      if (rememberPassword && selectedNetwork?.ssid && result.status !== 'failed') {
+      if (rememberPassword && selectedNetwork.ssid && result.status !== 'failed') {
         console.log('[HomeScreen] handleConnectManual saving password for', selectedNetwork.ssid);
         await saveWifiPassword(selectedNetwork.ssid, password);
         await addCandidatePassword(selectedNetwork.ssid, password);
       }
-      if (selectedNetwork?.ssid && result.status === 'failed') {
+      if (selectedNetwork.ssid && result.status === 'failed') {
         await addFailedPassword(selectedNetwork.bssid, password);
       }
-      if (!rememberPassword && selectedNetwork?.ssid && result.status === 'failed') {
+      if (!rememberPassword && selectedNetwork.ssid && result.status === 'failed') {
         await removeWifiPassword(selectedNetwork.ssid);
       }
       debugLog('HomeScreen', 'completed', {
@@ -843,14 +847,13 @@ export default function HomeScreen() {
       autoConnectRef.current = null;
       return;
     }
-    // Hentikan percobaan auto-connect sebelumnya jika masih berjalan
-    if (autoConnecting || autoConnectRef.current !== null) {
+    if (autoConnecting) {
       console.log('[HomeScreen] handleConnectAuto: cancelling previous auto-connect attempt');
       debugLog('HomeScreen', 'cancelled', {
         function: 'handleConnectAuto',
         invocationId,
         reason: 'stopping_previous_attempt',
-        previousInvocationId: autoConnectRef.current?.invocationId ?? null,
+        previousInvocationId: autoConnectRef.current.invocationId,
       });
       cancelAutoConnectRef.current = true;
       setAutoConnecting(false);
@@ -863,7 +866,7 @@ export default function HomeScreen() {
     debugLog('HomeScreen', 'completed', {
       function: 'getGlobalCandidatePasswords',
       parentInvocationId: invocationId,
-      ssid: selectedNetwork?.ssid ?? null,
+      ssid: selectedNetwork.ssid,
       passwordCount: passwords.length,
       appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
     });
@@ -1007,9 +1010,9 @@ export default function HomeScreen() {
 
   useEffect(() => {
     console.log('[HomeScreen] useEffect: running initial setup');
-    requestPermissions();
-    loadCapability();
-    loadCurrentNetwork();
+    void requestPermissions();
+    void loadCapability();
+    void loadCurrentNetwork();
   }, [requestPermissions, loadCapability, loadCurrentNetwork]);
 
   useEffect(() => {
@@ -1183,11 +1186,11 @@ export default function HomeScreen() {
                 </ThemedView>
                 <ThemedView>
                   <ThemedText type="smallBold">
-                    {item.rssi !== null ? `${item.rssi} dBm` : '—'}
+                    {item.rssi !== undefined ? `${item.rssi} dBm` : '—'}
                   </ThemedText>
                   <ThemedText type="small" style={styles.networkFrequency}>
-                    {item.frequency !== null ? `${item.frequency} MHz` : '—'}
-                    {item.channel !== null ? ` (ch ${item.channel})` : ''}
+                    {item.frequency !== undefined ? `${item.frequency} MHz` : '—'}
+                    {item.channel !== undefined ? ` (ch ${item.channel})` : ''}
                   </ThemedText>
                   <ThemedText type="small" style={styles.networkSecurity}>
                     {item.securityType}
@@ -1203,7 +1206,7 @@ export default function HomeScreen() {
                 Sambungkan ke {selectedNetwork.ssid}
               </ThemedText>
 
-              {!isOpen && (
+              {selectedNetwork.securityType !== 'open' && (
                 <>
                   <TextInput
                     placeholder="Masukkan sandi untuk manual"
@@ -1354,11 +1357,9 @@ export default function HomeScreen() {
                     </ThemedText>
                   </ThemedView>
 
-                  {!isOpen && (
-                    <ThemedText type="small" style={styles.securityNote}>
-                      Sandi diperlukan untuk {selectedNetwork.securityType}
-                    </ThemedText>
-                  )}
+                   <ThemedText type="small" style={styles.securityNote}>
+                     Sandi diperlukan untuk {selectedNetwork.securityType}
+                   </ThemedText>
                 </>
               )}
 

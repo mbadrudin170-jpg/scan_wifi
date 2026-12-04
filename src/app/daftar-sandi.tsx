@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Text, TouchableOpacity, View } from 'react-native';
+import { memo, useCallback, useEffect, useState } from 'react';
+import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -11,16 +11,22 @@ import {
 type TombolProps = {
   label: string;
   onPress: () => void;
+  selected?: boolean;
 };
-const Tombol = ({ label, onPress }: TombolProps) => (
-  <TouchableOpacity onPress={onPress}>
-    <Text>{label}</Text>
-  </TouchableOpacity>
-);
+
+const Tombol = memo(({ label, onPress, selected = false }: TombolProps) => {
+  const tombolStyle = selected ? styles.tombolSelected : styles.tombol;
+  return (
+    <TouchableOpacity style={tombolStyle} onPress={onPress}>
+      <Text style={styles.teks}>{label}</Text>
+    </TouchableOpacity>
+  );
+});
 
 export default function DaftarSandi() {
   const [daftarSsids, setDaftarSsids] = useState<string[]>([]);
   const [daftarSandi, setDaftarSandi] = useState<string[]>([]);
+  const [selectedSsid, setSelectedSsid] = useState<string>('');
 
   useEffect(() => {
     const loadSsids = async () => {
@@ -53,7 +59,9 @@ export default function DaftarSandi() {
       <View>
         <Tombol
           label={'Global'}
+          selected={!selectedSsid}
           onPress={() => {
+            setSelectedSsid('');
             void handleSandi(null);
           }}
         />
@@ -61,7 +69,9 @@ export default function DaftarSandi() {
           <Tombol
             key={ssid}
             label={ssid}
+            selected={selectedSsid === ssid}
             onPress={() => {
+              setSelectedSsid(ssid);
               void handleSandi(ssid);
             }}
           />
@@ -75,3 +85,24 @@ export default function DaftarSandi() {
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  tombol: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    marginVertical: 4,
+    backgroundColor: '#e0e0e0',
+    borderRadius: 6,
+  },
+  tombolSelected: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    marginVertical: 4,
+    backgroundColor: '#007aff',
+    borderRadius: 6,
+  },
+  teks: {
+    color: '#000000',
+    fontSize: 16,
+  },
+});
