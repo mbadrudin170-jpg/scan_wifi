@@ -15,7 +15,7 @@ interface SandiState {
   // Actions
   setSsid: (ssid: string) => void;
   setDaftarSandi: (daftar: string[]) => void;
-  setDaftarSandiGlobal: (dg: string[]) => Promise<void>;
+  setDaftarSandiGlobal: () => Promise<void>;
   setDaftarWifi: (daftar: WifiNetwork[]) => void;
   generateSandi: () => void;
   generateDaftarSandi: () => void;
@@ -39,6 +39,7 @@ export const useSandiStore = create<SandiState>((set, get) => ({
   setDaftarWifi(daftar) {
     set({ daftarWifi: daftar });
   },
+
   generateSandi: () => {
     const { ssid } = get();
     const hasil = buatSandiDariSsid(ssid);

@@ -2,11 +2,7 @@ import { memo, useCallback, useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import {
-  getAllCandidateSsids,
-  getCandidatePasswords,
-  getGlobalCandidatePasswords,
-} from '@/lib/storage';
+import { getAllCandidateSsids, getCandidatePasswords } from '@/lib/storage';
 import { useSandiStore } from '@/store/sandi-store';
 
 type TombolProps = {
@@ -29,6 +25,7 @@ export default function DaftarSandi() {
   const [daftarSandi, setDaftarSandi] = useState<string[]>([]);
   const [selectedSsid, setSelectedSsid] = useState<string | null>(null);
   const daftarSandiGlobal = useSandiStore((s) => s.daftarSandiGlobal);
+  const setDaftarSandiGlobal = useSandiStore((s) => s.setDaftarSandiGlobal);
 
   useEffect(() => {
     const loadSsids = async () => {
@@ -45,8 +42,8 @@ export default function DaftarSandi() {
   const handleSandi = useCallback(async (ssid: string | null) => {
     try {
       if (!ssid) {
-        const existing = await getGlobalCandidatePasswords();
-        setDaftarSandi(existing);
+        await setDaftarSandiGlobal();
+        setDaftarSandi(daftarSandiGlobal);
         return;
       }
       const passwords = await getCandidatePasswords(ssid);
