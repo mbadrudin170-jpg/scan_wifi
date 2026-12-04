@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-export default function GenerateSandi() {
+function GenerateSandi() {
   const daftarWifi = useSandiStore((s) => s.daftarWifi);
   const [dipilih, setDipilih] = useState<WifiNetwork | undefined>(undefined);
   return (
@@ -60,3 +60,5 @@ const styles = StyleSheet.create({
     width: '100%',
   },
 });
+
+export default GenerateSandi();
