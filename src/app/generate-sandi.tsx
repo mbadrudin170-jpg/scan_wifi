@@ -17,11 +17,14 @@ export default function GenerateSandi() {
           keyExtractor={(item, index) => item.bssid || item.ssid || String(index)}
           renderItem={({ item }) => (
             <TouchableOpacity
-              onPress={() => setDipilih(item)}
+              onPress={() => {
+                setDipilih(item);
+                console.log(item);
+              }}
               style={[
                 styles.item,
                 { width: '100%' },
-                item === dipilih ? { borderColor: '#110101' } : undefined,
+                item === dipilih ? { borderColor: '#db1a1a' } : undefined,
               ]}
             >
               <Text>{item.ssid}</Text>
