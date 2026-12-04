@@ -5,6 +5,9 @@ import { useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+enum OpsiGenerate{
+  
+}
 type WifiItemProps = {
   item: WifiNetwork;
   onPress: () => void;
