@@ -65,7 +65,17 @@ export default function GenerateSandi() {
                 <Text style={styles.buttonText}>Generate</Text>
               </TouchableOpacity>
             </View>
-            <FlatList data={dafatrSandi} />
+            <FlatList
+              data={dafatrSandi}
+              keyExtractor={(item, index) => String(index)}
+              renderItem={({ item }) => <Text style={styles.hasilSandi}>{item}</Text>}
+              extraData={dafatrSandi}
+            />
+            <TouchableOpacity>
+              <Text>
+                Simpan
+              </Text>
+            </TouchableOpacity>
           </>
         }
       />
@@ -113,5 +123,11 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '600',
+  },
+  hasilSandi: {
+    padding: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+    backgroundColor: '#ffffff',
   },
 });
