@@ -55,8 +55,8 @@ export default function GenerateSandi() {
               placeholder="Masukkan sandi"
               autoCapitalize="none"
             />
-            <TouchableOpacity>
-              <Text>Generate</Text>
+            <TouchableOpacity style={styles.button}>
+              <Text style={styles.buttonText}>Generate</Text>
             </TouchableOpacity>
           </View>
         }
@@ -93,5 +93,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#f9f9f9',
     fontSize: 16,
     marginBottom: 8,
+  },
+  button: {
+    backgroundColor: '#007AFF',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  buttonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });
