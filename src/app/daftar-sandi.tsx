@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -21,7 +21,6 @@ const Tombol = ({ label, onPress }: TombolProps) => (
 export default function DaftarSandi() {
   const [daftarSsids, setDaftarSsids] = useState<string[]>([]);
   const [daftarSandi, setDaftarSandi] = useState<string[]>([]);
-  const [selectedSsid, setSelectedSsid] = useState<string>('');
 
   useEffect(() => {
     const loadSsids = async () => {
@@ -39,24 +38,37 @@ export default function DaftarSandi() {
     void load();
   }, []);
 
-  useEffect(() => {
-    const loadPasswords = async () => {
-      if (!selectedSsid) {
-        setDaftarSandi([]);
+  const handleSandi = useCallback(async (ssid: string | null) => {
+    try {
+      if (!ssid) {
+        const existing = await getGlobalCandidatePasswords();
+        setDaftarSandi(existing);
         return;
       }
-      const existing = await getCandidatePasswords(selectedSsid);
-      setDaftarSandi(existing);
-    };
-    void loadPasswords();
-  }, [selectedSsid]);
+      const passwords = await getCandidatePasswords(ssid);
+      setDaftarSandi(passwords);
+    } catch (error) {
+      console.log('Gagal memuat sandi:', error);
+    }
+  }, []);
+
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      {' '}
       <View>
-        <Tombol label={'Global'} onPress={() => setSelectedSsid('')} />
+        <Tombol
+          label={'Global'}
+          onPress={() => {
+            void handleSandi(null);
+          }}
+        />
         {daftarSsids.map((ssid) => (
-          <Tombol key={ssid} label={ssid} onPress={() => setSelectedSsid(ssid)} />
+          <Tombol
+            key={ssid}
+            label={ssid}
+            onPress={() => {
+              void handleSandi(ssid);
+            }}
+          />
         ))}
       </View>
       <FlatList
