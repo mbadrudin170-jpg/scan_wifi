@@ -13,8 +13,7 @@ import { WebBadge } from '@/components/web-badge';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { filterSandiMinPanjang, parseStringArray } from '@/lib/pembuat-sandi';
-
-const GLOBAL_CANDIDATES_KEY = 'wifi_candidates_global';
+import { GLOBAL_CANDIDATES_KEY } from '@/lib/storage';
 
 export default function BackupScreen() {
   const safeAreaInsets = useSafeAreaInsets();
@@ -54,7 +53,7 @@ export default function BackupScreen() {
     }
   };
   useEffect(() => {
-    loadCount();
+    void loadCount();
   }, []);
   const handleExport = async () => {
     setExporting(true);
@@ -155,12 +154,12 @@ export default function BackupScreen() {
         setMessageType('info');
         return;
       }
-      const asset = result.assets[0];
-      if (!asset) {
+      if (result.assets.length === 0) {
         setMessage('Tidak ada file yang dipilih');
         setMessageType('error');
         return;
       }
+      const asset = result.assets[0];
       const content = await FileSystem.readAsStringAsync(asset.uri, {
         encoding: FileSystem.EncodingType.UTF8,
       });
