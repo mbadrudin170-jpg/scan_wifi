@@ -3,6 +3,12 @@ import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { parseStringArray, validasiPanjangSandi } from '@/lib/pembuat-sandi';
+import {
+  CANDIDATES_KEY_PREFIX,
+  FAILED_KEY_PREFIX,
+  GLOBAL_CANDIDATES_KEY,
+  PASSWORD_KEY_PREFIX,
+} from '@/lib/storage';
 import { showToast } from '@/lib/toast';
 import type { ConnectionOptions, ConnectionOutcome, WifiNetwork } from '@/lib/wifi-scanner';
 import {
@@ -33,12 +39,6 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-const PASSWORD_KEY_PREFIX = 'wifi_password_'; // Kunci penyimpanan sandi Wi-Fi yang berhasil per SSID (contoh: wifi_password_RumahSaya)
-const CANDIDATES_KEY_PREFIX = 'wifi_candidates_'; // Kunci penyimpanan daftar sandi kandidat untuk dicoba otomatis per SSID (contoh: wifi_candidates_RumahSaya)
-const GLOBAL_CANDIDATES_KEY = 'wifi_candidates_global'; // Kunci penyimpanan daftar sandi global yang bisa digunakan untuk semua Wi-Fi
-const FAILED_KEY_PREFIX = 'wifi_failed_'; // Kunci penyimpanan sandi yang gagal mencoba terhubung per SSID (contoh: wifi_failed_RumahSaya)
-
 function failedKey(ssid: string) {
   return FAILED_KEY_PREFIX + ssid;
 }
