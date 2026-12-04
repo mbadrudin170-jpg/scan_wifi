@@ -77,7 +77,8 @@ export default function GenerateSandi() {
               onPress={async () => {
                 const existing = await getGlobalCandidatePasswords();
                 const merged = [...existing, ...dafatrSandi];
-                await saveGlobalCandidatePasswords(merged);
+                const unique = Array.from(new Set(merged));
+                await saveGlobalCandidatePasswords(unique);
               }}
             >
               <Text style={styles.buttonText}>Simpan</Text>
