@@ -43,15 +43,17 @@ export default function GenerateSandi() {
           />
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ListFooterComponent={
+          <View style={styles.listTombolOpsi}>
+            <TouchableOpacity>
+              <Text>kopi</Text>
+            </TouchableOpacity>
+            <TouchableOpacity>
+              <Text>kopi</Text>
+            </TouchableOpacity>
+          </View>
+        }
       />
-      <View style={styles.listTombolOpsi}>
-        <TouchableOpacity>
-          <Text>kopi</Text>
-        </TouchableOpacity>
-        <TouchableOpacity>
-          <Text>kopi</Text>
-        </TouchableOpacity>
-      </View>
     </SafeAreaView>
   );
 }
