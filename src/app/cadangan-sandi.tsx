@@ -28,7 +28,7 @@ export default function BackupScreen() {
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const daftarSandiGlobal = useSandiStore((s) => s.daftarSandiGlobal);
-  const setDaftarSandiGlobal = useSandiStore((s) => s.setDaftarSandiGlobal);
+  const setTambahSandiGlobal = useSandiStore((s) => s.setTambahSandiGlobal);
 
   const contentPlatformStyle = Platform.select({
     android: {
@@ -69,7 +69,7 @@ export default function BackupScreen() {
       }
 
       const valid = filterSandiMinPanjang(parsed);
-      await setDaftarSandiGlobal(valid);
+      await setTambahSandiGlobal(valid);
       setJsonText('');
     } catch (err) {
     } finally {

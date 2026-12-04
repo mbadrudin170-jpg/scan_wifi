@@ -2,9 +2,7 @@ import { create } from 'zustand';
 
 import {
   buatSandiDariSsid,
-  filterSandiMinPanjang,
-  parseStringArray,
-  prosesDaftarSandi,
+  prosesDaftarSandi
 } from '@/lib/pembuat-sandi';
 import { getGlobalCandidatePasswords, saveGlobalCandidatePasswords } from '@/lib/storage';
 import { WifiNetwork } from '@/lib/wifi-scanner';
@@ -20,7 +18,7 @@ interface SandiState {
   // Actions
   setSsid: (ssid: string) => void;
   setDaftarSandi: (daftar: string[]) => void;
-  setDaftarSandiGlobal: (dg: string[]) => Promise<void>;
+  setTambahSandiGlobal: (dg: string[]) => Promise<void>;
   setDaftarWifi: (daftar: WifiNetwork[]) => void;
   generateSandi: () => void;
   generateDaftarSandi: () => void;
@@ -35,8 +33,7 @@ export const useSandiStore = create<SandiState>((set, get) => ({
   daftarSandiHasil: [],
   daftarWifi: [],
   daftarSandiGlobal: [],
-  setDaftarSandiGlobal: async (dg) => {
-  
+  setTambahSandiGlobal: async (dg) => {
     const existing = await getGlobalCandidatePasswords();
     const merged = Array.from(new Set([...existing, ...dg]));
     await saveGlobalCandidatePasswords(merged);
