@@ -1,4 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
+import { hasServicesEnabledAsync } from 'expo-location';
 import * as SecureStore from 'expo-secure-store';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -44,7 +45,7 @@ import {
   scanNetworks,
 } from '@/lib/wifi-scanner';
 import { useSandiStore } from '@/store/sandi-store';
-import * as Location from 'expo-location';
+
 function isWifiNetwork(value: unknown): value is WifiNetwork {
   return value !== null && typeof value === 'object' && 'ssid' in value && 'bssid' in value;
 }
@@ -282,7 +283,7 @@ export default function HomeScreen() {
     setScanning(true);
     const startedAt = Date.now();
     try {
-      const servicesEnabled = await Location.hasServicesEnabledAsync();
+      const servicesEnabled = await hasServicesEnabledAsync();
       if (!servicesEnabled) {
         showToast('error', 'Lokasi tidak aktif', 'Aktifkan GPS/lokasi di pengaturan perangkat');
         setScanning(false);
