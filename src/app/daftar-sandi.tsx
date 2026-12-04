@@ -28,7 +28,7 @@ export default function DaftarSandi() {
       const ssids = await getAllCandidateSsids();
       setDaftarSsids(ssids);
     };
-    loadSsids();
+    void loadSsids();
   }, []);
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export default function DaftarSandi() {
       const existing = await getGlobalCandidatePasswords();
       setDaftarSandi(existing);
     };
-    load();
+    void load();
   }, []);
 
   useEffect(() => {
@@ -48,7 +48,7 @@ export default function DaftarSandi() {
       const existing = await getCandidatePasswords(selectedSsid);
       setDaftarSandi(existing);
     };
-    loadPasswords();
+    void loadPasswords();
   }, [selectedSsid]);
   return (
     <SafeAreaView style={{ flex: 1 }}>
