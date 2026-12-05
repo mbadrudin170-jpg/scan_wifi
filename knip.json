@@ -1,0 +1,35 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/app/_layout.tsx",
+    "src/app/index.tsx",
+    "src/app/*.tsx"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "modules/wifi-scanner/index.js"
+  ],
+  "ignore": [
+    "referensi_github/**",
+    "node_modules/**",
+    "dist/**",
+    "build/**",
+    ".expo/**",
+    "modules/**/*.kt",
+    "modules/**/*.gradle",
+    "scripts/**",
+    "docs/**",
+    ".github/**",
+    "*.config.*",
+    "*.d.ts"
+  ],
+  "ignoreDependencies": [
+    "@types/node",
+    "@types/react",
+    "typescript"
+  ],
+  "expo": true,
+  "expo-router": true,
+  "react-native": true,
+  "typescript": true
+}
