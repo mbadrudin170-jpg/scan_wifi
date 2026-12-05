@@ -407,11 +407,11 @@ export default function HomeScreen() {
       const failedSet = new Set(failedPasswords);
       if (
         Boolean(cancelAutoConnectRef.current) ||
-        autoConnectRef.current.invocationId !== invocationId
+        autoConnectRef.current?.invocationId !== invocationId
       ) {
         setAutoConnecting(false);
         setConnecting(false);
-        if (autoConnectRef.current.invocationId === invocationId) {
+        if (autoConnectRef.current?.invocationId === invocationId) {
           autoConnectInvocationId = null;
           autoConnectRef.current = null;
         }
@@ -858,10 +858,11 @@ export default function HomeScreen() {
 
   const cancelAutoConnect = useCallback(async () => {
     const invocationId = debugId();
+    const previousInvocationId = autoConnectRef.current?.invocationId ?? null;
     debugLog('HomeScreen', 'call_requested', {
       function: 'cancelAutoConnect',
       invocationId,
-      previousInvocationId: autoConnectRef.current?.invocationId ?? null,
+      previousInvocationId,
     });
     console.log('[HomeScreen] cancelAutoConnect called');
     cancelAutoConnectRef.current = true;
