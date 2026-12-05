@@ -19,7 +19,11 @@ export const useWifiStore = create<WifiState>((set) => ({
   daftarWifi: [],
 
   loadWifi: () => {
-    const networks = ambilWifiTersimpan();
-    set({ daftarWifi: networks });
+    try {
+      const networks = ambilWifiTersimpan();
+      set({ daftarWifi: networks });
+    } catch (e) {
+      console.error({ e });
+    }
   },
 }));
