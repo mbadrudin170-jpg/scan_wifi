@@ -12,7 +12,6 @@ import android.net.MacAddress
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
-import android.net.Uri
 import android.net.wifi.ScanResult
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
@@ -21,7 +20,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import expo.modules.interfaces.permissions.PermissionsResponseListener
@@ -60,7 +58,10 @@ class WifiScannerModule : Module() {
   private var pendingScanAllowCached = true
   private var pendingScanTimeout: Runnable? = null
 
+  private val connectionLock = Any()
   private var pendingConnectPromise: Promise? = null
+  private var activeNetworkCallback: ConnectivityManager.NetworkCallback? = null
+  private var activeConnectivityManager: ConnectivityManager? = null
 
   private var continuousScanActive = false
   private var continuousScanMaxResults: Int? = null
@@ -339,57 +340,56 @@ class WifiScannerModule : Module() {
       val traceId = options?.get("traceId") as? String
       val connectStart = System.currentTimeMillis()
 
-      sendNativeLog("INFO", "connectToNetwork dipanggil: ssid=$ssid security=$security bssid=$bssid", traceId)
-
-      sendNativeLog("DEBUG", "connectToNetwork called: traceId=$traceId ssid=$ssid security=$security bssid=$bssid passwordProvided=${password != null}", traceId)
+      sendNativeLog(
+        "DEBUG",
+        "connectToNetwork called: traceId=$traceId ssid=$ssid security=$security bssid=$bssid passwordProvided=${password != null}",
+        traceId
+      )
 
       if (ssid.isBlank()) {
-        sendNativeLog("WARN", "connectToNetwork skipped: traceId=$traceId reason=INVALID_SSID", traceId)
         promise.reject("INVALID_SSID", "SSID is required", null)
         return@AsyncFunction
       }
-
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-        sendNativeLog("WARN", "connectToNetwork skipped: traceId=$traceId reason=UNSUPPORTED_ANDROID_VERSION", traceId)
-        promise.reject(
-          "UNSUPPORTED_ANDROID_VERSION",
-          "Wi-Fi connection requires Android 10 or newer",
-          null
-        )
+        promise.reject("UNSUPPORTED_ANDROID_VERSION", "Wi-Fi connection requires Android 10 or newer", null)
+        return@AsyncFunction
+      }
+
+      val reserved = synchronized(connectionLock) {
+        if (pendingConnectPromise != null || activeNetworkCallback != null) false
+        else {
+          pendingConnectPromise = promise
+          true
+        }
+      }
+      if (!reserved) {
+        promise.reject("CONNECT_IN_PROGRESS", "A Wi-Fi connection request is already active. Cancel it before starting another request.", null)
         return@AsyncFunction
       }
 
       requestNearbyPermissionIfRequired(promise) {
-        sendNativeLog(
-          "DEBUG",
-          "connectToNetwork nearby permission resolved: traceId=$traceId ssid=$ssid",
-          traceId
-        )
+        if (!isPendingConnection(promise)) {
+          sendNativeLog("DEBUG", "connectToNetwork ignored after cancellation: traceId=$traceId ssid=$ssid", traceId)
+          return@requestNearbyPermissionIfRequired
+        }
+
         try {
           if (!wifiManager.isWifiEnabled) {
-            sendNativeLog("WARN", "connectToNetwork rejected: traceId=$traceId reason=WIFI_DISABLED ssid=$ssid", traceId)
-            promise.reject("WIFI_DISABLED", "Wi-Fi is disabled", null)
+            if (clearConnectionRequest(expectedPromise = promise) === promise) {
+              promise.reject("WIFI_DISABLED", "Wi-Fi is disabled", null)
+            }
             return@requestNearbyPermissionIfRequired
           }
 
-          sendNativeLog(
-            "DEBUG",
-            "connectToNetwork building specifier: traceId=$traceId ssid=$ssid security=$security bssid=$bssid",
-            traceId
-          )
           val builder = WifiNetworkSpecifier.Builder().setSsid(ssid)
           when (security) {
-            "wpa2" -> {
-              val pwd = password ?: throw IllegalArgumentException("A password is required for WPA2 networks")
-              builder.setWpa2Passphrase(pwd)
-            }
-            "wpa3" -> {
-              val pwd = password ?: throw IllegalArgumentException("A password is required for WPA3 networks")
-              builder.setWpa3Passphrase(pwd)
-            }
-            "open" -> {
-              require(password.isNullOrEmpty()) { "Open networks must not include a password" }
-            }
+            "wpa2" -> builder.setWpa2Passphrase(
+              password ?: throw IllegalArgumentException("A password is required for WPA2 networks")
+            )
+            "wpa3" -> builder.setWpa3Passphrase(
+              password ?: throw IllegalArgumentException("A password is required for WPA3 networks")
+            )
+            "open" -> require(password.isNullOrEmpty()) { "Open networks must not include a password" }
             "owe" -> {
               require(password.isNullOrEmpty()) { "Enhanced Open networks must not include a password" }
               builder.setIsEnhancedOpen(true)
@@ -402,126 +402,155 @@ class WifiScannerModule : Module() {
             )
             else -> throw IllegalArgumentException("Unsupported Wi-Fi security type: $security")
           }
-
-          if (!bssid.isNullOrBlank()) {
-            builder.setBssid(MacAddress.fromString(bssid))
-          }
-
-          val specifier = builder.build()
+          if (!bssid.isNullOrBlank()) builder.setBssid(MacAddress.fromString(bssid))
 
           val request = NetworkRequest.Builder()
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-            .setNetworkSpecifier(specifier)
+            .setNetworkSpecifier(builder.build())
             .build()
+          val connectivityManager =
+            context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
-          val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-
-          if (!hasWriteSettingsPermission()) {
-            sendNativeLog(
-              "WARN",
-              "connectToNetwork blocked: traceId=$traceId ssid=$ssid reason=WRITE_SETTINGS_REQUIRED",
-              traceId
-            )
-            requestWriteSettingsPermission()
-            promise.reject(
-              "WRITE_SETTINGS_REQUIRED",
-              "Aktifkan izin Ubah pengaturan sistem (WRITE_SETTINGS) lalu coba kembali",
-              null
-            )
-            return@requestNearbyPermissionIfRequired
-          }
-
-          sendNativeLog(
-            "DEBUG",
-            "connectToNetwork requestNetwork: traceId=$traceId ssid=$ssid security=$security",
-            traceId
-          )
-          sendNativeLog("INFO", "Meminta koneksi ke native: ssid=$ssid security=$security", traceId)
           val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
               super.onAvailable(network)
-              sendNativeLog("INFO", "Tersambung ke jaringan: ssid=$ssid", traceId)
-              pendingConnectPromise = null
+              val pendingPromise = synchronized(connectionLock) {
+                if (activeNetworkCallback !== this) return
+                pendingConnectPromise.also { pendingConnectPromise = null }
+              }
+              sendNativeLog("INFO", "Tersambung ke jaringan: ssid=$ssid traceId=$traceId", traceId)
               sendNativeLog(
                 "DEBUG",
                 "connectToNetwork onAvailable: traceId=$traceId ssid=$ssid durationMs=${System.currentTimeMillis() - connectStart}",
                 traceId
               )
-              promise.resolve(
-                mapOf(
-                  "status" to "connected",
-                  "ssid" to ssid,
-                  "message" to "Tersambung ke $ssid"
-                )
+              // Keep the callback registered; requestNetwork owns the connection
+              // until unregisterNetworkCallback() is called.
+              pendingPromise?.resolve(
+                mapOf("status" to "connected", "ssid" to ssid, "message" to "Tersambung ke $ssid")
               )
             }
 
             override fun onUnavailable() {
               super.onUnavailable()
-              sendNativeLog("ERROR", "Gagal tersambung ke jaringan: ssid=$ssid", traceId)
-              pendingConnectPromise = null
-              sendNativeLog(
-                "WARN",
-                "connectToNetwork onUnavailable: traceId=$traceId ssid=$ssid durationMs=${System.currentTimeMillis() - connectStart}",
-                traceId
-              )
-              promise.reject("CONNECT_ERROR", "Gagal menyambungkan ke $ssid", null)
+              val pendingPromise = clearConnectionRequest(expectedCallback = this)
+              if (pendingPromise != null) {
+                sendNativeLog(
+                  "WARN",
+                  "connectToNetwork onUnavailable: traceId=$traceId ssid=$ssid durationMs=${System.currentTimeMillis() - connectStart}",
+                  traceId
+                )
+                pendingPromise.reject("CONNECT_ERROR", "Gagal menyambungkan ke $ssid", null)
+              }
             }
 
             override fun onLost(network: Network) {
               super.onLost(network)
+              val pendingPromise = clearConnectionRequest(expectedCallback = this)
               sendNativeLog(
                 "WARN",
                 "connectToNetwork onLost: traceId=$traceId ssid=$ssid durationMs=${System.currentTimeMillis() - connectStart}",
                 traceId
               )
+              pendingPromise?.reject(
+                "CONNECT_LOST",
+                "Koneksi ke $ssid terputus sebelum proses koneksi selesai",
+                null
+              )
             }
           }
 
-          pendingConnectPromise = promise
-          connectivityManager.requestNetwork(request, callback)
+          val requestStarted = synchronized(connectionLock) {
+            if (pendingConnectPromise !== promise) false
+            else {
+              activeConnectivityManager = connectivityManager
+              activeNetworkCallback = callback
+              connectivityManager.requestNetwork(request, callback)
+              true
+            }
+          }
+          if (!requestStarted) {
+            sendNativeLog("DEBUG", "connectToNetwork request skipped after cancellation: traceId=$traceId ssid=$ssid", traceId)
+          } else {
+            sendNativeLog("INFO", "Meminta koneksi ke native: ssid=$ssid security=$security traceId=$traceId", traceId)
+          }
         } catch (error: Exception) {
-          pendingConnectPromise = null
-          sendNativeLog(
-            "ERROR",
-            "connectToNetwork failed: traceId=$traceId ssid=$ssid durationMs=${System.currentTimeMillis() - connectStart}: ${error.message ?: error}",
-            traceId
-          )
-          promise.reject("CONNECT_ERROR", error.message ?: "Unable to connect to Wi-Fi", error)
+          val pendingPromise = clearConnectionRequest(expectedPromise = promise)
+          if (pendingPromise === promise) {
+            sendNativeLog(
+              "ERROR",
+              "connectToNetwork failed: traceId=$traceId ssid=$ssid durationMs=${System.currentTimeMillis() - connectStart}: ${error.message ?: error}",
+              traceId
+            )
+            promise.reject("CONNECT_ERROR", error.message ?: "Unable to connect to Wi-Fi", error)
+          }
         }
       }
     }
 
     AsyncFunction("cancelConnectToNetwork") { promise: Promise ->
       sendNativeLog("DEBUG", "cancelConnectToNetwork called", null)
-      pendingConnectPromise?.reject("CONNECT_CANCELLED", "Connect attempt cancelled by user", null)
-      pendingConnectPromise = null
+      clearConnectionRequest(
+        rejectPending = true,
+        rejectionCode = "CONNECT_CANCELLED",
+        rejectionMessage = "Connect attempt cancelled by user"
+      )
       promise.resolve(true)
     }
 
     OnDestroy {
       stopScanInternal(cancelPendingScan = true)
+      clearConnectionRequest(
+        rejectPending = true,
+        rejectionCode = "MODULE_DESTROYED",
+        rejectionMessage = "Wi-Fi scanner module was destroyed"
+      )
     }
+  }
+
+  private fun isPendingConnection(promise: Promise): Boolean =
+    synchronized(connectionLock) { pendingConnectPromise === promise }
+
+  private fun clearConnectionRequest(
+    expectedCallback: ConnectivityManager.NetworkCallback? = null,
+    expectedPromise: Promise? = null,
+    rejectPending: Boolean = false,
+    rejectionCode: String = "CONNECT_CANCELLED",
+    rejectionMessage: String = "Connect attempt cancelled by user"
+  ): Promise? {
+    val state = synchronized(connectionLock) {
+      if (
+        (expectedCallback != null && activeNetworkCallback !== expectedCallback) ||
+        (expectedPromise != null && pendingConnectPromise !== expectedPromise)
+      ) return null
+
+      val current = Triple(pendingConnectPromise, activeNetworkCallback, activeConnectivityManager)
+      pendingConnectPromise = null
+      activeNetworkCallback = null
+      activeConnectivityManager = null
+      current
+    }
+
+    val (pendingPromise, callback, connectivityManager) = state
+    if (callback != null && connectivityManager != null) {
+      try {
+        connectivityManager.unregisterNetworkCallback(callback)
+      } catch (_: IllegalArgumentException) {
+        sendNativeLog("DEBUG", "Network callback was already unregistered", null)
+      } catch (error: Exception) {
+        sendNativeLog(
+          "WARN",
+          "Unable to unregister Wi-Fi network callback: ${error.message ?: error}",
+          null
+        )
+      }
+    }
+    if (rejectPending) pendingPromise?.reject(rejectionCode, rejectionMessage, null)
+    return pendingPromise
   }
 
   private fun hasPermission(permission: String): Boolean =
     ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
-
-  private fun hasWriteSettingsPermission(): Boolean =
-    Settings.System.canWrite(context)
-
-  private fun requestWriteSettingsPermission() {
-    val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
-      data = Uri.parse("package:${context.packageName}")
-      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    try {
-      context.startActivity(intent)
-      sendNativeLog("DEBUG", "WRITE_SETTINGS settings activity launched", null)
-    } catch (error: Exception) {
-      sendNativeLog("ERROR", "Unable to launch WRITE_SETTINGS settings activity: ${error.message ?: error}", null)
-    }
-  }
 
   private fun ensureCanScan() {
     check(wifiManager.isWifiEnabled) { "Wi-Fi is disabled" }
@@ -560,36 +589,46 @@ class WifiScannerModule : Module() {
     val permissionsManager = appContext.permissions
     if (permissionsManager == null) {
       sendNativeLog("ERROR", "requestNearbyPermissionIfRequired: permissions manager unavailable", null)
-      promise.reject("PERMISSIONS_UNAVAILABLE", "Expo Permissions manager is unavailable", null)
+      if (clearConnectionRequest(expectedPromise = promise) === promise) {
+        promise.reject("PERMISSIONS_UNAVAILABLE", "Expo Permissions manager is unavailable", null)
+      }
       return
     }
 
     try {
       permissionsManager.askForPermissions(
         PermissionsResponseListener { results ->
-          val granted =
-            results[Manifest.permission.NEARBY_WIFI_DEVICES]?.status == PermissionsStatus.GRANTED
-          sendNativeLog(
-            "DEBUG",
-            "requestNearbyPermissionIfRequired callback: granted=$granted",
-            null
-          )
-          if (granted) {
-            onGranted()
-          } else {
-            sendNativeLog("WARN", "requestNearbyPermissionIfRequired: permission denied by user", null)
-            promise.reject(
-              "PERMISSION_DENIED",
-              "NEARBY_WIFI_DEVICES permission is required to manage Wi-Fi connections",
+          if (isPendingConnection(promise)) {
+            val granted =
+              results[Manifest.permission.NEARBY_WIFI_DEVICES]?.status == PermissionsStatus.GRANTED
+            sendNativeLog(
+              "DEBUG",
+              "requestNearbyPermissionIfRequired callback: granted=$granted",
               null
             )
+            if (granted) {
+              onGranted()
+            } else {
+              sendNativeLog("WARN", "requestNearbyPermissionIfRequired: permission denied by user", null)
+              if (clearConnectionRequest(expectedPromise = promise) === promise) {
+                promise.reject(
+                  "PERMISSION_DENIED",
+                  "NEARBY_WIFI_DEVICES permission is required to manage Wi-Fi connections",
+                  null
+                )
+              }
+            }
+          } else {
+            sendNativeLog("DEBUG", "Ignoring stale nearby Wi-Fi permission result", null)
           }
         },
         Manifest.permission.NEARBY_WIFI_DEVICES
       )
     } catch (error: Exception) {
       sendNativeLog("ERROR", "Unable to request nearby Wi-Fi permission: ${error.message ?: error}", null)
-      promise.reject("PERMISSION_REQUEST_FAILED", error.message ?: "Unable to request nearby Wi-Fi permission", error)
+      if (clearConnectionRequest(expectedPromise = promise) === promise) {
+        promise.reject("PERMISSION_REQUEST_FAILED", error.message ?: "Unable to request nearby Wi-Fi permission", error)
+      }
     }
   }
 

@@ -299,8 +299,9 @@ export function connectToNetwork(options: ConnectionOptions): Promise<Connection
   }
   const native = requireNative();
   const nativePromise = native.connectToNetwork(options);
+  let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
   const timeoutPromise = new Promise<never>((_resolve, reject) => {
-    setTimeout(() => {
+    timeoutHandle = setTimeout(() => {
       console.log('[wifi-scanner.native] connectToNetwork timeout:', {
         ssid: options.ssid,
         traceId: options.traceId,
@@ -308,6 +309,9 @@ export function connectToNetwork(options: ConnectionOptions): Promise<Connection
         timeoutMs,
       });
       reject(new Error(`CONNECT_TIMEOUT: no result from native within ${timeoutMs}ms`));
+      void native.cancelConnectToNetwork().catch((cancelError: unknown) => {
+        console.error('[wifi-scanner.native] cancel after connection timeout failed:', cancelError);
+      });
     }, timeoutMs);
   });
   return Promise.race([nativePromise, timeoutPromise])
@@ -328,6 +332,9 @@ export function connectToNetwork(options: ConnectionOptions): Promise<Connection
         error: err instanceof Error ? err.message : String(err),
       });
       throw err;
+    })
+    .finally(() => {
+      if (timeoutHandle !== undefined) clearTimeout(timeoutHandle);
     });
 }
 

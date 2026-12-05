@@ -23,7 +23,6 @@
         "ACCESS_WIFI_STATE",
         "CHANGE_WIFI_STATE",
         "CHANGE_NETWORK_STATE",
-        "WRITE_SETTINGS",
         "ACCESS_FINE_LOCATION",
         "NEARBY_WIFI_DEVICES"
       ]
