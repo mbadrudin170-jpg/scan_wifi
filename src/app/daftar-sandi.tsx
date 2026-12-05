@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { memo, useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getAllCandidateSsids, getCandidatePasswords } from '@/lib/storage';
@@ -90,7 +90,9 @@ export default function DaftarSandi() {
       <FlashList
         data={daftarSandi}
         keyExtractor={(item, index) => String(index)}
-        renderItem={({ item }) => <Text>{item}</Text>}
+        contentContainerStyle={styles.listContent}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        renderItem={({ item }) => <Text style={styles.itemText}>{item}</Text>}
       />
     </SafeAreaView>
   );
@@ -120,6 +122,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 0,
     gap: 4,
+  },
+  listContent: {
+    padding: 16,
+    gap: 8,
+  },
+  itemText: {
+    fontSize: 16,
+    color: '#000000',
+  },
+  separator: {
+    height: 1,
+    backgroundColor: '#d0d0d0',
   },
   teks: {
     color: '#000000',
