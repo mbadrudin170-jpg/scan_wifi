@@ -5,8 +5,9 @@ import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
-import { getAllCandidateSsids, getCandidatePasswords } from '@/lib/storage';
+import { getCandidatePasswords } from '@/lib/storage';
 import { useSandiStore } from '@/store/sandi-store';
+import { useWifiStore } from '@/store/wifi-store';
 
 type TombolProps = {
   label: string;
@@ -28,6 +29,7 @@ export default function DaftarSandi() {
   const [daftarSandi, setDaftarSandi] = useState<string[]>([]);
   const [selectedSsid, setSelectedSsid] = useState<string | null>(null);
   const daftarSandiGlobal = useSandiStore((s) => s.daftarSandiGlobal);
+  const loadWifi = useWifiStore((s) => s.load);
   const loadSandiStore = useSandiStore((s) => s.loadSandiStore);
   const setHapusSatuSandiGlobal = useSandiStore((s) => s.setHapusSatuSandiGlobal);
   const hapusSatuSandiSsid = useSandiStore((s) => s.hapusSatuSandiSsid);
@@ -51,12 +53,8 @@ export default function DaftarSandi() {
   console.log({ daftarSandiGlobal, daftarSandi, daftarSsids });
 
   useEffect(() => {
-    const loadSsids = async () => {
-      const ssids = await getAllCandidateSsids();
-      setDaftarSsids(ssids);
-    };
-    void loadSsids();
-  }, []);
+    loadWifi;
+  }, [loadWifi]);
 
   useEffect(() => {
     const init = async () => {
@@ -121,7 +119,10 @@ export default function DaftarSandi() {
         renderItem={({ item }) => (
           <View style={styles.itemCard}>
             <ThemedText style={styles.itemText}>{item}</ThemedText>
-            <TouchableOpacity onPress={() => deletePassword(selectedSsid, item)} style={styles.deleteButton}>
+            <TouchableOpacity
+              onPress={() => deletePassword(selectedSsid, item)}
+              style={styles.deleteButton}
+            >
               <MaterialIcons name="delete" size={24} color="#dc3545" />
             </TouchableOpacity>
           </View>
