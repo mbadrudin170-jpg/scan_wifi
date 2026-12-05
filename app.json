@@ -33,6 +33,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/with-api33-splash-behavior",
       [
         "expo-splash-screen",
         {
