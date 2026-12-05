@@ -113,6 +113,10 @@ export default function GenerateSandi() {
               <TouchableOpacity
                 style={styles.button}
                 onPress={() => {
+                  if (!sandi.trim()) {
+                    showToast('error', 'Sandi tidak boleh kosong');
+                    return;
+                  }
                   const hasil = prosesDaftarSandi(sandi);
                   setDaftarSandi(hasil);
                 }}
