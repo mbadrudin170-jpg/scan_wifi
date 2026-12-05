@@ -1,7 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
-import * as SecureStore from 'expo-secure-store';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
@@ -13,9 +12,52 @@ import { WebBadge } from '@/components/web-badge';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { filterSandiMinPanjang, parseStringArray } from '@/lib/pembuat-sandi';
-import { GLOBAL_CANDIDATES_KEY } from '@/lib/storage';
+import {
+  getAllCandidateSsids,
+  getCandidatePasswords,
+  getGlobalCandidatePasswords,
+  getFailedPasswords,
+  saveCandidatePasswords,
+  saveCandidateSsid,
+  saveFailedPasswords,
+} from '@/lib/storage';
 import { showToast } from '@/lib/toast';
 import { useSandiStore } from '@/store/sandi-store';
+
+type BackupSemuaData = {
+  version: number;
+  global: string[];
+  candidatesBySsid: Record<string, string[]>;
+  failedBySsid: Record<string, string[]>;
+  ssids: string[];
+};
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+function isStringRecord(value: unknown): value is Record<string, string[]> {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  return Object.values(value).every(isStringArray);
+}
+
+function isBackupSemuaData(value: unknown): value is BackupSemuaData {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  if (!('version' in value) || !('global' in value) || !('candidatesBySsid' in value) || !('failedBySsid' in value) || !('ssids' in value)) {
+    return false;
+  }
+  return (
+    typeof value.version === 'number' &&
+    isStringArray(value.global) &&
+    isStringRecord(value.candidatesBySsid) &&
+    isStringRecord(value.failedBySsid) &&
+    isStringArray(value.ssids)
+  );
+}
 
 export default function BackupScreen() {
   const safeAreaInsets = useSafeAreaInsets();
@@ -45,18 +87,79 @@ export default function BackupScreen() {
     },
   });
 
+  const buatCadanganSemuaData = async (): Promise<string> => {
+    const global = await getGlobalCandidatePasswords();
+    const ssids = await getAllCandidateSsids();
+    const candidatesBySsid: Record<string, string[]> = {};
+    const failedBySsid: Record<string, string[]> = {};
+
+    for (const ssid of ssids) {
+      candidatesBySsid[ssid] = await getCandidatePasswords(ssid);
+      failedBySsid[ssid] = await getFailedPasswords(ssid);
+    }
+
+    const backup: BackupSemuaData = {
+      version: 2,
+      global,
+      candidatesBySsid,
+      failedBySsid,
+      ssids,
+    };
+
+    return JSON.stringify(backup, null, 2);
+  };
+
   const handleExport = async () => {
     setExporting(true);
     try {
-      const raw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
-      if (!raw) {
-        return;
-      }
+      const raw = await buatCadanganSemuaData();
       await Clipboard.setStringAsync(raw);
     } catch (err) {
       showToast('error', 'Gagal', err instanceof Error ? err.message : String(err));
     } finally {
       setExporting(false);
+    }
+  };
+
+  const imporCadangan = async (content: string) => {
+    const parsed: unknown = JSON.parse(content);
+
+    if (Array.isArray(parsed) && parsed.every((item) => typeof item === 'string')) {
+      const valid = filterSandiMinPanjang(parsed);
+      await setTambahSandiGlobal(valid);
+      return;
+    }
+
+    if (!isBackupSemuaData(parsed)) {
+      throw new Error('Format cadangan tidak valid');
+    }
+
+    const validGlobal = filterSandiMinPanjang(parsed.global);
+    await setTambahSandiGlobal(validGlobal);
+
+    const importedSsids = new Set<string>([
+      ...Object.keys(parsed.candidatesBySsid),
+      ...Object.keys(parsed.failedBySsid),
+      ...parsed.ssids,
+    ]);
+
+    for (const ssid of importedSsids) {
+      await saveCandidateSsid(ssid);
+    }
+
+    for (const [ssid, passwords] of Object.entries(parsed.candidatesBySsid)) {
+      if (!isStringArray(passwords)) continue;
+      const valid = filterSandiMinPanjang(passwords);
+      const existing = await getCandidatePasswords(ssid);
+      const merged = Array.from(new Set([...existing, ...valid]));
+      await saveCandidatePasswords(ssid, merged);
+    }
+
+    for (const [ssid, passwords] of Object.entries(parsed.failedBySsid)) {
+      if (!isStringArray(passwords)) continue;
+      const existing = await getFailedPasswords(ssid);
+      const merged = Array.from(new Set([...existing, ...passwords]));
+      await saveFailedPasswords(ssid, merged);
     }
   };
 
@@ -66,15 +169,8 @@ export default function BackupScreen() {
     }
     setImporting(true);
     try {
-      const parsed = parseStringArray(jsonText);
-      if (parsed.length === 0) {
-        return;
-      }
-
-      const valid = filterSandiMinPanjang(parsed);
-      await setTambahSandiGlobal(valid);
+      await imporCadangan(jsonText);
       setJsonText('');
-      console.log({ parsed, valid, daftarSandiGlobal });
     } catch (err) {
       showToast('error', 'Gagal', err instanceof Error ? err.message : String(err));
     } finally {
@@ -84,10 +180,7 @@ export default function BackupScreen() {
   const handleDownload = async () => {
     setExporting(true);
     try {
-      const raw = await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY);
-      if (!raw) {
-        return;
-      }
+      const raw = await buatCadanganSemuaData();
       const fileName = `cadangan-sandi-${new Date().toISOString().slice(0, 10)}.json`;
       const fileUri = `${FileSystem.documentDirectory}${fileName}`;
       await FileSystem.writeAsStringAsync(fileUri, raw, { encoding: FileSystem.EncodingType.UTF8 });
@@ -124,12 +217,8 @@ export default function BackupScreen() {
       const content = await FileSystem.readAsStringAsync(asset.uri, {
         encoding: FileSystem.EncodingType.UTF8,
       });
-      const parsed = parseStringArray(content);
-      if (parsed.length === 0) {
-        return;
-      }
-      const valid = filterSandiMinPanjang(parsed);
-      await setTambahSandiGlobal(valid);
+      await imporCadangan(content);
+      showToast('success', 'Berhasil', 'Cadangan berhasil diimpor');
     } catch (err) {
       showToast('error', 'Gagal', err instanceof Error ? err.message : String(err));
     } finally {
@@ -143,15 +232,7 @@ export default function BackupScreen() {
     }
     setImporting(true);
     try {
-      const parsed = parseStringArray(jsonText);
-      if (parsed.length === 0) {
-        return;
-      }
-      const valid = filterSandiMinPanjang(parsed);
-      const existing = parseStringArray(await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY));
-      const gabungan = [...existing, ...valid];
-      const unik = Array.from(new Set(gabungan));
-      await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
+      await imporCadangan(jsonText);
       setJsonText('');
     } catch (err) {
       showToast('error', 'Gagal', err instanceof Error ? err.message : String(err));
