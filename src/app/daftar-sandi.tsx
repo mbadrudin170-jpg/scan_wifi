@@ -6,10 +6,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { getAllCandidateSsids, getCandidatePasswords } from '@/lib/storage';
-import { hapusSatuSandiGlobal, removeCandidatePassword } from '@/lib/storage/candidate';
+import { hapusSatuSandiSsid } from '@/lib/storage/candidate';
 import { useSandiStore } from '@/store/sandi-store';
 
 const deletePassword = (ssid: string | null, password: string) => {
+  const setHapusSatuSandiGlobal = useSandiStore((s) => s.setHapusSatuSandiGlobal);
   Alert.alert('Hapus sandi', `Hapus "${password}"?`, [
     { text: 'Batal', style: 'cancel' },
     {
@@ -17,9 +18,9 @@ const deletePassword = (ssid: string | null, password: string) => {
       style: 'destructive',
       onPress: async () => {
         if (ssid) {
-          await removeCandidatePassword(ssid, password);
+          await hapusSatuSandiSsid(ssid, password);
         } else {
-          await hapusSatuSandiGlobal(password);
+          await setHapusSatuSandiGlobal(password);
         }
       },
     },
