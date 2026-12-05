@@ -1,3 +1,4 @@
+import { FlashList } from '@shopify/flash-list';
 import * as Clipboard from 'expo-clipboard';
 import { hasServicesEnabledAsync } from 'expo-location';
 import * as SecureStore from 'expo-secure-store';
@@ -6,7 +7,6 @@ import {
   ActivityIndicator,
   AppState,
   AppStateStatus,
-  FlatList,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -1077,7 +1077,7 @@ export default function HomeScreen() {
             </ThemedText>
           )}
 
-          <FlatList
+          <FlashList
             data={networks}
             keyExtractor={(item) => item.bssid || item.ssid}
             scrollEnabled={false}
