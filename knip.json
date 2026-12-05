@@ -1,20 +1,9 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": [
-    "src/app/_layout.tsx",
-    "src/app/index.tsx",
-    "src/app/*.tsx"
-  ],
-  "project": [
-    "src/**/*.{ts,tsx}",
-    "modules/wifi-scanner/index.js"
-  ],
+  "entry": ["src/app/_layout.tsx", "src/app/index.tsx"],
+  "project": ["src/**/*.{ts,tsx}"],
   "ignore": [
     "referensi_github/**",
-    "node_modules/**",
-    "dist/**",
-    "build/**",
-    ".expo/**",
     "modules/**/*.kt",
     "modules/**/*.gradle",
     "scripts/**",
