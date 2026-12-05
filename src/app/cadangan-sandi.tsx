@@ -129,10 +129,7 @@ export default function BackupScreen() {
         return;
       }
       const valid = filterSandiMinPanjang(parsed);
-      const existing = parseStringArray(await SecureStore.getItemAsync(GLOBAL_CANDIDATES_KEY));
-      const gabungan = [...existing, ...valid];
-      const unik = Array.from(new Set(gabungan));
-      await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(unik));
+      await setTambahSandiGlobal(valid);
     } catch (err) {
       showToast('error', 'Gagal', err instanceof Error ? err.message : String(err));
     } finally {
