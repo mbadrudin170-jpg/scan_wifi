@@ -956,7 +956,6 @@ export default function HomeScreen() {
     );
   }
 
-
   return (
     <ThemedView style={styles.container}>
       <KeyboardAvoidingView behavior="padding" style={styles.keyboardAvoiding}>
