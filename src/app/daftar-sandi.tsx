@@ -1,4 +1,4 @@
-import { FlashList } from '@shopify/flash-list';
+import { LegendList } from '@legendapp/list/react-native';
 import { memo, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -91,7 +91,7 @@ export default function DaftarSandi() {
           />
         ))}
       </ScrollView>
-      <FlashList
+      <LegendList
         data={daftarSandi}
         keyExtractor={(index) => String(index)}
         contentContainerStyle={styles.listContent}
