@@ -11,15 +11,12 @@ export interface WifiModel {
 interface WifiState {
   load: boolean;
   daftarWifi: WifiModel[];
-  setDaftarWifi: (daftar: WifiModel[]) => void;
   loadFromDatabase: () => void;
 }
 
 export const useWifiStore = create<WifiState>((set) => ({
   load: false,
   daftarWifi: [],
-
-  setDaftarWifi: (daftar) => set({ daftarWifi: daftar }),
 
   loadFromDatabase: () => {
     const networks = getAllWifiNetworks();
