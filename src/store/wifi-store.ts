@@ -1,5 +1,5 @@
 // src/store/wifi-store.ts
-import { ambilWifiTersimpan } from '@/db/wifi-repo';
+import { ambilWifiTersimpan, tambahWifiTerdaftar } from '@/db/wifi-repo';
 import { create } from 'zustand';
 
 export interface WifiModel {
@@ -12,16 +12,21 @@ interface WifiState {
   load: boolean;
   daftarWifi: WifiModel[];
   loadWifi: () => void;
+  tambahWifi: (wifi: WifiModel) => void;
 }
 
-export const useWifiStore = create<WifiState>((set) => ({
+export const useWifiStore = create<WifiState>((set, get) => ({
   load: false,
   daftarWifi: [],
 
+  tambahWifi(wifi) {
+    tambahWifiTerdaftar(wifi);
+  },
   loadWifi: () => {
+    if (get().load) return;
     try {
       const networks = ambilWifiTersimpan();
-      set({ daftarWifi: networks });
+      set({ load: true, daftarWifi: networks });
     } catch (e) {
       console.error({ e });
     }
