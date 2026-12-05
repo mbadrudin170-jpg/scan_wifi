@@ -9,13 +9,9 @@
     "scripts/**",
     "docs/**",
     ".github/**",
-    "*.config.*",
     "*.d.ts"
   ],
   "ignoreDependencies": [
-    "@types/node",
-    "@types/react",
-    "typescript",
     "@typescript-eslint/eslint-plugin",
     "@typescript-eslint/parser",
     "eslint-plugin-import"

@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { getAllCandidateSsids, getCandidatePasswords } from '@/lib/storage';
 import { useSandiStore } from '@/store/sandi-store';
+import { MaterialIcons } from '@expo/vector-icons';
 
 type TombolProps = {
   label: string;
@@ -101,6 +102,9 @@ export default function DaftarSandi() {
         renderItem={({ item }) => (
           <View style={styles.itemCard}>
             <ThemedText style={styles.itemText}>{item}</ThemedText>
+            <TouchableOpacity>
+              <MaterialIcons />
+            </TouchableOpacity>
           </View>
         )}
       />
