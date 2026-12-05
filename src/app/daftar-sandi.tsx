@@ -95,6 +95,9 @@ export default function DaftarSandi() {
         data={daftarSandi}
         keyExtractor={(index) => String(index)}
         contentContainerStyle={styles.listContent}
+        ListEmptyComponent={
+          <ThemedText style={styles.emptyText}>Belum ada sandi tersimpan.</ThemedText>
+        }
         renderItem={({ item }) => (
           <View style={styles.itemCard}>
             <ThemedText style={styles.itemText}>{item}</ThemedText>
@@ -137,6 +140,11 @@ const styles = StyleSheet.create({
   itemText: {
     fontSize: 16,
     color: '#000000',
+  },
+  emptyText: {
+    textAlign: 'center',
+    color: '#666666',
+    fontSize: 14,
   },
   itemCard: {
     backgroundColor: '#f2f2f2',
