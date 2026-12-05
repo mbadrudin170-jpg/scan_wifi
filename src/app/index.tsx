@@ -377,8 +377,6 @@ export default function HomeScreen() {
 
       const stateBefore = { autoConnecting, connecting, currentTryingIndex };
       setAutoConnecting(true);
-      const failedPasswords = await getFailedPasswords(selectedNetwork.bssid);
-      const failedSet = new Set(failedPasswords);
       setCurrentTryingIndex(0);
       debugLog('HomeScreen', 'started', {
         function: 'tryConnectWithPasswords',
@@ -386,7 +384,8 @@ export default function HomeScreen() {
         stateBefore,
         stateAfter: { autoConnecting: true, connecting, currentTryingIndex: 0 },
       });
-      setTimeout(() => {
+
+      const timeoutHandle = setTimeout(() => {
         if (
           autoConnectRef.current?.invocationId === invocationId &&
           !cancelAutoConnectRef.current
@@ -395,6 +394,30 @@ export default function HomeScreen() {
           void cancelAutoConnect();
         }
       }, autoConnectTimeout);
+
+      let failedPasswords: string[] = [];
+      try {
+        failedPasswords = await getFailedPasswords(selectedNetwork.bssid);
+      } catch (err) {
+        debugLog('HomeScreen', 'failed', {
+          function: 'getFailedPasswords',
+          parentInvocationId: invocationId,
+          reason: err instanceof Error ? err.message : String(err),
+          fallback: 'continue_without_failed_password_cache',
+        });
+        console.warn('[HomeScreen] getFailedPasswords failed; continuing without cache:', err);
+      }
+      const failedSet = new Set(failedPasswords);
+      if (cancelAutoConnectRef.current || autoConnectRef.current?.invocationId !== invocationId) {
+        clearTimeout(timeoutHandle);
+        setAutoConnecting(false);
+        setConnecting(false);
+        if (autoConnectRef.current?.invocationId === invocationId) {
+          autoConnectInvocationId = null;
+          autoConnectRef.current = null;
+        }
+        return;
+      }
       let lastResult: ConnectionOutcome | null = null;
       for (let i = 0; i < passwords.length; i++) {
         if (Boolean(cancelAutoConnectRef.current)) {
@@ -469,7 +492,7 @@ export default function HomeScreen() {
           setConnectResult(result);
           lastResult = result;
 
-          if (result.status === 'connected' || result.status === 'presented') {
+          if (result.status === 'connected') {
             console.log('[HomeScreen] connection succeeded with password index=', i);
             debugLog('HomeScreen', 'completed', {
               function: 'tryConnectWithPasswords',
@@ -490,6 +513,7 @@ export default function HomeScreen() {
               status: 'connected_saved',
               successIteration: i,
             });
+            clearTimeout(timeoutHandle);
             autoConnectInvocationId = null;
             autoConnectRef.current = null;
             return;
@@ -749,7 +773,7 @@ export default function HomeScreen() {
       autoConnectRef.current = null;
     }
     const passwords = await getGlobalCandidatePasswords();
-    console.log('[HomeScreen] handleConnectAuto candidate passwords:', passwords);
+    console.log('[HomeScreen] handleConnectAuto candidate password count:', passwords.length);
     debugLog('HomeScreen', 'completed', {
       function: 'getGlobalCandidatePasswords',
       parentInvocationId: invocationId,
@@ -896,10 +920,20 @@ export default function HomeScreen() {
   }, []);
 
   useEffect(() => {
-    console.log('[HomeScreen] useEffect: running initial setup');
-    void requestPermissions();
-    void loadCapability();
-    void loadCurrentNetwork();
+    let cancelled = false;
+
+    const initialize = async () => {
+      console.log('[HomeScreen] useEffect: running initial setup');
+      await requestPermissions();
+      if (cancelled) return;
+
+      await Promise.all([loadCapability(), loadCurrentNetwork()]);
+    };
+
+    void initialize();
+    return () => {
+      cancelled = true;
+    };
   }, [requestPermissions, loadCapability, loadCurrentNetwork]);
 
   useEffect(() => {
