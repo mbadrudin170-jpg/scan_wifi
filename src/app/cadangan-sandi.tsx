@@ -247,7 +247,10 @@ export default function BackupScreen() {
   };
 
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}>
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={{ flex: 1, paddingHorizontal: Spacing.one }}
+    >
       <ScrollView
         style={[styles.scrollView, { backgroundColor: theme.background }, contentPlatformStyle]}
         contentInset={insets}
