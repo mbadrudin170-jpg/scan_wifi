@@ -1,12 +1,26 @@
+import { MaterialIcons } from '@expo/vector-icons';
 import { FlashList } from '@shopify/flash-list';
 import { memo, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, View, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { getAllCandidateSsids, getCandidatePasswords } from '@/lib/storage';
+import { removeCandidatePassword, removeGlobalCandidatePassword } from '@/lib/storage/candidate';
 import { useSandiStore } from '@/store/sandi-store';
-import { MaterialIcons } from '@expo/vector-icons';
+
+const deletePassword = (ssid: string | null, password: string) => {
+  Alert.alert('Hapus sandi', `Hapus "${password}"?`, [
+    { text: 'Batal', style: 'cancel' },
+    { text: 'Hapus', style: 'destructive', onPress: async () => {
+      if (ssid) {
+        await removeCandidatePassword(ssid, password);
+      } else {
+        await removeGlobalCandidatePassword(password);
+      }
+    }},
+  ]);
+};
 
 type TombolProps = {
   label: string;
@@ -102,8 +116,8 @@ export default function DaftarSandi() {
         renderItem={({ item }) => (
           <View style={styles.itemCard}>
             <ThemedText style={styles.itemText}>{item}</ThemedText>
-            <TouchableOpacity>
-              <MaterialIcons />
+            <TouchableOpacity onPress={() => deletePassword(selectedSsid, item)}>
+              <MaterialIcons name="delete" size={24} color="#dc3545" />
             </TouchableOpacity>
           </View>
         )}

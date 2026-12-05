@@ -59,6 +59,12 @@ export async function addCandidatePassword(ssid: string, password: string) {
   }
 }
 
+export async function removeCandidatePassword(ssid: string, password: string) {
+  const existing = await getCandidatePasswords(ssid);
+  const updated = existing.filter((p) => p !== password);
+  await saveCandidatePasswords(ssid, updated);
+}
+
 export async function saveCandidateSsid(ssid: string) {
   console.log('[storage.candidate] saveCandidateSsid called:', { ssid });
   const existing = await getAllCandidateSsids();

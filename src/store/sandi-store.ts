@@ -17,6 +17,7 @@ interface SandiState {
   setSsid: (ssid: string) => void;
   setDaftarSandi: (daftar: string[]) => void;
   setTambahSandiGlobal: (dg: string[]) => Promise<void>;
+  hapusSandiGlobal: () => void;
   setDaftarWifi: (daftar: WifiNetwork[]) => void;
   generateSandi: () => void;
   generateDaftarSandi: () => void;
@@ -37,7 +38,7 @@ export const useSandiStore = create<SandiState>((set, get) => ({
     await saveGlobalCandidatePasswords(merged);
     set({ daftarSandiGlobal: merged });
   },
-
+  hapusSandiGlobal() {},
   setSsid: (ssid) => set({ ssid }),
   setDaftarSandi: (daftarSandi) => set({ daftarSandi }),
   setDaftarWifi(daftar) {
