@@ -1,14 +1,17 @@
 // src/db/wifi-repo.ts
-import { getDatabase } from './sqlite';
 import type { WifiModel } from '@/store/wifi-store';
+import { getDatabase } from './sqlite';
 
 function rowToWifiModel(row: unknown): WifiModel | null {
   if (
     row !== null &&
     typeof row === 'object' &&
-    'id' in row && typeof (row as Record<string, unknown>).id === 'string' &&
-    'ssid' in row && typeof (row as Record<string, unknown>).ssid === 'string' &&
-    'bssid' in row && typeof (row as Record<string, unknown>).bssid === 'string'
+    'id' in row &&
+    typeof (row as Record<string, unknown>).id === 'string' &&
+    'ssid' in row &&
+    typeof (row as Record<string, unknown>).ssid === 'string' &&
+    'bssid' in row &&
+    typeof (row as Record<string, unknown>).bssid === 'string'
   ) {
     return {
       id: (row as Record<string, unknown>).id as string,
@@ -19,12 +22,10 @@ function rowToWifiModel(row: unknown): WifiModel | null {
   return null;
 }
 
-export function getAllWifiNetworks(): WifiModel[] {
+export function ambilWifiTersimpan(): WifiModel[] {
   const db = getDatabase();
   try {
-    const rows: unknown = db.getAllSync(
-      'SELECT id, ssid, bssid FROM wifi_networks ORDER BY ssid'
-    );
+    const rows: unknown = db.getAllSync('SELECT id, ssid, bssid FROM wifi_networks ORDER BY ssid');
     if (!Array.isArray(rows)) return [];
     return rows.map(rowToWifiModel).filter((w): w is WifiModel => w !== null);
   } catch (error) {
@@ -33,19 +34,20 @@ export function getAllWifiNetworks(): WifiModel[] {
   }
 }
 
-export function insertWifiNetwork(wifi: WifiModel): void {
+export function tambahWifiTerdaftar(wifi: WifiModel): void {
   const db = getDatabase();
   try {
-    db.runSync(
-      `INSERT OR REPLACE INTO wifi_networks (id, ssid, bssid) VALUES (?, ?, ?)`,
-      [wifi.id, wifi.ssid, wifi.bssid]
-    );
+    db.runSync(`INSERT OR REPLACE INTO wifi_networks (id, ssid, bssid) VALUES (?, ?, ?)`, [
+      wifi.id,
+      wifi.ssid,
+      wifi.bssid,
+    ]);
   } catch (error) {
     console.error('[wifi-repo] Gagal insertWifiNetwork:', error);
   }
 }
 
-export function clearWifiNetworks(): void {
+export function hapusWifiTersimpan(): void {
   const db = getDatabase();
   try {
     db.runSync('DELETE FROM wifi_networks');

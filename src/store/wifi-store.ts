@@ -1,5 +1,5 @@
 // src/store/wifi-store.ts
-import { getAllWifiNetworks } from '@/db/wifi-repo';
+import { ambilWifiTersimpan } from '@/db/wifi-repo';
 import { create } from 'zustand';
 
 export interface WifiModel {
@@ -19,7 +19,7 @@ export const useWifiStore = create<WifiState>((set) => ({
   daftarWifi: [],
 
   loadWifi: () => {
-    const networks = getAllWifiNetworks();
+    const networks = ambilWifiTersimpan();
     set({ daftarWifi: networks });
   },
 }));
