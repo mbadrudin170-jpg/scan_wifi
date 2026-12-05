@@ -416,10 +416,8 @@ export default function HomeScreen() {
         setAutoConnecting(false);
         setConnecting(false);
         if (autoConnectRef.current?.invocationId === invocationId) {
-          if (autoConnectRef.current?.invocationId === invocationId) {
-            autoConnectInvocationId = null;
-            autoConnectRef.current = null;
-          }
+          autoConnectInvocationId = null;
+          autoConnectRef.current = null;
         }
         return;
       }
