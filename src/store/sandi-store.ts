@@ -41,13 +41,13 @@ export const useSandiStore = create<SandiState>((set, get) => ({
     set({ daftarSandiGlobal: existing });
   },
   tambahSandiGlobal: async (dg) => {
-    const existing = await getGlobalCandidatePasswords();
+    const existing = get().daftarSandiGlobal;
     const merged = Array.from(new Set([...existing, ...dg]));
     await simpanSandiGlobal(merged);
     set({ daftarSandiGlobal: merged });
   },
   setHapusSatuSandiGlobal: async (pwd) => {
-    const existing = await getGlobalCandidatePasswords();
+    const existing = get().daftarSandiGlobal;
     const updated = existing.filter((p) => p !== pwd);
     await simpanSandiGlobal(updated);
     set({ daftarSandiGlobal: updated });
