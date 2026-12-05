@@ -6,6 +6,7 @@ export interface WifiModel {
   id: string;
   ssid: string;
   bssid: string;
+  sandi: string;
 }
 
 interface WifiState {

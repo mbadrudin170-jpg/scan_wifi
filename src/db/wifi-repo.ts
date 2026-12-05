@@ -11,12 +11,15 @@ function rowToWifiModel(row: unknown): WifiModel | null {
     'ssid' in row &&
     typeof (row as Record<string, unknown>).ssid === 'string' &&
     'bssid' in row &&
-    typeof (row as Record<string, unknown>).bssid === 'string'
+    typeof (row as Record<string, unknown>).bssid === 'string' &&
+    'sandi' in row &&
+    typeof (row as Record<string, unknown>).sandi === 'string'
   ) {
     return {
       id: (row as Record<string, unknown>).id as string,
       ssid: (row as Record<string, unknown>).ssid as string,
       bssid: (row as Record<string, unknown>).bssid as string,
+      sandi: (row as Record<string, unknown>).sandi as string,
     };
   }
   return null;
