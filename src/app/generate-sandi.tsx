@@ -1,8 +1,9 @@
 import { FlashList } from '@shopify/flash-list';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { prosesDaftarSandi } from '@/lib/pembuat-sandi';
 import {
@@ -35,7 +36,7 @@ const WifiItem = ({ item, onPress, isSelected }: WifiItemProps) => (
       isSelected ? { borderColor: '#db1a1a', borderWidth: 2 } : undefined,
     ]}
   >
-    <Text>{item.ssid}</Text>
+    <ThemedText>{item.ssid}</ThemedText>
   </TouchableOpacity>
 );
 
@@ -66,7 +67,7 @@ export default function GenerateSandi() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
+    <SafeAreaView style={{ flex: 1 }} edges={['top', 'right', 'left']}>
       <FlashList
         style={styles.listWifi}
         data={daftarWifi}
@@ -90,7 +91,7 @@ export default function GenerateSandi() {
                 ]}
                 onPress={() => setTabOpsi(OpsiGenerate.Global)}
               >
-                <Text style={styles.tombolOpsiText}>Global</Text>
+                <ThemedText style={styles.tombolOpsiText}>Global</ThemedText>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[
@@ -99,7 +100,7 @@ export default function GenerateSandi() {
                 ]}
                 onPress={() => setTabOpsi(OpsiGenerate.Ssid)}
               >
-                <Text style={styles.tombolOpsiText}>SSID</Text>
+                <ThemedText style={styles.tombolOpsiText}>SSID</ThemedText>
               </TouchableOpacity>
             </View>
             <View>
@@ -121,13 +122,13 @@ export default function GenerateSandi() {
                   setDaftarSandi(hasil);
                 }}
               >
-                <Text style={styles.buttonText}>Generate</Text>
+                <ThemedText style={styles.buttonText}>Generate</ThemedText>
               </TouchableOpacity>
             </View>
             <FlashList
               data={dafatrSandi}
               keyExtractor={(index) => String(index)}
-              renderItem={({ item }) => <Text style={styles.hasilSandi}>{item}</Text>}
+              renderItem={({ item }) => <ThemedText style={styles.hasilSandi}>{item}</ThemedText>}
               extraData={dafatrSandi}
             />
             {dafatrSandi.length > 0 && (
@@ -135,7 +136,7 @@ export default function GenerateSandi() {
                 style={styles.buttonSimpan}
                 onPress={handleSimpan}
               >
-                <Text style={styles.buttonText}>Simpan</Text>
+                <ThemedText style={styles.buttonText}>Simpan</ThemedText>
               </TouchableOpacity>
             )}
           </>
@@ -205,14 +206,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     width: '100%',
     marginBottom: 12,
+    gap: 8,
   },
   tombolOpsi: {
+    flex: 1,
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderWidth: 1,
     borderColor: '#ccc',
     borderRadius: 6,
     backgroundColor: '#f9f9f9',
+    alignItems: 'center',
   },
   tombolOpsiText: {
     fontSize: 14,

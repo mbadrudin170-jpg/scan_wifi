@@ -126,6 +126,8 @@ const styles = StyleSheet.create({
   scrollRow: {
     flexGrow: 0,
     paddingVertical: 0,
+    borderBottomWidth: 1,
+    borderBottomColor: '#d0d0d0',
   },
   tombolRow: {
     flexDirection: 'row',
