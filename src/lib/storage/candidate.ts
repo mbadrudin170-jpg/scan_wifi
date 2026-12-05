@@ -37,6 +37,10 @@ export async function removeGlobalCandidatePassword(password: string) {
   await saveGlobalCandidatePasswords(updated);
 }
 
+export async function removeGlobalCandidatePasswords() {
+  await SecureStore.deleteItemAsync(GLOBAL_CANDIDATES_KEY);
+}
+
 export async function saveCandidatePasswords(ssid: string, passwords: string[]) {
   await SecureStore.setItemAsync(candidatesKey(ssid), JSON.stringify(passwords));
 }
