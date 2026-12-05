@@ -3,20 +3,19 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
+import { Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { WebBadge } from '@/components/web-badge';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { filterSandiMinPanjang, parseStringArray } from '@/lib/pembuat-sandi';
+import { filterSandiMinPanjang } from '@/lib/pembuat-sandi';
 import {
   getAllCandidateSsids,
   getCandidatePasswords,
-  getGlobalCandidatePasswords,
   getFailedPasswords,
+  getGlobalCandidatePasswords,
   saveCandidatePasswords,
   saveCandidateSsid,
   saveFailedPasswords,
@@ -47,7 +46,13 @@ function isBackupSemuaData(value: unknown): value is BackupSemuaData {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     return false;
   }
-  if (!('version' in value) || !('global' in value) || !('candidatesBySsid' in value) || !('failedBySsid' in value) || !('ssids' in value)) {
+  if (
+    !('version' in value) ||
+    !('global' in value) ||
+    !('candidatesBySsid' in value) ||
+    !('failedBySsid' in value) ||
+    !('ssids' in value)
+  ) {
     return false;
   }
   return (
@@ -248,97 +253,97 @@ export default function BackupScreen() {
         contentInset={insets}
         contentContainerStyle={styles.contentContainer}
       >
-      <ThemedView style={styles.container}>
-        <ThemedView style={styles.titleContainer}>
-          <ThemedText type="subtitle">Cadangan Sandi</ThemedText>
-          <ThemedText style={styles.centerText} themeColor="textSecondary">
-            Ekspor dan impor sandi Wi-Fi yang tersimpan
-          </ThemedText>
-        </ThemedView>
+        <View style={styles.container}>
+          <View style={styles.titleContainer}>
+            <ThemedText type="subtitle">Cadangan Sandi</ThemedText>
+            <ThemedText style={styles.centerText} themeColor="textSecondary">
+              Ekspor dan impor sandi Wi-Fi yang tersimpan
+            </ThemedText>
+          </View>
 
-        <ThemedView style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <ThemedText type="smallBold" style={styles.sectionTitle}>
-            Jumlah sandi tersimpan: {daftarSandiGlobal.length}
-          </ThemedText>
-          <ThemedView style={styles.buttonRow}>
-            <TouchableOpacity
-              style={[styles.button, styles.buttonExport]}
-              disabled={exporting}
-              onPress={handleExport}
-            >
-              <ThemedText type="smallBold" style={styles.buttonText}>
-                {exporting ? 'Mengcopy...' : 'Salin ke Clipboard'}
-              </ThemedText>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.button, styles.buttonDownload]}
-              disabled={exporting}
-              onPress={handleDownload}
-            >
-              <ThemedText type="smallBold" style={styles.buttonText}>
-                {exporting ? 'Mengunduh...' : 'Unduh File'}
-              </ThemedText>
-            </TouchableOpacity>
-          </ThemedView>
-        </ThemedView>
+          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <ThemedText type="smallBold" style={styles.sectionTitle}>
+              Jumlah sandi tersimpan: {daftarSandiGlobal.length}
+            </ThemedText>
+            <View style={styles.buttonRow}>
+              <TouchableOpacity
+                style={[styles.button, styles.buttonExport]}
+                disabled={exporting}
+                onPress={handleExport}
+              >
+                <ThemedText type="smallBold" style={styles.buttonText}>
+                  {exporting ? 'Mengcopy...' : 'Salin ke Clipboard'}
+                </ThemedText>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.button, styles.buttonDownload]}
+                disabled={exporting}
+                onPress={handleDownload}
+              >
+                <ThemedText type="smallBold" style={styles.buttonText}>
+                  {exporting ? 'Mengunduh...' : 'Unduh File'}
+                </ThemedText>
+              </TouchableOpacity>
+            </View>
+          </View>
 
-        <ThemedView style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <ThemedText type="smallBold" style={styles.sectionTitle}>
-            Impor dari Cadangan
-          </ThemedText>
-          <ThemedText type="small" style={styles.hint}>
-            Tempelkan JSON cadangan yang sebelumnya disalin
-          </ThemedText>
-          <TextInput
-            style={[styles.textInput, { backgroundColor: theme.background, color: theme.text }]}
-            placeholder="['sandi1', 'sandi2', 'sandi3']"
-            value={jsonText}
-            onChangeText={setJsonText}
-            multiline
-            numberOfLines={4}
-          />
-          <ThemedView style={styles.buttonRow}>
-            <TouchableOpacity
-              style={[styles.button, styles.buttonImport]}
-              disabled={importing}
-              onPress={handleImport}
-            >
-              <ThemedText type="smallBold" style={styles.buttonText}>
-                {importing ? 'Mengimpor...' : 'Impor'}
-              </ThemedText>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.button, styles.buttonUpload]}
-              disabled={importing}
-              onPress={handleUpload}
-            >
-              <ThemedText type="smallBold" style={styles.buttonText}>
-                {importing ? 'Mengunggah...' : 'Unggah File'}
-              </ThemedText>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.button, styles.buttonTambah]}
-              disabled={importing}
-              onPress={handleTambahImport}
-            >
-              <ThemedText type="smallBold" style={styles.buttonText}>
-                {importing ? 'Menambahkan...' : 'Tambah Tanpa Menimpa'}
-              </ThemedText>
-            </TouchableOpacity>
-          </ThemedView>
-        </ThemedView>
+          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <ThemedText type="smallBold" style={styles.sectionTitle}>
+              Impor dari Cadangan
+            </ThemedText>
+            <ThemedText type="small" style={styles.hint}>
+              Tempelkan JSON cadangan yang sebelumnya disalin
+            </ThemedText>
+            <TextInput
+              style={[styles.textInput, { backgroundColor: theme.background, color: theme.text }]}
+              placeholder="['sandi1', 'sandi2', 'sandi3']"
+              value={jsonText}
+              onChangeText={setJsonText}
+              multiline
+              numberOfLines={4}
+            />
+            <View style={styles.buttonRow}>
+              <TouchableOpacity
+                style={[styles.button, styles.buttonImport]}
+                disabled={importing}
+                onPress={handleImport}
+              >
+                <ThemedText type="smallBold" style={styles.buttonText}>
+                  {importing ? 'Mengimpor...' : 'Impor'}
+                </ThemedText>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.button, styles.buttonUpload]}
+                disabled={importing}
+                onPress={handleUpload}
+              >
+                <ThemedText type="smallBold" style={styles.buttonText}>
+                  {importing ? 'Mengunggah...' : 'Unggah File'}
+                </ThemedText>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.button, styles.buttonTambah]}
+                disabled={importing}
+                onPress={handleTambahImport}
+              >
+                <ThemedText type="smallBold" style={styles.buttonText}>
+                  {importing ? 'Menambahkan...' : 'Tambah Tanpa Menimpa'}
+                </ThemedText>
+              </TouchableOpacity>
+            </View>
+          </View>
 
-        <ThemedView style={[styles.warningCard, { backgroundColor: '#fff3e0' }]}>
-          <ThemedText type="smallBold" style={styles.warningTitle}>
-            Peringatan Keamanan
-          </ThemedText>
-          <ThemedText type="small" style={styles.warningText}>
-            Cadangan berisi sandi dalam teks biasa (plain text). Jangan membagikannya kepada siapa
-            pun dan segera hapus dari clipboard setelah digunakan.
-          </ThemedText>
-        </ThemedView>
-      </ThemedView>
-      {Platform.OS === 'web' && <WebBadge />}
+          <View style={[styles.warningCard, { backgroundColor: '#fff3e0' }]}>
+            <ThemedText type="smallBold" style={styles.warningTitle}>
+              Peringatan Keamanan
+            </ThemedText>
+            <ThemedText type="small" style={styles.warningText}>
+              Cadangan berisi sandi dalam teks biasa (plain text). Jangan membagikannya kepada siapa
+              pun dan segera hapus dari clipboard setelah digunakan.
+            </ThemedText>
+          </View>
+        </View>
+        {Platform.OS === 'web' && <WebBadge />}
       </ScrollView>
     </SafeAreaView>
   );
@@ -354,13 +359,10 @@ const styles = StyleSheet.create({
   },
   container: {
     maxWidth: MaxContentWidth,
-    flexGrow: 1,
   },
   titleContainer: {
     gap: Spacing.three,
     alignItems: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.six,
   },
   sectionTitle: {
     marginBottom: Spacing.one,
