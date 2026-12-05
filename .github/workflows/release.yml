@@ -56,6 +56,40 @@ jobs:
       - name: Build APK release arm64-v8a
         run: cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
 
+      - name: Collect R8 reports
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p r8-reports
+
+          if [ -d android/app/build/outputs/mapping ]; then
+            find android/app/build/outputs/mapping \
+              -type f \
+              \( -name 'mapping.txt' \
+              -o -name 'usage.txt' \
+              -o -name 'seeds.txt' \
+              -o -name 'configuration.txt' \) \
+              -exec cp --parents {} r8-reports/ \;
+          fi
+
+          echo "### R8 reports" >> "$GITHUB_STEP_SUMMARY"
+          if find r8-reports -type f -print -quit | grep -q .; then
+            find r8-reports -type f -printf '%p (%s bytes)\\n' \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Tidak ada laporan R8 yang ditemukan." \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload R8 reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: r8-reports
+          path: r8-reports/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Cari APK
         run: find android/app/build/outputs/apk -type f -name '*.apk'
 
