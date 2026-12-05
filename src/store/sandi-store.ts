@@ -38,7 +38,6 @@ export const useSandiStore = create<SandiState>((set, get) => ({
   daftarSandiGlobal: [],
   daftarSandiPerSsid: [],
 
-  
   ambilSandiGlobal: async () => {
     const existing = await getGlobalCandidatePasswords();
     set({ daftarSandiGlobal: existing });

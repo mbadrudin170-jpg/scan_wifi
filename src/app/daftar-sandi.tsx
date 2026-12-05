@@ -121,7 +121,7 @@ export default function DaftarSandi() {
         renderItem={({ item }) => (
           <View style={styles.itemCard}>
             <ThemedText style={styles.itemText}>{item}</ThemedText>
-            <TouchableOpacity onPress={() => deletePassword(selectedSsid, item)}>
+            <TouchableOpacity onPress={() => deletePassword(selectedSsid, item)} style={styles.deleteButton}>
               <MaterialIcons name="delete" size={24} color="#dc3545" />
             </TouchableOpacity>
           </View>
@@ -179,6 +179,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     borderWidth: 1,
     borderColor: '#d0d0d0',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  deleteButton: {
+    padding: 4,
   },
   separator: {
     height: 1,
