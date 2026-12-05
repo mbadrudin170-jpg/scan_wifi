@@ -74,7 +74,7 @@ jobs:
 
           echo "### R8 reports" >> "$GITHUB_STEP_SUMMARY"
           if find r8-reports -type f -print -quit | grep -q .; then
-            find r8-reports -type f -printf '%p (%s bytes)\\n' \
+            find r8-reports -type f -printf '%p (%s bytes)\n' \
               | tee -a "$GITHUB_STEP_SUMMARY"
           else
             echo "Tidak ada laporan R8 yang ditemukan." \
