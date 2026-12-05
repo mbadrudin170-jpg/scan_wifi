@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import { buatSandiDariSsid, prosesDaftarSandi } from '@/lib/pembuat-sandi';
-import { getGlobalCandidatePasswords, saveGlobalCandidatePasswords } from '@/lib/storage';
+import { getGlobalCandidatePasswords, simpanSandiGlobal } from '@/lib/storage';
 import { hapusSemuaSandiGlobal } from '@/lib/storage/candidate';
 import { WifiNetwork } from '@/lib/wifi-scanner';
 
@@ -43,13 +43,13 @@ export const useSandiStore = create<SandiState>((set, get) => ({
   tambahSandiGlobal: async (dg) => {
     const existing = await getGlobalCandidatePasswords();
     const merged = Array.from(new Set([...existing, ...dg]));
-    await saveGlobalCandidatePasswords(merged);
+    await simpanSandiGlobal(merged);
     set({ daftarSandiGlobal: merged });
   },
   setHapusSatuSandiGlobal: async (pwd) => {
     const existing = await getGlobalCandidatePasswords();
     const updated = existing.filter((p) => p !== pwd);
-    await saveGlobalCandidatePasswords(updated);
+    await simpanSandiGlobal(updated);
   },
   setHapusSemuaSandiGlobal: async () => {
     await hapusSemuaSandiGlobal();
