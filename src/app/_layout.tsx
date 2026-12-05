@@ -1,3 +1,4 @@
+import { NavigationBar } from 'expo-navigation-bar';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
@@ -41,6 +42,7 @@ export default function TabLayout() {
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <StatusBar barStyle="dark-content" />
+      <NavigationBar style={colorScheme === 'dark' ? 'dark' : 'light'} />
         <AnimatedSplashOverlay />
         <AppTabs />
         <Toaster position="top-center" richColors />
