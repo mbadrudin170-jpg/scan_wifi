@@ -42,7 +42,7 @@ export default function TabLayout() {
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <StatusBar barStyle="dark-content" />
-      <NavigationBar style={colorScheme === 'dark' ? 'dark' : 'light'} />
+        <NavigationBar style={colorScheme === 'dark' ? 'dark' : 'light'} />
         <AnimatedSplashOverlay />
         <AppTabs />
         <Toaster position="top-center" richColors />
