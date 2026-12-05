@@ -1,20 +1,10 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["src/app/_layout.tsx", "src/app/index.tsx"],
-  "project": ["src/**/*.{ts,tsx}"],
-  "ignore": [
-    "referensi_github/**",
-    "modules/**/*.kt",
-    "modules/**/*.gradle",
-    "scripts/**",
-    "docs/**",
-    ".github/**",
-    "*.d.ts"
+  "project": [
+    "**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}"
   ],
-  "ignoreDependencies": [
-    "@typescript-eslint/eslint-plugin",
-    "@typescript-eslint/parser",
-    "eslint-plugin-import"
+  "ignore": [
+    "referensi_github/**"
   ],
   "expo": true,
   "expo-router": true,
