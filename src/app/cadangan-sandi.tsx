@@ -76,7 +76,7 @@ export default function BackupScreen() {
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const daftarSandiGlobal = useSandiStore((s) => s.daftarSandiGlobal);
-  const setTambahSandiGlobal = useSandiStore((s) => s.setTambahSandiGlobal);
+  const setTambahSandiGlobal = useSandiStore((s) => s.tambahSandiGlobal);
   console.log({ daftarSandiGlobal });
 
   const contentPlatformStyle = Platform.select({

@@ -6,12 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { prosesDaftarSandi } from '@/lib/pembuat-sandi';
-import {
-  getCandidatePasswords,
-  getGlobalCandidatePasswords,
-  saveCandidatePasswords,
-  saveGlobalCandidatePasswords,
-} from '@/lib/storage';
+import { getCandidatePasswords, saveCandidatePasswords } from '@/lib/storage';
 import { showToast } from '@/lib/toast';
 import type { WifiNetwork } from '@/lib/wifi-scanner';
 import { useSandiStore } from '@/store/sandi-store';
@@ -42,7 +37,7 @@ const WifiItem = ({ item, onPress, isSelected }: WifiItemProps) => (
 
 export default function GenerateSandi() {
   const daftarWifi = useSandiStore((s) => s.daftarWifi);
-  const setTambahSandiGlobal = useSandiStore((s) => s.setTambahSandiGlobal);
+  const setTambahSandiGlobal = useSandiStore((s) => s.tambahSandiGlobal);
   const [dipilih, setDipilih] = useState<WifiNetwork | undefined>(undefined);
   const [sandi, setSandi] = useState('');
   const [dafatrSandi, setDaftarSandi] = useState<string[]>([]);
@@ -132,10 +127,7 @@ export default function GenerateSandi() {
               extraData={dafatrSandi}
             />
             {dafatrSandi.length > 0 && (
-              <TouchableOpacity
-                style={styles.buttonSimpan}
-                onPress={handleSimpan}
-              >
+              <TouchableOpacity style={styles.buttonSimpan} onPress={handleSimpan}>
                 <ThemedText style={styles.buttonText}>Simpan</ThemedText>
               </TouchableOpacity>
             )}
