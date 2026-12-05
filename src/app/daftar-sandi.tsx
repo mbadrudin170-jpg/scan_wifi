@@ -45,8 +45,8 @@ export default function DaftarSandi() {
   }, [loadSandiStore]);
 
   useEffect(() => {
-    try {
-      const init = async () => {
+    const init = async () => {
+      try {
         const daftar = selectedSsid;
         if (!daftar) {
           setDaftarSandi(daftarSandiGlobal);
@@ -56,12 +56,13 @@ export default function DaftarSandi() {
         const passwords = await getCandidatePasswords(daftar);
         setDaftarSandi(passwords);
         console.log({ passwords });
-      };
-      void init();
-    } catch (error) {
-      console.log('Gagal memuat sandi:', error);
-    }
-  }, []);
+      } catch (error) {
+        console.log('Gagal memuat sandi:', error);
+      }
+    };
+
+    void init();
+  }, [selectedSsid]);
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
