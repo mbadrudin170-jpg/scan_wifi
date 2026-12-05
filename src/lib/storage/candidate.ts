@@ -66,10 +66,14 @@ export async function removeCandidatePassword(ssid: string, password: string) {
 }
 
 export async function saveCandidateSsid(ssid: string) {
+  console.log('[storage.candidate] saveCandidateSsid called:', { ssid });
   const existing = await getAllCandidateSsids();
   if (!existing.includes(ssid)) {
     const updated = [...existing, ssid];
     await SecureStore.setItemAsync(CANDIDATE_SSIDS_KEY, JSON.stringify(updated));
+    console.log('[storage.candidate] saveCandidateSsid saved:', { ssid, count: updated.length });
+  } else {
+    console.log('[storage.candidate] saveCandidateSsid skipped (already exists):', { ssid });
   }
 }
 
@@ -88,19 +92,30 @@ export async function saveFailedPasswords(ssid: string, passwords: string[]) {
 }
 
 export async function getFailedPasswords(ssid: string): Promise<string[]> {
+  console.log('[storage.candidate] getFailedPasswords called:', { ssid });
   const raw = await SecureStore.getItemAsync(failedKey(ssid));
-  if (!raw) return [];
+  if (!raw) {
+    console.log('[storage.candidate] getFailedPasswords: none stored', { ssid });
+    return [];
+  }
   try {
-    return parseStringArray(raw);
+    const result = parseStringArray(raw);
+    console.log('[storage.candidate] getFailedPasswords result:', { ssid, count: result.length });
+    return result;
   } catch {
+    console.warn('[storage.candidate] getFailedPasswords parse failed:', { ssid });
     return [];
   }
 }
 
 export async function addFailedPassword(ssid: string, password: string) {
+  console.log('[storage.candidate] addFailedPassword called:', { ssid, passwordProvided: Boolean(password) });
   const existing = await getFailedPasswords(ssid);
   if (!existing.includes(password)) {
     await saveFailedPasswords(ssid, [password, ...existing]);
+    console.log('[storage.candidate] addFailedPassword saved:', { ssid, failedCount: existing.length + 1 });
+  } else {
+    console.log('[storage.candidate] addFailedPassword skipped (already failed):', { ssid });
   }
 }
 
