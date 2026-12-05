@@ -1,8 +1,9 @@
 import { FlashList } from '@shopify/flash-list';
 import { memo, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ThemedText } from '@/components/themed-text';
 import { getAllCandidateSsids, getCandidatePasswords } from '@/lib/storage';
 import { useSandiStore } from '@/store/sandi-store';
 
@@ -16,7 +17,7 @@ const Tombol = memo(({ label, onPress, selected = false }: TombolProps) => {
   const tombolStyle = selected ? styles.tombolSelected : styles.tombol;
   return (
     <TouchableOpacity style={tombolStyle} onPress={onPress}>
-      <Text style={styles.teks}>{label}</Text>
+      <ThemedText style={[styles.teks, selected && styles.teksSelected]}>{label}</ThemedText>
     </TouchableOpacity>
   );
 });
@@ -94,8 +95,7 @@ export default function DaftarSandi() {
         data={daftarSandi}
         keyExtractor={(index) => String(index)}
         contentContainerStyle={styles.listContent}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-        renderItem={({ item }) => <Text style={styles.itemText}>{item}</Text>}
+        renderItem={({ item }) => <ThemedText style={styles.itemText}>{item}</ThemedText>}
       />
     </SafeAreaView>
   );
@@ -141,5 +141,8 @@ const styles = StyleSheet.create({
   teks: {
     color: '#000000',
     fontSize: 16,
+  },
+  teksSelected: {
+    color: '#ffffff',
   },
 });
