@@ -441,10 +441,8 @@ export default function HomeScreen() {
           setAutoConnecting(false);
           setConnecting(false);
           if (autoConnectRef.current?.invocationId === invocationId) {
-            if (autoConnectRef.current?.invocationId === invocationId) {
-              autoConnectInvocationId = null;
-              autoConnectRef.current = null;
-            }
+            autoConnectInvocationId = null;
+            autoConnectRef.current = null;
           }
           return;
         }
@@ -527,8 +525,10 @@ export default function HomeScreen() {
               status: 'connected_saved',
               successIteration: i,
             });
-                autoConnectInvocationId = null;
-            autoConnectRef.current = null;
+            if (autoConnectRef.current?.invocationId === invocationId) {
+              autoConnectInvocationId = null;
+              autoConnectRef.current = null;
+            }
             return;
           } else if (result.status === 'cancelled') {
             debugLog('HomeScreen', 'cancelled', {
@@ -540,10 +540,8 @@ export default function HomeScreen() {
             setAutoConnecting(false);
             setConnecting(false);
             if (autoConnectRef.current?.invocationId === invocationId) {
-              if (autoConnectRef.current?.invocationId === invocationId) {
-                autoConnectInvocationId = null;
-                autoConnectRef.current = null;
-              }
+              autoConnectInvocationId = null;
+              autoConnectRef.current = null;
             }
             return;
           } else if (result.status === 'failed') {
@@ -626,10 +624,8 @@ export default function HomeScreen() {
             setAutoConnecting(false);
             setConnecting(false);
             if (autoConnectRef.current?.invocationId === invocationId) {
-              if (autoConnectRef.current?.invocationId === invocationId) {
-                autoConnectInvocationId = null;
-                autoConnectRef.current = null;
-              }
+              autoConnectInvocationId = null;
+              autoConnectRef.current = null;
             }
             return;
           }
@@ -1386,7 +1382,7 @@ export default function HomeScreen() {
                   </ThemedText>
                 </TouchableOpacity>
                 <TextInput
-                  placeholder="Timeout (ms)"
+                  placeholder="Timeout per percobaan (ms)"
                   keyboardType="numeric"
                   value={timeoutInput}
                   onChangeText={setTimeoutInput}
