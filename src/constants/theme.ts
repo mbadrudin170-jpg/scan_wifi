@@ -7,7 +7,6 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
-declare module '*.css';
 
 export const Colors = {
   light: {
