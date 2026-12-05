@@ -22,6 +22,7 @@ export const useWifiStore = create<WifiState>((set, get) => ({
   tambahWifi(wifi) {
     tambahWifiTerdaftar(wifi);
   },
+
   loadWifi: () => {
     if (get().load) return;
     try {
