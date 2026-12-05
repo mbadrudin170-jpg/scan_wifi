@@ -50,6 +50,7 @@ export const useSandiStore = create<SandiState>((set, get) => ({
     const existing = await getGlobalCandidatePasswords();
     const updated = existing.filter((p) => p !== pwd);
     await simpanSandiGlobal(updated);
+    set({ daftarSandiGlobal: updated });
   },
   setHapusSemuaSandiGlobal: async () => {
     await hapusSemuaSandiGlobal();
