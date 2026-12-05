@@ -391,16 +391,7 @@ export default function HomeScreen() {
         stateAfter: { autoConnecting: true, connecting, currentTryingIndex: 0 },
       });
 
-      const timeoutHandle = setTimeout(() => {
-        if (
-          autoConnectRef.current?.invocationId === invocationId &&
-          !cancelAutoConnectRef.current
-        ) {
-          console.log('[HomeScreen] tryConnectWithPasswords timeout reached, cancelling');
-          void cancelAutoConnect();
-        }
-      }, autoConnectTimeout);
-
+      // autoConnectTimeout membatasi setiap percobaan koneksi, bukan seluruh daftar kandidat.
       let failedPasswords: string[] = [];
       try {
         failedPasswords = await getFailedPasswords(selectedNetwork.bssid);
@@ -418,7 +409,6 @@ export default function HomeScreen() {
         Boolean(cancelAutoConnectRef.current) ||
         autoConnectRef.current.invocationId !== invocationId
       ) {
-        clearTimeout(timeoutHandle);
         setAutoConnecting(false);
         setConnecting(false);
         if (autoConnectRef.current.invocationId === invocationId) {
@@ -429,18 +419,25 @@ export default function HomeScreen() {
       }
       let lastResult: ConnectionOutcome | null = null;
       for (let i = 0; i < passwords.length; i++) {
-        if (Boolean(cancelAutoConnectRef.current)) {
+        if (
+          cancelAutoConnectRef.current ||
+          autoConnectRef.current?.invocationId !== invocationId
+        ) {
           console.log('[HomeScreen] tryConnectWithPasswords cancelled before iteration', i);
           debugLog('HomeScreen', 'cancelled', {
             function: 'tryConnectWithPasswords',
             invocationId,
             cancelledAtIteration: i,
-            reason: 'new_auto_connect_started',
+            reason: autoConnectRef.current?.invocationId !== invocationId
+              ? 'superseded_by_new_auto_connect'
+              : 'cancel_requested',
           });
           setAutoConnecting(false);
           setConnecting(false);
-          autoConnectInvocationId = null;
-          autoConnectRef.current = null;
+          if (autoConnectRef.current?.invocationId === invocationId) {
+            autoConnectInvocationId = null;
+            autoConnectRef.current = null;
+          }
           return;
         }
         const pwd = passwords[i];
@@ -470,7 +467,7 @@ export default function HomeScreen() {
           security: selectedNetwork.securityType,
           bssid: selectedNetwork.bssid,
           traceId: connectInvocationId,
-          timeout: 10000,
+          timeout: autoConnectTimeout,
         };
         console.log('[HomeScreen] calling connectToNetwork() with password index=', i);
         debugLog('HomeScreen', 'call_requested', {
@@ -522,9 +519,22 @@ export default function HomeScreen() {
               status: 'connected_saved',
               successIteration: i,
             });
-            clearTimeout(timeoutHandle);
-            autoConnectInvocationId = null;
+                autoConnectInvocationId = null;
             autoConnectRef.current = null;
+            return;
+          } else if (result.status === 'cancelled') {
+            debugLog('HomeScreen', 'cancelled', {
+              function: 'tryConnectWithPasswords',
+              invocationId,
+              iteration: i,
+              reason: 'native_connection_cancelled',
+            });
+            setAutoConnecting(false);
+            setConnecting(false);
+            if (autoConnectRef.current?.invocationId === invocationId) {
+              autoConnectInvocationId = null;
+              autoConnectRef.current = null;
+            }
             return;
           } else if (result.status === 'failed') {
             console.log('[HomeScreen] connection failed with password index=', i, ', trying next');
@@ -586,6 +596,27 @@ export default function HomeScreen() {
             }
           }
         } catch (err) {
+          const errorMessage = err instanceof Error ? err.message : String(err);
+          const wasCancelled =
+            cancelAutoConnectRef.current ||
+            autoConnectRef.current?.invocationId !== invocationId ||
+            /cancel(?:led|ed)|CONNECT_CANCELLED/i.test(errorMessage);
+          if (wasCancelled) {
+            debugLog('HomeScreen', 'cancelled', {
+              function: 'connectToNetwork',
+              parentInvocationId: invocationId,
+              invocationId: connectInvocationId,
+              iteration: i,
+              reason: errorMessage,
+            });
+            setAutoConnecting(false);
+            setConnecting(false);
+            if (autoConnectRef.current?.invocationId === invocationId) {
+              autoConnectInvocationId = null;
+              autoConnectRef.current = null;
+            }
+            return;
+          }
           debugLog('HomeScreen', 'failed', {
             function: 'connectToNetwork',
             parentInvocationId: invocationId,
@@ -760,8 +791,6 @@ export default function HomeScreen() {
 
   const handleConnectAuto = useCallback(async () => {
     const invocationId = debugId();
-    autoConnectInvocationId = invocationId;
-    autoConnectRef.current = { invocationId, startedAt: Date.now() };
     debugLog('HomeScreen', 'call_requested', {
       function: 'handleConnectAuto',
       invocationId,
@@ -776,8 +805,6 @@ export default function HomeScreen() {
         reason: 'no selectedNetwork',
       });
       console.log('[HomeScreen] handleConnectAuto: no selectedNetwork, returning');
-      autoConnectInvocationId = null;
-      autoConnectRef.current = null;
       return;
     }
     if (autoConnecting) {
@@ -788,11 +815,7 @@ export default function HomeScreen() {
         reason: 'stopping_previous_attempt',
         previousInvocationId: autoConnectRef.current.invocationId,
       });
-      cancelAutoConnectRef.current = true;
-      setAutoConnecting(false);
-      setConnecting(false);
-      autoConnectInvocationId = null;
-      autoConnectRef.current = null;
+      await cancelAutoConnect();
     }
     const passwords = await getGlobalCandidatePasswords();
     console.log('[HomeScreen] handleConnectAuto candidate password count:', passwords.length);
@@ -813,8 +836,6 @@ export default function HomeScreen() {
         errorSet: 'Tidak ada sandi dalam daftar otomatis',
         appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
       });
-      autoConnectInvocationId = null;
-      autoConnectRef.current = null;
       return;
     }
     debugLog('HomeScreen', 'started', {
@@ -860,8 +881,10 @@ export default function HomeScreen() {
         exception: err instanceof Error ? err.message : String(err),
       });
     }
-    autoConnectInvocationId = null;
-    autoConnectRef.current = null;
+    if (autoConnectRef.current?.invocationId === previousInvocationId) {
+      autoConnectInvocationId = null;
+      autoConnectRef.current = null;
+    }
   }, []);
 
   const closeConnect = useCallback(() => {
