@@ -624,6 +624,11 @@ export default function HomeScreen() {
       });
       autoConnectInvocationId = null;
       autoConnectRef.current = null;
+      try {
+        await saveCandidatePasswords(selectedNetwork.ssid, passwords);
+      } catch (saveErr) {
+        console.warn('[HomeScreen] saveCandidatePasswords failed:', saveErr);
+      }
     },
     [selectedNetwork]
   );
