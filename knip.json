@@ -1,11 +1,13 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "project": [
-    "**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}"
+    "**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}",
+    "!docs/react_expo/eslint.config.js"
   ],
   "ignore": [
     "referensi_github/**"
   ],
+  "eslint": true,
   "expo": true,
   "expo-router": true,
   "react-native": true,
