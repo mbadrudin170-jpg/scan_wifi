@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { memo, useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getAllCandidateSsids, getCandidatePasswords } from '@/lib/storage';
@@ -61,7 +61,12 @@ export default function DaftarSandi() {
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      <View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.scrollRow}
+        contentContainerStyle={styles.tombolRow}
+      >
         <Tombol
           label={'Global'}
           selected={!selectedSsid}
@@ -81,7 +86,7 @@ export default function DaftarSandi() {
             }}
           />
         ))}
-      </View>
+      </ScrollView>
       <FlashList
         data={daftarSandi}
         keyExtractor={(item, index) => String(index)}
@@ -93,18 +98,28 @@ export default function DaftarSandi() {
 
 const styles = StyleSheet.create({
   tombol: {
-    paddingVertical: 8,
+    paddingVertical: 4,
     paddingHorizontal: 16,
-    marginVertical: 4,
+    marginVertical: 0,
     backgroundColor: '#e0e0e0',
     borderRadius: 6,
   },
   tombolSelected: {
-    paddingVertical: 8,
+    paddingVertical: 4,
     paddingHorizontal: 16,
-    marginVertical: 4,
+    marginVertical: 0,
     backgroundColor: '#007aff',
     borderRadius: 6,
+  },
+  scrollRow: {
+    flexGrow: 0,
+    paddingVertical: 0,
+  },
+  tombolRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 0,
+    gap: 4,
   },
   teks: {
     color: '#000000',
