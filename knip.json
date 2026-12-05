@@ -26,7 +26,10 @@
   "ignoreDependencies": [
     "@types/node",
     "@types/react",
-    "typescript"
+    "typescript",
+    "@typescript-eslint/eslint-plugin",
+    "@typescript-eslint/parser",
+    "eslint-plugin-import"
   ],
   "expo": true,
   "expo-router": true,
