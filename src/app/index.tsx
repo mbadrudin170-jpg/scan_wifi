@@ -680,7 +680,7 @@ export default function HomeScreen() {
         autoConnectRef.current = null;
       }
     },
-    [selectedNetwork]
+    [selectedNetwork, autoConnectTimeout, autoConnecting, connecting, currentTryingIndex, debugLog]
   );
 
   const handleConnectManual = useCallback(async () => {
@@ -823,16 +823,6 @@ export default function HomeScreen() {
       console.log('[HomeScreen] handleConnectAuto: no selectedNetwork, returning');
       return;
     }
-    if (autoConnecting) {
-      console.log('[HomeScreen] handleConnectAuto: cancelling previous auto-connect attempt');
-      debugLog('HomeScreen', 'cancelled', {
-        function: 'handleConnectAuto',
-        invocationId,
-        reason: 'stopping_previous_attempt',
-        previousInvocationId: autoConnectRef.current?.invocationId ?? null,
-      });
-      await cancelAutoConnect();
-    }
     const passwords = await getGlobalCandidatePasswords();
     console.log('[HomeScreen] handleConnectAuto candidate password count:', passwords.length);
     debugLog('HomeScreen', 'completed', {
@@ -870,7 +860,7 @@ export default function HomeScreen() {
       passwordCount: passwords.length,
       appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
     });
-  }, [selectedNetwork, tryConnectWithPasswords]);
+  }, [selectedNetwork, tryConnectWithPasswords, autoConnecting, debugLog]);
 
   const cancelAutoConnect = useCallback(async () => {
     const invocationId = debugId();
