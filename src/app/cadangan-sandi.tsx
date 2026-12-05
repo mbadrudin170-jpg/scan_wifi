@@ -4,7 +4,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -242,11 +242,12 @@ export default function BackupScreen() {
   };
 
   return (
-    <ScrollView
-      style={[styles.scrollView, { backgroundColor: theme.background }, contentPlatformStyle]}
-      contentInset={insets}
-      contentContainerStyle={styles.contentContainer}
-    >
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}>
+      <ScrollView
+        style={[styles.scrollView, { backgroundColor: theme.background }, contentPlatformStyle]}
+        contentInset={insets}
+        contentContainerStyle={styles.contentContainer}
+      >
       <ThemedView style={styles.container}>
         <ThemedView style={styles.titleContainer}>
           <ThemedText type="subtitle">Cadangan Sandi</ThemedText>
@@ -338,7 +339,8 @@ export default function BackupScreen() {
         </ThemedView>
       </ThemedView>
       {Platform.OS === 'web' && <WebBadge />}
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 

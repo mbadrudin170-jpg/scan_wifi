@@ -65,7 +65,7 @@ export default function DaftarSandi() {
   }, [selectedSsid, daftarSandiGlobal]);
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
+    <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
