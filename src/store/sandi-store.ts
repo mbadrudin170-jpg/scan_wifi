@@ -45,6 +45,7 @@ export const useSandiStore = create<SandiState>((set, get) => ({
     await saveGlobalCandidatePasswords(merged);
     set({ daftarSandiGlobal: merged });
   },
+  
   setHapusSemuaSandiGlobal: async () => {
     await hapusSemuaSandiGlobal();
     set({ daftarSandiGlobal: [] });
