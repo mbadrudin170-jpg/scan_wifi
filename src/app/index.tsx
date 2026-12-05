@@ -32,6 +32,7 @@ import {
   passwordKey,
   removeGlobalCandidatePassword,
   saveCandidatePasswords,
+  saveCandidateSsid,
 } from '@/lib/storage';
 import { showToast } from '@/lib/toast';
 import type { ConnectionOptions, ConnectionOutcome, WifiNetwork } from '@/lib/wifi-scanner';
@@ -359,6 +360,11 @@ export default function HomeScreen() {
         autoConnectRef.current = null;
         return;
       }
+      try {
+        await saveCandidateSsid(selectedNetwork.ssid);
+      } catch (ssidErr) {
+        console.warn('[HomeScreen] saveCandidateSsid failed:', ssidErr);
+      }
       if (passwords.length === 0) {
         console.log('[HomeScreen] tryConnectWithPasswords: no passwords to try');
         setError('Tidak ada sandi yang dicoba');
@@ -644,6 +650,11 @@ export default function HomeScreen() {
       });
       console.log('[HomeScreen] handleConnectManual: no selectedNetwork, returning');
       return;
+    }
+    try {
+      await saveCandidateSsid(selectedNetwork.ssid);
+    } catch (ssidErr) {
+      console.warn('[HomeScreen] saveCandidateSsid failed:', ssidErr);
     }
     if (!password.trim()) {
       debugLog('HomeScreen', 'skipped', {
