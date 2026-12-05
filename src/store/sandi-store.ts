@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 import { buatSandiDariSsid, prosesDaftarSandi } from '@/lib/pembuat-sandi';
 import { getGlobalCandidatePasswords, saveGlobalCandidatePasswords } from '@/lib/storage';
-import { removeGlobalCandidatePasswords as hapusSemuaSandiGlobal } from '@/lib/storage/candidate';
+import { hapusSemuaSandiGlobal } from '@/lib/storage/candidate';
 import { WifiNetwork } from '@/lib/wifi-scanner';
 
 interface SandiState {
@@ -45,7 +45,7 @@ export const useSandiStore = create<SandiState>((set, get) => ({
     await saveGlobalCandidatePasswords(merged);
     set({ daftarSandiGlobal: merged });
   },
-  
+
   setHapusSemuaSandiGlobal: async () => {
     await hapusSemuaSandiGlobal();
     set({ daftarSandiGlobal: [] });

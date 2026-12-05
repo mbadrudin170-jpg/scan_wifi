@@ -2,12 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 
 import { parseStringArray } from '../pembuat-sandi';
 
-import {
-  CANDIDATE_SSIDS_KEY,
-  GLOBAL_CANDIDATES_KEY,
-  candidatesKey,
-  failedKey,
-} from './keys';
+import { CANDIDATE_SSIDS_KEY, GLOBAL_CANDIDATES_KEY, candidatesKey, failedKey } from './keys';
 
 export async function saveGlobalCandidatePasswords(passwords: string[]) {
   await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(passwords));
@@ -31,13 +26,13 @@ export async function addGlobalCandidatePassword(password: string) {
   }
 }
 
-export async function removeGlobalCandidatePassword(password: string) {
+export async function hapusSatuSandiGlobal(password: string) {
   const existing = await getGlobalCandidatePasswords();
   const updated = existing.filter((p) => p !== password);
   await saveGlobalCandidatePasswords(updated);
 }
 
-export async function removeGlobalCandidatePasswords() {
+export async function hapusSemuaSandiGlobal() {
   await SecureStore.deleteItemAsync(GLOBAL_CANDIDATES_KEY);
 }
 
@@ -113,11 +108,17 @@ export async function getFailedPasswords(ssid: string): Promise<string[]> {
 }
 
 export async function addFailedPassword(ssid: string, password: string) {
-  console.log('[storage.candidate] addFailedPassword called:', { ssid, passwordProvided: Boolean(password) });
+  console.log('[storage.candidate] addFailedPassword called:', {
+    ssid,
+    passwordProvided: Boolean(password),
+  });
   const existing = await getFailedPasswords(ssid);
   if (!existing.includes(password)) {
     await saveFailedPasswords(ssid, [password, ...existing]);
-    console.log('[storage.candidate] addFailedPassword saved:', { ssid, failedCount: existing.length + 1 });
+    console.log('[storage.candidate] addFailedPassword saved:', {
+      ssid,
+      failedCount: existing.length + 1,
+    });
   } else {
     console.log('[storage.candidate] addFailedPassword skipped (already failed):', { ssid });
   }

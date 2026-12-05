@@ -1,24 +1,28 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { FlashList } from '@shopify/flash-list';
 import { memo, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, TouchableOpacity, View, Alert } from 'react-native';
+import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { getAllCandidateSsids, getCandidatePasswords } from '@/lib/storage';
-import { removeCandidatePassword, removeGlobalCandidatePassword } from '@/lib/storage/candidate';
+import { hapusSatuSandiGlobal, removeCandidatePassword } from '@/lib/storage/candidate';
 import { useSandiStore } from '@/store/sandi-store';
 
 const deletePassword = (ssid: string | null, password: string) => {
   Alert.alert('Hapus sandi', `Hapus "${password}"?`, [
     { text: 'Batal', style: 'cancel' },
-    { text: 'Hapus', style: 'destructive', onPress: async () => {
-      if (ssid) {
-        await removeCandidatePassword(ssid, password);
-      } else {
-        await removeGlobalCandidatePassword(password);
-      }
-    }},
+    {
+      text: 'Hapus',
+      style: 'destructive',
+      onPress: async () => {
+        if (ssid) {
+          await removeCandidatePassword(ssid, password);
+        } else {
+          await hapusSatuSandiGlobal(password);
+        }
+      },
+    },
   ]);
 };
 

@@ -29,8 +29,8 @@ import {
   addGlobalCandidatePassword,
   getFailedPasswords,
   getGlobalCandidatePasswords,
+  hapusSemuaSandiGlobal,
   passwordKey,
-  removeGlobalCandidatePassword,
   saveCandidatePasswords,
   saveCandidateSsid,
 } from '@/lib/storage';
@@ -423,18 +423,16 @@ export default function HomeScreen() {
       }
       let lastResult: ConnectionOutcome | null = null;
       for (let i = 0; i < passwords.length; i++) {
-        if (
-          cancelAutoConnectRef.current ||
-          autoConnectRef.current?.invocationId !== invocationId
-        ) {
+        if (cancelAutoConnectRef.current || autoConnectRef.current?.invocationId !== invocationId) {
           console.log('[HomeScreen] tryConnectWithPasswords cancelled before iteration', i);
           debugLog('HomeScreen', 'cancelled', {
             function: 'tryConnectWithPasswords',
             invocationId,
             cancelledAtIteration: i,
-            reason: autoConnectRef.current?.invocationId !== invocationId
-              ? 'superseded_by_new_auto_connect'
-              : 'cancel_requested',
+            reason:
+              autoConnectRef.current?.invocationId !== invocationId
+                ? 'superseded_by_new_auto_connect'
+                : 'cancel_requested',
           });
           setAutoConnecting(false);
           setConnecting(false);
@@ -959,7 +957,7 @@ export default function HomeScreen() {
     debugLog('HomeScreen', 'call_requested', {
       function: 'removeCandidate',
     });
-    await removeGlobalCandidatePassword(pwd);
+    await hapusSemuaSandiGlobal(pwd);
     const updated = await getGlobalCandidatePasswords();
     setCandidatePasswords(updated);
     console.log('[HomeScreen] removeCandidate done, count=', updated.length);
