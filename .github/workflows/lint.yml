@@ -1,4 +1,4 @@
-name: Lint dan Type Check
+name: Lint dan Analisis Statis
 
 on:
   push:
@@ -15,17 +15,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint:
+  typescript:
     name: ESLint dan TypeScript
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
 
       - name: Siapkan Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -38,3 +38,70 @@ jobs:
 
       - name: Periksa tipe TypeScript
         run: npx tsc --noEmit
+
+  android-native:
+    name: Detekt, ktlint, dan Android Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Siapkan Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Siapkan Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-lint-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-lint-
+
+      - name: Instal dependency JavaScript
+        run: npm ci
+
+      - name: Unduh Detekt CLI
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/detekt/detekt/releases/download/v1.23.8/detekt-cli-1.23.8-all.jar \
+            --output detekt-cli.jar
+
+      - name: Jalankan Detekt
+        run: |
+          java -jar detekt-cli.jar \
+            --input modules/wifi-scanner/android/src/main/java
+
+      - name: Unduh ktlint
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/ktlint/ktlint/releases/download/1.8.0/ktlint_linux-x86-64 \
+            --output ktlint
+          chmod +x ktlint
+
+      - name: Jalankan ktlint
+        run: |
+          find modules/wifi-scanner/android/src/main/java -type f -name '*.kt' -print0 \
+            | xargs -0 -r ./ktlint
+
+      - name: Generate proyek Android Expo
+        run: CI=1 npx expo prebuild --platform android
+
+      - name: Jalankan Android Lint
+        working-directory: android
+        run: ./gradlew lint --no-daemon --stacktrace
