@@ -460,11 +460,13 @@ class WifiScannerModule : Module() {
             }
           }
 
+           sendNativeLog("DEBUG", "connectToNetwork registering NetworkCallback: traceId=$traceId ssid=$ssid", traceId)
           val requestStarted = synchronized(connectionLock) {
             if (pendingConnectPromise !== promise) false
             else {
               activeConnectivityManager = connectivityManager
               activeNetworkCallback = callback
+               sendNativeLog("DEBUG", "connectToNetwork calling requestNetwork: traceId=$traceId ssid=$ssid", traceId)
               connectivityManager.requestNetwork(request, callback)
               true
             }
