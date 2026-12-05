@@ -1,3 +1,5 @@
+// src/store/wifi-store.ts
+import { getAllWifiNetworks } from '@/db/wifi-repo';
 import { create } from 'zustand';
 
 export interface WifiModel {
@@ -8,10 +10,17 @@ export interface WifiModel {
 
 interface WifiState {
   daftarWifi: WifiModel[];
-
-  setDaftarWifi: (dg: WifiModel[]) => Promise<void>;
+  setDaftarWifi: (daftar: WifiModel[]) => void;
+  loadFromDatabase: () => void;
 }
-export const useWifiStore = create<WifiState>((set, get) => ({
-    daftarWifi:[];
-    setDaftar
+
+export const useWifiStore = create<WifiState>((set) => ({
+  daftarWifi: [],
+
+  setDaftarWifi: (daftar) => set({ daftarWifi: daftar }),
+
+  loadFromDatabase: () => {
+    const networks = getAllWifiNetworks();
+    set({ daftarWifi: networks });
+  },
 }));
