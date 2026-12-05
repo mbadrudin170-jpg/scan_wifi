@@ -95,21 +95,6 @@ const glowKeyframe = new Keyframe({
   },
 });
 
-export function AnimatedIcon() {
-  return (
-    <View style={styles.iconContainer}>
-      <Animated.View entering={glowKeyframe.duration(60 * 1000 * 4)} style={styles.glow}>
-        <Image style={styles.glow} source={String(require('../../assets/images/logo-glow.png'))} />
-      </Animated.View>
-
-      <Animated.View entering={keyframe.duration(DURATION)} style={styles.background} />
-      <Animated.View style={styles.imageContainer} entering={logoKeyframe.duration(DURATION)}>
-        <Image style={styles.image} source={String(require('../../assets/images/expo-logo.png'))} />
-      </Animated.View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   imageContainer: {
     justifyContent: 'center',

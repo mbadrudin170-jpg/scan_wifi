@@ -59,12 +59,6 @@ export async function addCandidatePassword(ssid: string, password: string) {
   }
 }
 
-export async function removeCandidatePassword(ssid: string, password: string) {
-  const existing = await getCandidatePasswords(ssid);
-  const updated = existing.filter((p) => p !== password);
-  await saveCandidatePasswords(ssid, updated);
-}
-
 export async function saveCandidateSsid(ssid: string) {
   console.log('[storage.candidate] saveCandidateSsid called:', { ssid });
   const existing = await getAllCandidateSsids();
@@ -117,12 +111,4 @@ export async function addFailedPassword(ssid: string, password: string) {
   } else {
     console.log('[storage.candidate] addFailedPassword skipped (already failed):', { ssid });
   }
-}
-
-export async function removeFailedPassword(ssid: string, password: string) {
-  const existing = await getFailedPasswords(ssid);
-  await saveFailedPasswords(
-    ssid,
-    existing.filter((p) => p !== password)
-  );
 }

@@ -1,5 +1,5 @@
 // Wi-Fi security types (mirrors munim-wifi reference)
-export type WifiSecurityType =
+type WifiSecurityType =
   | 'open'
   | 'owe'
   | 'wep'
@@ -77,48 +77,13 @@ export interface ConnectionOutcome {
   message?: string
 }
 
-// Public API interface (mirrors munim-wifi MunimWifi hybrid object)
-export interface WifiScanner {
-  isWifiEnabled(): Promise<boolean>
-  requestWifiPermission(): Promise<boolean>
-  scanNetworks(options?: ScanOptions): Promise<WifiNetwork[]>
-  startScan(
-    options?: ScanOptions,
-    onNetworks?: WifiScanCallback,
-    onError?: WifiScanErrorCallback
-  ): void
-  stopScan(): void
-  getSSIDs(): Promise<string[]>
-  getCurrentNetwork(): Promise<WifiNetwork | null>
-  getWifiCapabilityStatus(): Promise<WifiCapabilityStatus>
-  getScanThrottleStatus(): Promise<{
-    maxScans: number
-    windowMs: number
-    scansInWindow: number
-    nextScanAllowedAt: number
-    cachedResultsAgeMs?: number
-  }>
-  connectToNetwork(options: ConnectionOptions): Promise<ConnectionOutcome>
-  cancelConnectToNetwork(): Promise<boolean>
-  subscribeNativeLogs(callback: (log: {
-    level: string
-    message: string
-    traceId?: string
-    timestamp: number
-  }) => void): { remove(): void } | undefined
-}
-
-// Re-export native implementations (platform-specific)
+// Re-export native implementations used by the app
 export {
   isWifiEnabled,
   requestWifiPermission,
   scanNetworks,
-  startScan,
-  stopScan,
-  getSSIDs,
   getCurrentNetwork,
   getWifiCapabilityStatus,
-  getScanThrottleStatus,
   connectToNetwork,
   cancelConnectToNetwork,
   subscribeNativeLogs,

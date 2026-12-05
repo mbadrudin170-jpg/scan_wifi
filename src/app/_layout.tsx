@@ -9,7 +9,7 @@ import { Toaster } from 'sonner-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
-import { subscribeNativeLogs } from '@/lib/wifi-scanner.native';
+import { subscribeNativeLogs } from '@/lib/wifi-scanner';
 
 void SplashScreen.preventAutoHideAsync();
 
