@@ -17,7 +17,6 @@ import { GLOBAL_CANDIDATES_KEY } from '@/lib/storage';
 import { showToast } from '@/lib/toast';
 import { useSandiStore } from '@/store/sandi-store';
 
-
 export default function BackupScreen() {
   const safeAreaInsets = useSafeAreaInsets();
   const insets = {
@@ -31,6 +30,7 @@ export default function BackupScreen() {
   const [exporting, setExporting] = useState(false);
   const daftarSandiGlobal = useSandiStore((s) => s.daftarSandiGlobal);
   const setTambahSandiGlobal = useSandiStore((s) => s.setTambahSandiGlobal);
+  console.log({ daftarSandiGlobal });
 
   const contentPlatformStyle = Platform.select({
     android: {
@@ -74,6 +74,7 @@ export default function BackupScreen() {
       const valid = filterSandiMinPanjang(parsed);
       await setTambahSandiGlobal(valid);
       setJsonText('');
+      console.log({ parsed, valid, daftarSandiGlobal });
     } catch (err) {
       showToast('error', 'Gagal', err instanceof Error ? err.message : String(err));
     } finally {

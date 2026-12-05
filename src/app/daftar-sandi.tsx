@@ -47,10 +47,12 @@ export default function DaftarSandi() {
     try {
       if (!ssid) {
         setDaftarSandi(daftarSandiGlobal);
+        console.log({ daftarSandiGlobal });
         return;
       }
       const passwords = await getCandidatePasswords(ssid);
       setDaftarSandi(passwords);
+      console.log({ passwords });
     } catch (error) {
       console.log('Gagal memuat sandi:', error);
     }

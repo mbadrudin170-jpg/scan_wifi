@@ -66,8 +66,9 @@ export const useSandiStore = create<SandiState>((set, get) => ({
 
   loadSandiStore: async () => {
     const daftarSandiGlobal = await getGlobalCandidatePasswords();
-    set({
+    const hasil = set({
       daftarSandiGlobal: daftarSandiGlobal,
     });
+    console.log({ hasil });
   },
 }));
