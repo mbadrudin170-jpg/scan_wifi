@@ -1,5 +1,6 @@
+import { FlashList } from '@shopify/flash-list';
 import { useState } from 'react';
-import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/theme';
@@ -46,7 +47,7 @@ export default function GenerateSandi() {
   const [tabOpsi, setTabOpsi] = useState<OpsiGenerate>(OpsiGenerate.Global);
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      <FlatList
+      <FlashList
         style={styles.listWifi}
         data={daftarWifi}
         keyExtractor={(item, index) => item.bssid || item.ssid || String(index)}
@@ -99,7 +100,7 @@ export default function GenerateSandi() {
                 <Text style={styles.buttonText}>Generate</Text>
               </TouchableOpacity>
             </View>
-            <FlatList
+            <FlashList
               data={dafatrSandi}
               keyExtractor={(index) => String(index)}
               renderItem={({ item }) => <Text style={styles.hasilSandi}>{item}</Text>}

@@ -1,5 +1,6 @@
+import { FlashList } from '@shopify/flash-list';
 import { memo, useCallback, useEffect, useState } from 'react';
-import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getAllCandidateSsids, getCandidatePasswords } from '@/lib/storage';
@@ -81,7 +82,7 @@ export default function DaftarSandi() {
           />
         ))}
       </View>
-      <FlatList
+      <FlashList
         data={daftarSandi}
         keyExtractor={(item, index) => String(index)}
         renderItem={({ item }) => <Text>{item}</Text>}
