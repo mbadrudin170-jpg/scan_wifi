@@ -6,7 +6,8 @@ const TABLE_SCHEMAS: Record<string, string> = {
     CREATE TABLE IF NOT EXISTS wifi_networks (
       id TEXT PRIMARY KEY,
       ssid TEXT NOT NULL,
-      bssid TEXT NOT NULL
+      bssid TEXT NOT NULL,
+      sandi TEXT
     );
   `,
 };
