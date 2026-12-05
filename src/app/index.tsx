@@ -408,7 +408,10 @@ export default function HomeScreen() {
         console.warn('[HomeScreen] getFailedPasswords failed; continuing without cache:', err);
       }
       const failedSet = new Set(failedPasswords);
-      if (cancelAutoConnectRef.current || autoConnectRef.current.invocationId !== invocationId) {
+      if (
+        Boolean(cancelAutoConnectRef.current) ||
+        autoConnectRef.current.invocationId !== invocationId
+      ) {
         clearTimeout(timeoutHandle);
         setAutoConnecting(false);
         setConnecting(false);
