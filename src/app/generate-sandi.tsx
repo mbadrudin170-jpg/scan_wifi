@@ -41,10 +41,30 @@ const WifiItem = ({ item, onPress, isSelected }: WifiItemProps) => (
 
 export default function GenerateSandi() {
   const daftarWifi = useSandiStore((s) => s.daftarWifi);
+  const setTambahSandiGlobal = useSandiStore((s) => s.setTambahSandiGlobal);
   const [dipilih, setDipilih] = useState<WifiNetwork | undefined>(undefined);
   const [sandi, setSandi] = useState('');
   const [dafatrSandi, setDaftarSandi] = useState<string[]>([]);
   const [tabOpsi, setTabOpsi] = useState<OpsiGenerate>(OpsiGenerate.Global);
+  const handleSimpan = async () => {
+    if (tabOpsi === OpsiGenerate.Global) {
+      // Simpan ke Global (semua Wi-Fi) melalui store
+      await setTambahSandiGlobal(dafatrSandi);
+      showToast('success', 'Sandi berhasil ditambahkan ke global');
+    } else {
+      // Simpan per SSID (hanya Wi-Fi yang dipilih)
+      if (!dipilih) {
+        showToast('error', 'Tidak ada Wi-Fi yang dipilih');
+        return;
+      }
+      const existing = await getCandidatePasswords(dipilih.ssid);
+      const merged = [...existing, ...dafatrSandi];
+      const unique = Array.from(new Set(merged));
+      await saveCandidatePasswords(dipilih.ssid, unique);
+      showToast('success', `Sandi berhasil ditambahkan ke ${dipilih.ssid}`);
+    }
+  };
+
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <FlashList
@@ -109,27 +129,7 @@ export default function GenerateSandi() {
             {dafatrSandi.length > 0 && (
               <TouchableOpacity
                 style={styles.buttonSimpan}
-                onPress={async () => {
-                  if (tabOpsi === OpsiGenerate.Global) {
-                    // Simpan ke Global (semua Wi-Fi)
-                    const existing = await getGlobalCandidatePasswords();
-                    const merged = [...existing, ...dafatrSandi];
-                    const unique = Array.from(new Set(merged));
-                    await saveGlobalCandidatePasswords(unique);
-                    showToast('success', 'Sandi berhasil ditambahkan ke global');
-                  } else {
-                    // Simpan per SSID (hanya Wi-Fi yang dipilih)
-                    if (!dipilih) {
-                      showToast('error', 'Tidak ada Wi-Fi yang dipilih');
-                      return;
-                    }
-                    const existing = await getCandidatePasswords(dipilih.ssid);
-                    const merged = [...existing, ...dafatrSandi];
-                    const unique = Array.from(new Set(merged));
-                    await saveCandidatePasswords(dipilih.ssid, unique);
-                    showToast('success', `Sandi berhasil ditambahkan ke ${dipilih.ssid}`);
-                  }
-                }}
+                onPress={handleSimpan}
               >
                 <Text style={styles.buttonText}>Simpan</Text>
               </TouchableOpacity>

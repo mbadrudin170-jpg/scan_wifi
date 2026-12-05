@@ -62,7 +62,7 @@ export default function DaftarSandi() {
     };
 
     void init();
-  }, [selectedSsid]);
+  }, [selectedSsid, daftarSandiGlobal]);
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
