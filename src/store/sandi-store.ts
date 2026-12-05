@@ -9,7 +9,7 @@ import {
 } from '@/lib/storage/candidate';
 import { WifiNetwork } from '@/lib/wifi-scanner';
 
-interface SandiState {
+export interface SandiState {
   ssid: string;
   sandiHasil: string[];
   daftarSandi: string[];
