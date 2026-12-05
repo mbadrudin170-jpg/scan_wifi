@@ -51,7 +51,7 @@ export function AnimatedSplashOverlay() {
       onLayout={() => {
         SplashScreen.hideAsync().finally(() => {
           setAnimate(true);
-        });
+        }).catch(() => {});
       }}
       style={styles.splashOverlay}>
       {image}

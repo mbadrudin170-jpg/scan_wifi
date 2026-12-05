@@ -89,7 +89,7 @@ export interface WifiScanner {
   ): void
   stopScan(): void
   getSSIDs(): Promise<string[]>
-  getCurrentNetwork(): Promise<any | null>
+  getCurrentNetwork(): Promise<WifiNetwork | null>
   getWifiCapabilityStatus(): Promise<WifiCapabilityStatus>
   getScanThrottleStatus(): Promise<{
     maxScans: number

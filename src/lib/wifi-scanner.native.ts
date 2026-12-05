@@ -31,7 +31,7 @@ interface WifiScannerNativeModule {
   }>;
   connectToNetwork(options: ConnectionOptions): Promise<ConnectionOutcome>;
   cancelConnectToNetwork(): Promise<boolean>;
-  addListener(eventName: string, listener: (data: any) => void): { remove(): void };
+  addListener<T = unknown>(eventName: string, listener: (data: T) => void): { remove(): void };
   removeListeners(eventName?: string): void;
 }
 
@@ -122,7 +122,7 @@ export function scanNetworks(options?: ScanOptions): Promise<WifiNetwork[]> {
         '[wifi-scanner.native] scanNetworks resolved:',
         networks,
         'count:',
-        networks?.length
+        networks.length
       );
       return networks;
     })
@@ -171,7 +171,7 @@ export function startScan(
   }
 
   console.log('[wifi-scanner.native] startScan: calling WifiScanner.startScan');
-  native.startScan(options ?? {}, listenerId).catch((err: any) => {
+  native.startScan(options ?? {}, listenerId).catch((err: unknown) => {
     console.log('[wifi-scanner.native] startScan rejected:', err);
   });
 }
@@ -180,7 +180,7 @@ export function stopScan(): void {
   console.log('[wifi-scanner.native] stopScan called');
   if (Platform.OS !== 'android') return;
   const native = requireNative();
-  native.stopScan();
+  void native.stopScan();
   scanListeners.clear();
   errorListeners.clear();
   scanSubscriptions.forEach((sub) => sub.remove());
@@ -203,13 +203,13 @@ export function getSSIDs(): Promise<string[]> {
       console.log('[wifi-scanner.native] getSSIDs resolved:', ssids);
       return ssids;
     })
-    .catch((err: any) => {
+    .catch((err: unknown) => {
       console.log('[wifi-scanner.native] getSSIDs rejected:', err);
       throw err;
     });
 }
 
-export function getCurrentNetwork(): Promise<any | null> {
+export function getCurrentNetwork(): Promise<WifiNetwork | null> {
   console.log('[wifi-scanner.native] getCurrentNetwork called');
   if (Platform.OS !== 'android') {
     console.log('[wifi-scanner.native] getCurrentNetwork: not android, returning null');
@@ -222,7 +222,7 @@ export function getCurrentNetwork(): Promise<any | null> {
       console.log('[wifi-scanner.native] getCurrentNetwork resolved:', network);
       return network;
     })
-    .catch((err: any) => {
+    .catch((err: unknown) => {
       console.log('[wifi-scanner.native] getCurrentNetwork rejected:', err);
       throw err;
     });
@@ -247,7 +247,7 @@ export function getWifiCapabilityStatus(): Promise<WifiCapabilityStatus> {
       console.log('[wifi-scanner.native] getWifiCapabilityStatus resolved:', cap);
       return cap;
     })
-    .catch((err: any) => {
+    .catch((err: unknown) => {
       console.log('[wifi-scanner.native] getWifiCapabilityStatus rejected:', err);
       throw err;
     });
@@ -277,7 +277,7 @@ export function getScanThrottleStatus(): Promise<{
       console.log('[wifi-scanner.native] getScanThrottleStatus resolved:', status);
       return status;
     })
-    .catch((err: any) => {
+    .catch((err: unknown) => {
       console.log('[wifi-scanner.native] getScanThrottleStatus rejected:', err);
       throw err;
     });
@@ -324,7 +324,7 @@ export function connectToNetwork(options: ConnectionOptions): Promise<Connection
       });
       return outcome;
     })
-    .catch((err: any) => {
+    .catch((err: unknown) => {
       console.log('[wifi-scanner.native] connectToNetwork rejected:', {
         ssid: options.ssid,
         traceId: options.traceId,
@@ -351,7 +351,7 @@ export function cancelConnectToNetwork(): Promise<boolean> {
       console.log('[wifi-scanner.native] cancelConnectToNetwork resolved:', result);
       return result;
     })
-    .catch((err: any) => {
+    .catch((err: unknown) => {
       console.log('[wifi-scanner.native] cancelConnectToNetwork rejected:', err);
       throw err;
     });
@@ -365,5 +365,8 @@ export function subscribeNativeLogs(
     return undefined;
   }
   console.log('[wifi-scanner.native] subscribeNativeLogs: memasang listener onNativeLog');
-  return WifiScanner.addListener('onNativeLog', callback);
+  return WifiScanner.addListener<{ level: string; message: string; traceId?: string; timestamp: number }>(
+    'onNativeLog',
+    callback
+  );
 }

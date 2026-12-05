@@ -1,16 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { Platform, Pressable, useColorScheme } from 'react-native';
+import { GestureResponderEvent, Platform, Pressable, StyleProp, useColorScheme, ViewStyle } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 
 type TabButtonProps = {
   focused?: boolean;
   color?: string;
-  onPress?: (e: any) => void;
+  onPress?: (e: GestureResponderEvent) => void;
   children: React.ReactNode;
-  style?: any;
-  [key: string]: any;
+  style?: StyleProp<ViewStyle>;
+  [key: string]: unknown;
 };
 
 function TabButton({ focused, color, onPress, children, style }: TabButtonProps) {
