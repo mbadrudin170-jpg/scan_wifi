@@ -57,7 +57,8 @@
         {
           "enforceContrast": false
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,
