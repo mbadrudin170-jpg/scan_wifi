@@ -127,7 +127,8 @@ const styles = StyleSheet.create({
   tombolRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 0,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
     gap: 4,
   },
   listContent: {
