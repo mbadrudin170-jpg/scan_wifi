@@ -356,8 +356,10 @@ export default function HomeScreen() {
           appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
         });
         console.log('[HomeScreen] tryConnectWithPasswords: no selectedNetwork, returning');
-        autoConnectInvocationId = null;
-        autoConnectRef.current = null;
+        if (autoConnectRef.current?.invocationId === invocationId) {
+          autoConnectInvocationId = null;
+          autoConnectRef.current = null;
+        }
         return;
       }
       try {
@@ -376,8 +378,10 @@ export default function HomeScreen() {
           status: 'no_passwords',
           errorSet: 'Tidak ada sandi yang dicoba',
         });
-        autoConnectInvocationId = null;
-        autoConnectRef.current = null;
+        if (autoConnectRef.current?.invocationId === invocationId) {
+          autoConnectInvocationId = null;
+          autoConnectRef.current = null;
+        }
         return;
       }
 
@@ -412,8 +416,10 @@ export default function HomeScreen() {
         setAutoConnecting(false);
         setConnecting(false);
         if (autoConnectRef.current?.invocationId === invocationId) {
-          autoConnectInvocationId = null;
-          autoConnectRef.current = null;
+          if (autoConnectRef.current?.invocationId === invocationId) {
+            autoConnectInvocationId = null;
+            autoConnectRef.current = null;
+          }
         }
         return;
       }
@@ -435,8 +441,10 @@ export default function HomeScreen() {
           setAutoConnecting(false);
           setConnecting(false);
           if (autoConnectRef.current?.invocationId === invocationId) {
-            autoConnectInvocationId = null;
-            autoConnectRef.current = null;
+            if (autoConnectRef.current?.invocationId === invocationId) {
+              autoConnectInvocationId = null;
+              autoConnectRef.current = null;
+            }
           }
           return;
         }
@@ -532,8 +540,10 @@ export default function HomeScreen() {
             setAutoConnecting(false);
             setConnecting(false);
             if (autoConnectRef.current?.invocationId === invocationId) {
-              autoConnectInvocationId = null;
-              autoConnectRef.current = null;
+              if (autoConnectRef.current?.invocationId === invocationId) {
+                autoConnectInvocationId = null;
+                autoConnectRef.current = null;
+              }
             }
             return;
           } else if (result.status === 'failed') {
@@ -563,8 +573,10 @@ export default function HomeScreen() {
                 durationMs: Date.now() - (autoConnectRef.current?.startedAt ?? Date.now()),
                 lastResult,
               });
-              autoConnectInvocationId = null;
-              autoConnectRef.current = null;
+              if (autoConnectRef.current?.invocationId === invocationId) {
+                autoConnectInvocationId = null;
+                autoConnectRef.current = null;
+              }
             }
           } else {
             console.log('[HomeScreen] unexpected status:', result.status, ', treating as failure');
@@ -591,8 +603,10 @@ export default function HomeScreen() {
                 durationMs: Date.now() - (autoConnectRef.current?.startedAt ?? Date.now()),
                 lastResult,
               });
-              autoConnectInvocationId = null;
-              autoConnectRef.current = null;
+              if (autoConnectRef.current?.invocationId === invocationId) {
+                autoConnectInvocationId = null;
+                autoConnectRef.current = null;
+              }
             }
           }
         } catch (err) {
@@ -612,8 +626,10 @@ export default function HomeScreen() {
             setAutoConnecting(false);
             setConnecting(false);
             if (autoConnectRef.current?.invocationId === invocationId) {
-              autoConnectInvocationId = null;
-              autoConnectRef.current = null;
+              if (autoConnectRef.current?.invocationId === invocationId) {
+                autoConnectInvocationId = null;
+                autoConnectRef.current = null;
+              }
             }
             return;
           }
@@ -646,8 +662,10 @@ export default function HomeScreen() {
               durationMs: Date.now() - (autoConnectRef.current?.startedAt ?? Date.now()),
               exception: err instanceof Error ? err.message : String(err),
             });
-            autoConnectInvocationId = null;
-            autoConnectRef.current = null;
+            if (autoConnectRef.current?.invocationId === invocationId) {
+              autoConnectInvocationId = null;
+              autoConnectRef.current = null;
+            }
           }
         }
       }
@@ -661,8 +679,10 @@ export default function HomeScreen() {
       });
       setAutoConnecting(false);
       setConnecting(false);
-      autoConnectInvocationId = null;
-      autoConnectRef.current = null;
+      if (autoConnectRef.current?.invocationId === invocationId) {
+        autoConnectInvocationId = null;
+        autoConnectRef.current = null;
+      }
     },
     [selectedNetwork]
   );
@@ -813,7 +833,7 @@ export default function HomeScreen() {
         function: 'handleConnectAuto',
         invocationId,
         reason: 'stopping_previous_attempt',
-        previousInvocationId: autoConnectRef.current.invocationId,
+        previousInvocationId: autoConnectRef.current?.invocationId ?? null,
       });
       await cancelAutoConnect();
     }
