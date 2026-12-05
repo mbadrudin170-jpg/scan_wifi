@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { memo, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -95,7 +95,11 @@ export default function DaftarSandi() {
         data={daftarSandi}
         keyExtractor={(index) => String(index)}
         contentContainerStyle={styles.listContent}
-        renderItem={({ item }) => <ThemedText style={styles.itemText}>{item}</ThemedText>}
+        renderItem={({ item }) => (
+          <View style={styles.itemCard}>
+            <ThemedText style={styles.itemText}>{item}</ThemedText>
+          </View>
+        )}
       />
     </SafeAreaView>
   );
@@ -128,11 +132,19 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: 16,
-    gap: 8,
   },
   itemText: {
     fontSize: 16,
     color: '#000000',
+  },
+  itemCard: {
+    backgroundColor: '#f2f2f2',
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#d0d0d0',
   },
   separator: {
     height: 1,
