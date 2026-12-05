@@ -12,6 +12,7 @@ interface SandiState {
   daftarSandiHasil: string[];
   daftarWifi: WifiNetwork[];
   daftarSandiGlobal: string[];
+  daftarSandiPerSsid: string[];
 
   // Actions
   loadSandiStore: () => Promise<void>;
@@ -35,7 +36,9 @@ export const useSandiStore = create<SandiState>((set, get) => ({
   daftarSandiHasil: [],
   daftarWifi: [],
   daftarSandiGlobal: [],
+  daftarSandiPerSsid: [],
 
+  
   ambilSandiGlobal: async () => {
     const existing = await getGlobalCandidatePasswords();
     set({ daftarSandiGlobal: existing });
