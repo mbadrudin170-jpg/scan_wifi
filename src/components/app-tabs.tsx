@@ -47,6 +47,7 @@ export default function AppTabs() {
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarShowLabel: true,
         tabBarButton: TabButton,
+        lazy: true,
       }}
     >
       <Tabs.Screen

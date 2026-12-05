@@ -1,5 +1,5 @@
 import { FlashList } from '@shopify/flash-list';
-import { memo, useCallback, useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -27,6 +27,7 @@ export default function DaftarSandi() {
   const [selectedSsid, setSelectedSsid] = useState<string | null>(null);
   const daftarSandiGlobal = useSandiStore((s) => s.daftarSandiGlobal);
   const loadSandiStore = useSandiStore((s) => s.loadSandiStore);
+  console.log({ daftarSandiGlobal, daftarSandi, daftarSsids });
 
   useEffect(() => {
     const loadSsids = async () => {
@@ -39,21 +40,24 @@ export default function DaftarSandi() {
   useEffect(() => {
     const init = async () => {
       await loadSandiStore();
-      void handleSandi(null);
     };
     void init();
   }, [loadSandiStore]);
 
-  const handleSandi = useCallback(async (ssid: string | null) => {
+  useEffect(() => {
     try {
-      if (!ssid) {
-        setDaftarSandi(daftarSandiGlobal);
-        console.log({ daftarSandiGlobal });
-        return;
-      }
-      const passwords = await getCandidatePasswords(ssid);
-      setDaftarSandi(passwords);
-      console.log({ passwords });
+      const init = async () => {
+        const daftar = selectedSsid;
+        if (!daftar) {
+          setDaftarSandi(daftarSandiGlobal);
+          console.log({ daftarSandiGlobal });
+          return;
+        }
+        const passwords = await getCandidatePasswords(daftar);
+        setDaftarSandi(passwords);
+        console.log({ passwords });
+      };
+      void init();
     } catch (error) {
       console.log('Gagal memuat sandi:', error);
     }
@@ -72,7 +76,6 @@ export default function DaftarSandi() {
           selected={!selectedSsid}
           onPress={() => {
             setSelectedSsid(null);
-            void handleSandi(null);
           }}
         />
         {daftarSsids.map((ssid) => (
@@ -82,7 +85,6 @@ export default function DaftarSandi() {
             selected={selectedSsid === ssid}
             onPress={() => {
               setSelectedSsid(ssid);
-              void handleSandi(ssid);
             }}
           />
         ))}
