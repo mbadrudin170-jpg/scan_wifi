@@ -589,8 +589,14 @@ export default function HomeScreen() {
             exception: err instanceof Error ? err.message : String(err),
             appState: appStateRef.current === null ? 'unknown' : appStateLabel(appStateRef.current),
           });
-          console.log('[HomeScreen] connectToNetwork threw error for index', i, ':', err);
-          const allRemainingFailed = passwords.slice(i + 1).every((p) => failedSet.has(p));
+           console.log('[HomeScreen] connectToNetwork threw error for index', i, ':', err);
+           try {
+             await addFailedPassword(selectedNetwork.bssid, pwd);
+           } catch (addErr) {
+             console.warn('[HomeScreen] addFailedPassword failed:', addErr);
+           }
+           failedSet.add(pwd);
+           const allRemainingFailed = passwords.slice(i + 1).every((p) => failedSet.has(p));
           if (allRemainingFailed) {
             console.log('[HomeScreen] all passwords exhausted after errors');
             setError(err instanceof Error ? err.message : 'Semua sandi gagal mencoba terhubung');
