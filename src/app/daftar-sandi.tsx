@@ -92,7 +92,7 @@ export default function DaftarSandi() {
       </ScrollView>
       <FlashList
         data={daftarSandi}
-        keyExtractor={(item, index) => String(index)}
+        keyExtractor={(index) => String(index)}
         contentContainerStyle={styles.listContent}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item }) => <Text style={styles.itemText}>{item}</Text>}
