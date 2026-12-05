@@ -1,8 +1,12 @@
 import { create } from 'zustand';
 
 import { buatSandiDariSsid, prosesDaftarSandi } from '@/lib/pembuat-sandi';
-import { getGlobalCandidatePasswords, simpanSandiGlobal } from '@/lib/storage';
-import { hapusSemuaSandiGlobal } from '@/lib/storage/candidate';
+import {
+  getGlobalCandidatePasswords,
+  hapusSatuSandiSsid,
+  hapusSemuaSandiGlobal,
+  simpanSandiGlobal,
+} from '@/lib/storage/candidate';
 import { WifiNetwork } from '@/lib/wifi-scanner';
 
 interface SandiState {
@@ -21,6 +25,7 @@ interface SandiState {
   ambilSandiGlobal: () => Promise<void>;
   tambahSandiGlobal: (dg: string[]) => Promise<void>;
   setHapusSatuSandiGlobal: (pwd: string) => Promise<void>;
+  hapusSatuSandiSsid: (ssid: string, password: string) => Promise<void>;
   setHapusSemuaSandiGlobal: () => Promise<void>;
   setDaftarWifi: (daftar: WifiNetwork[]) => void;
   generateSandi: () => void;
@@ -53,6 +58,9 @@ export const useSandiStore = create<SandiState>((set, get) => ({
     const updated = existing.filter((p) => p !== pwd);
     await simpanSandiGlobal(updated);
     set({ daftarSandiGlobal: updated });
+  },
+  hapusSatuSandiSsid: async (ssid, password) => {
+    await hapusSatuSandiSsid(ssid, password);
   },
   setHapusSemuaSandiGlobal: async () => {
     await hapusSemuaSandiGlobal();

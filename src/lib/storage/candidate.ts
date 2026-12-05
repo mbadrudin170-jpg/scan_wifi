@@ -4,7 +4,7 @@ import { parseStringArray } from '../pembuat-sandi';
 
 import { CANDIDATE_SSIDS_KEY, GLOBAL_CANDIDATES_KEY, candidatesKey, failedKey } from './keys';
 
-export async function saveGlobalCandidatePasswords(passwords: string[]) {
+export async function simpanSandiGlobal(passwords: string[]) {
   await SecureStore.setItemAsync(GLOBAL_CANDIDATES_KEY, JSON.stringify(passwords));
 }
 
@@ -18,18 +18,18 @@ export async function getGlobalCandidatePasswords(): Promise<string[]> {
   }
 }
 
-export async function addGlobalCandidatePassword(password: string) {
+export async function tambahSatuSandiGlobal(password: string) {
   const existing = await getGlobalCandidatePasswords();
   if (!existing.includes(password)) {
     const updated = [password, ...existing];
-    await saveGlobalCandidatePasswords(updated);
+    await simpanSandiGlobal(updated);
   }
 }
 
 export async function hapusSatuSandiGlobal(password: string) {
   const existing = await getGlobalCandidatePasswords();
   const updated = existing.filter((p) => p !== password);
-  await saveGlobalCandidatePasswords(updated);
+  await simpanSandiGlobal(updated);
 }
 
 export async function hapusSemuaSandiGlobal() {
@@ -58,7 +58,7 @@ export async function addCandidatePassword(ssid: string, password: string) {
   }
 }
 
-export async function removeCandidatePassword(ssid: string, password: string) {
+export async function hapusSatuSandiSsid(ssid: string, password: string) {
   const existing = await getCandidatePasswords(ssid);
   const updated = existing.filter((p) => p !== password);
   await saveCandidatePasswords(ssid, updated);

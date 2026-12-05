@@ -26,13 +26,13 @@ import { validasiPanjangSandi } from '@/lib/pembuat-sandi';
 import {
   addCandidatePassword,
   addFailedPassword,
-  addGlobalCandidatePassword,
   getFailedPasswords,
   getGlobalCandidatePasswords,
   hapusSemuaSandiGlobal,
   passwordKey,
   saveCandidatePasswords,
   saveCandidateSsid,
+  tambahSatuSandiGlobal,
 } from '@/lib/storage';
 import { showToast } from '@/lib/toast';
 import type { ConnectionOptions, ConnectionOutcome, WifiNetwork } from '@/lib/wifi-scanner';
@@ -941,7 +941,7 @@ export default function HomeScreen() {
       return;
     }
 
-    await addGlobalCandidatePassword(newCandidatePassword);
+    await tambahSatuSandiGlobal(newCandidatePassword);
     const updated = await getGlobalCandidatePasswords();
     setCandidatePasswords(updated);
     setNewCandidatePassword('');

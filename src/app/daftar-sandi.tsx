@@ -6,26 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { getAllCandidateSsids, getCandidatePasswords } from '@/lib/storage';
-import { hapusSatuSandiSsid } from '@/lib/storage/candidate';
 import { useSandiStore } from '@/store/sandi-store';
-
-const deletePassword = (ssid: string | null, password: string) => {
-  const setHapusSatuSandiGlobal = useSandiStore((s) => s.setHapusSatuSandiGlobal);
-  Alert.alert('Hapus sandi', `Hapus "${password}"?`, [
-    { text: 'Batal', style: 'cancel' },
-    {
-      text: 'Hapus',
-      style: 'destructive',
-      onPress: async () => {
-        if (ssid) {
-          await hapusSatuSandiSsid(ssid, password);
-        } else {
-          await setHapusSatuSandiGlobal(password);
-        }
-      },
-    },
-  ]);
-};
 
 type TombolProps = {
   label: string;
@@ -48,6 +29,25 @@ export default function DaftarSandi() {
   const [selectedSsid, setSelectedSsid] = useState<string | null>(null);
   const daftarSandiGlobal = useSandiStore((s) => s.daftarSandiGlobal);
   const loadSandiStore = useSandiStore((s) => s.loadSandiStore);
+  const setHapusSatuSandiGlobal = useSandiStore((s) => s.setHapusSatuSandiGlobal);
+  const hapusSatuSandiSsid = useSandiStore((s) => s.hapusSatuSandiSsid);
+
+  const deletePassword = (ssid: string | null, password: string) => {
+    Alert.alert('Hapus sandi', `Hapus "${password}"?`, [
+      { text: 'Batal', style: 'cancel' },
+      {
+        text: 'Hapus',
+        style: 'destructive',
+        onPress: async () => {
+          if (ssid) {
+            await hapusSatuSandiSsid(ssid, password);
+          } else {
+            await setHapusSatuSandiGlobal(password);
+          }
+        },
+      },
+    ]);
+  };
   console.log({ daftarSandiGlobal, daftarSandi, daftarSsids });
 
   useEffect(() => {
