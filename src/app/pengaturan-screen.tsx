@@ -3,14 +3,13 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
-
-type TemaMode = 'light' | 'dark' | 'auto';
+import { useTemaStore, type ThemeMode } from '@/store/tema-store';
 
 export default function PengaturanScreen() {
-  const [tema, settema] = useState<TemaMode>('auto');
+  const { mode: tema, setMode: settema } = useTemaStore();
   const [modalTemaVisible, setModalTemaVisible] = useState(false);
 
-  const pilihTema = (mode: TemaMode) => {
+  const pilihTema = (mode: ThemeMode) => {
     settema(mode);
     setModalTemaVisible(false);
   };
