@@ -1,7 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import * as Clipboard from 'expo-clipboard';
 import { hasServicesEnabledAsync } from 'expo-location';
-import * as SecureStore from 'expo-secure-store';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -23,17 +22,6 @@ import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { validasiPanjangSandi } from '@/lib/pembuat-sandi';
-import {
-  addCandidatePassword,
-  addFailedPassword,
-  getFailedPasswords,
-  getGlobalCandidatePasswords,
-  hapusSemuaSandiGlobal,
-  passwordKey,
-  saveCandidatePasswords,
-  saveCandidateSsid,
-  tambahSatuSandiGlobal,
-} from '@/lib/storage';
 import { showToast } from '@/lib/toast';
 import type {
   ConnectionOptions,
@@ -58,18 +46,6 @@ function isWifiNetwork(value: unknown): value is WifiNetwork {
 
 /* ===== Debug instrumentation (auto-connect / background) ===== */
 let autoConnectInvocationId: string | null = null;
-
-export async function saveWifiPassword(ssid: string, password: string) {
-  await SecureStore.setItemAsync(passwordKey(ssid), password);
-}
-
-export async function getWifiPassword(ssid: string): Promise<string | null> {
-  return await SecureStore.getItemAsync(passwordKey(ssid));
-}
-
-export async function removeWifiPassword(ssid: string) {
-  await SecureStore.deleteItemAsync(passwordKey(ssid));
-}
 
 function debugId(): string {
   return `wc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -326,7 +302,6 @@ export default function HomeScreen() {
       });
       console.log('[HomeScreen] scanNetworks result:', result, 'count:', result.length);
       setNetworks(result);
-      setDaftarWifi(result);
       debugLog('HomeScreen', 'completed', {
         function: 'handleScan',
         invocationId,
@@ -383,7 +358,7 @@ export default function HomeScreen() {
         console.log(
           '[HomeScreen] tryConnectWithPasswords: no selectedNetwork, returning'
         );
-        if (autoConnectRef.current?.invocationId === invocationId) {
+        if (autoConnectRef.current.invocationId === invocationId) {
           autoConnectInvocationId = null;
           autoConnectRef.current = null;
         }
@@ -552,8 +527,6 @@ export default function HomeScreen() {
                 Date.now() - (autoConnectRef.current?.startedAt ?? Date.now()),
               lastResult,
             });
-            await saveWifiPassword(selectedNetwork.ssid, pwd);
-            await saveCandidatePasswords(selectedNetwork.ssid, passwords);
             setRememberPassword(true);
             setAutoConnecting(false);
             setConnecting(false);
@@ -588,7 +561,6 @@ export default function HomeScreen() {
               i,
               ', trying next'
             );
-            await addFailedPassword(selectedNetwork.bssid, pwd);
             failedSet.add(pwd);
             debugLog('HomeScreen', 'iteration_completed', {
               function: 'tryConnectWithPasswords',
