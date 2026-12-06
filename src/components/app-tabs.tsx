@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+import { useTemaStore } from '@/store/tema-store';
 
 type TabButtonProps = {
   focused?: boolean;
@@ -43,8 +44,10 @@ function TabButton({ focused, color, onPress, children, style }: TabButtonProps)
 }
 
 export default function AppTabs() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const { mode } = useTemaStore();
+  const systemScheme = useColorScheme();
+  const scheme = mode === 'auto' ? (systemScheme === 'dark' ? 'dark' : 'light') : mode;
+  const colors = Colors[scheme];
 
   return (
     <Tabs
