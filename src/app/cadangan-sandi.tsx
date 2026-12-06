@@ -106,6 +106,7 @@ export default function BackupScreen() {
   const buatCadanganSemuaData = async (): Promise<string> => {
     return JSON.stringify({ daftarSandi }, null, 2);
   };
+
   const handleExport = async () => {
     setExporting(true);
     try {
