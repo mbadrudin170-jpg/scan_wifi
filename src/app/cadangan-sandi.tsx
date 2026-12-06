@@ -249,7 +249,6 @@ export default function BackupScreen() {
       setImporting(false);
     }
   };
-
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
