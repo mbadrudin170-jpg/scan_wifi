@@ -21,7 +21,7 @@ export const SANDI_TABLE = 'sandi_wifi';
 
 export const SandiColumn = {
   ID: 'id',
-  ID_SSID: 'idSsid',
+  ID_SSID: 'id_ssid',
   SANDI: 'sandi',
   STATUS: 'status',
 } as const;
