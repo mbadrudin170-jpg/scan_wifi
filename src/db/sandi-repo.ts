@@ -19,30 +19,46 @@ const SANDI_COLUMNS = [
   SandiColumn.STATUS,
 ] as const;
 
-function rowToSandiModel(row: unknown): SandiWifiModel | null {
-  if (
+function isValidSandiRow(row: unknown): row is Record<string, unknown> {
+  return (
     row !== null &&
     typeof row === 'object' &&
     SandiColumn.ID in row &&
-    typeof (row as Record<string, unknown>)[SandiColumn.ID] === 'string' &&
     SandiColumn.ID_SSID in row &&
-    ((row as Record<string, unknown>)[SandiColumn.ID_SSID] === null ||
-      typeof (row as Record<string, unknown>)[SandiColumn.ID_SSID] === 'string') &&
     SandiColumn.SANDI in row &&
-    typeof (row as Record<string, unknown>)[SandiColumn.SANDI] === 'string' &&
-    SandiColumn.STATUS in row &&
-    Object.values(StatusSandi).includes(
-      (row as Record<string, unknown>)[SandiColumn.STATUS] as StatusSandi
-    )
-  ) {
-    return {
-      id: (row as Record<string, unknown>)[SandiColumn.ID] as string,
-      idSsid: (row as Record<string, unknown>)[SandiColumn.ID_SSID] as string | null,
-      sandi: (row as Record<string, unknown>)[SandiColumn.SANDI] as string,
-      status: (row as Record<string, unknown>)[SandiColumn.STATUS] as StatusSandi,
-    };
+    SandiColumn.STATUS in row
+  );
+}
+
+function isValidStatus(value: unknown): value is StatusSandi {
+  return value === StatusSandi.Sukses || value === StatusSandi.Gagal;
+}
+
+function buatSandiDariBaris(row: unknown): SandiWifiModel | null {
+  if (!isValidSandiRow(row)) {
+    return null;
   }
-  return null;
+
+  const id = row[SandiColumn.ID];
+  const idSsid = row[SandiColumn.ID_SSID];
+  const sandi = row[SandiColumn.SANDI];
+  const status = row[SandiColumn.STATUS];
+
+  if (
+    typeof id !== 'string' ||
+    (idSsid !== null && typeof idSsid !== 'string') ||
+    typeof sandi !== 'string' ||
+    !isValidStatus(status)
+  ) {
+    return null;
+  }
+
+  return {
+    id,
+    idSsid,
+    sandi,
+    status,
+  };
 }
 
 export function ambilSemuaSandi(): SandiWifiModel[] {
@@ -51,7 +67,7 @@ export function ambilSemuaSandi(): SandiWifiModel[] {
     const sql = selectColumns(SANDI_TABLE, SANDI_COLUMNS) + ' ORDER BY id';
     const rows: unknown = db.getAllSync(sql);
     if (!Array.isArray(rows)) return [];
-    return rows.map(rowToSandiModel).filter((w): w is SandiWifiModel => w !== null);
+    return rows.map(buatSandiDariBaris).filter((w): w is SandiWifiModel => w !== null);
   } catch (error) {
     console.error('[sandi-repo] Gagal ambilSemuaSandi:', error);
     return [];
