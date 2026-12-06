@@ -32,19 +32,16 @@ export default function DaftarSandi() {
 
   const ambilSandiByIdSsid = useSandiStore((s) => s.getSandiByIdSsid);
   const getSandiByTipe = useSandiStore((s) => s.getSandiByTipe);
+  const hapusSandiById = useSandiStore((s) => s.hapusSandiById);
 
-  const deletePassword = (wifi: WifiModel | null, password: string) => {
-    Alert.alert('Hapus sandi', `Hapus "${password}"?`, [
+  const deletePassword = (sandi: SandiWifiModel) => {
+    Alert.alert('Hapus sandi', `Hapus "${sandi}"?`, [
       { text: 'Batal', style: 'cancel' },
       {
         text: 'Hapus',
         style: 'destructive',
         onPress: async () => {
-          if (wifi) {
-            await hapusSatuSandiSsid(wifi, password);
-          } else {
-            await setHapusSatuSandiGlobal(password);
-          }
+          hapusSandiById(sandi.id);
         },
       },
     ]);
@@ -115,10 +112,7 @@ export default function DaftarSandi() {
         renderItem={({ item }) => (
           <View style={styles.itemCard}>
             <ThemedText style={styles.itemText}>{item.sandi}</ThemedText>
-            <TouchableOpacity
-              onPress={() => deletePassword(selectedSsid, item)}
-              style={styles.deleteButton}
-            >
+            <TouchableOpacity onPress={() => deletePassword(item)} style={styles.deleteButton}>
               <MaterialIcons name="delete" size={24} color="#dc3545" />
             </TouchableOpacity>
           </View>
