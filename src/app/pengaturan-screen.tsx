@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
 import { useTemaStore, type ThemeMode } from '@/store/tema-store';
 
 export default function PengaturanScreen() {
@@ -15,50 +16,55 @@ export default function PengaturanScreen() {
   };
 
   return (
-    <SafeAreaView>
-      <View>
-        <ThemedText>Pengaturan</ThemedText>
-      </View>
-      <View style={styles.pModeTema}>
-        <ThemedText>Mode Tema</ThemedText>
-        <Pressable onPress={() => setModalTemaVisible(true)}>
-          <Text>{mode}</Text>
-        </Pressable>
-      </View>
-
-      <Modal
-        visible={modalTemaVisible}
-        onRequestClose={() => setModalTemaVisible(false)}
-        transparent
-        animationType="fade"
-      >
-        <Pressable style={styles.modalOverlay} onPress={() => setModalTemaVisible(false)}>
-          <Pressable style={styles.modalBox} onPress={(e) => e.stopPropagation()}>
-            <ThemedText type="title">Pilih Tema</ThemedText>
-            <View style={styles.modalOpsi}>
-              <Pressable
-                style={[styles.tombolTema, mode === 'light' && styles.tombolAktif]}
-                onPress={() => pilihTema('light')}
-              >
-                <ThemedText>Light</ThemedText>
-              </Pressable>
-              <Pressable
-                style={[styles.tombolTema, mode === 'dark' && styles.tombolAktif]}
-                onPress={() => pilihTema('dark')}
-              >
-                <ThemedText>Dark</ThemedText>
-              </Pressable>
-              <Pressable
-                style={[styles.tombolTema, mode === 'auto' && styles.tombolAktif]}
-                onPress={() => pilihTema('auto')}
-              >
-                <ThemedText>Auto</ThemedText>
-              </Pressable>
-            </View>
+    <ThemedView style={{ flex: 1 }}>
+      <SafeAreaView>
+        <View>
+          <ThemedText>Pengaturan</ThemedText>
+        </View>
+        <View style={styles.pModeTema}>
+          <ThemedText>Mode Tema</ThemedText>
+          <Pressable onPress={() => setModalTemaVisible(true)}>
+            <Text>{mode}</Text>
           </Pressable>
-        </Pressable>
-      </Modal>
-    </SafeAreaView>
+        </View>
+
+        <Modal
+          visible={modalTemaVisible}
+          onRequestClose={() => setModalTemaVisible(false)}
+          transparent
+          animationType="fade"
+        >
+          <Pressable
+            style={styles.modalOverlay}
+            onPress={() => setModalTemaVisible(false)}
+          >
+            <Pressable style={styles.modalBox} onPress={(e) => e.stopPropagation()}>
+              <ThemedText type="title">Pilih Tema</ThemedText>
+              <View style={styles.modalOpsi}>
+                <Pressable
+                  style={[styles.tombolTema, mode === 'light' && styles.tombolAktif]}
+                  onPress={() => pilihTema('light')}
+                >
+                  <ThemedText>Light</ThemedText>
+                </Pressable>
+                <Pressable
+                  style={[styles.tombolTema, mode === 'dark' && styles.tombolAktif]}
+                  onPress={() => pilihTema('dark')}
+                >
+                  <ThemedText>Dark</ThemedText>
+                </Pressable>
+                <Pressable
+                  style={[styles.tombolTema, mode === 'auto' && styles.tombolAktif]}
+                  onPress={() => pilihTema('auto')}
+                >
+                  <ThemedText>Auto</ThemedText>
+                </Pressable>
+              </View>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      </SafeAreaView>
+    </ThemedView>
   );
 }
 
@@ -72,11 +78,9 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)',
   },
   modalBox: {
     width: '80%',
-    backgroundColor: '#fff',
     padding: 20,
     borderRadius: 12,
     alignItems: 'center',
