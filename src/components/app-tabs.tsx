@@ -1,6 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { GestureResponderEvent, Platform, Pressable, StyleProp, useColorScheme, ViewStyle } from 'react-native';
+import {
+  GestureResponderEvent,
+  Platform,
+  Pressable,
+  StyleProp,
+  useColorScheme,
+  ViewStyle,
+} from 'react-native';
 
 import { Colors } from '@/constants/theme';
 
@@ -24,7 +31,9 @@ function TabButton({ focused, color, onPress, children, style }: TabButtonProps)
           flex: 1,
           paddingVertical: 10,
         },
-        focused && { backgroundColor: Platform.OS === 'android' ? 'transparent' : undefined },
+        focused && {
+          backgroundColor: Platform.OS === 'android' ? 'transparent' : undefined,
+        },
         style,
       ]}
     >
@@ -83,6 +92,15 @@ export default function AppTabs() {
           title: 'Daftar Sandi',
           tabBarIcon: ({ focused, color, size }) => (
             <Ionicons name="list" size={size} color={String(color ?? colors.text)} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="pengaturan-screen"
+        options={{
+          title: 'Pengaturan',
+          tabBarIcon: ({ focused, color, size }) => (
+            <Ionicons name="settings" size={size} color={String(color ?? colors.text)} />
           ),
         }}
       />

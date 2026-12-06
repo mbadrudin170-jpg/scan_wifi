@@ -104,7 +104,9 @@ export default function BackupScreen() {
   }, [loadSandiStoread, setloadWifiStore]);
 
   const buatCadanganSemuaData = async (): Promise<string> => {
-    return JSON.stringify({ daftarSandi }, null, 2);
+    const hasil = JSON.stringify({ daftarSandi }, null, 2);
+    console.log({ hasil });
+    return hasil;
   };
 
   const handleExport = async () => {
