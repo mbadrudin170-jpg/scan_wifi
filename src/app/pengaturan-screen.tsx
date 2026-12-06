@@ -67,6 +67,7 @@ const styles = StyleSheet.create({
   pModeTema: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
   },
   modalOverlay: {
     flex: 1,
