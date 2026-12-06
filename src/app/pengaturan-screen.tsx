@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { GestureResponderEvent, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -16,8 +16,8 @@ export default function PengaturanScreen() {
   };
 
   return (
-    <ThemedView style={{ flex: 1 }}>
-      <SafeAreaView>
+    <ThemedView style={styles.stack}>
+      <SafeAreaView style={styles.konten}>
         <View>
           <ThemedText>Pengaturan</ThemedText>
         </View>
@@ -28,19 +28,12 @@ export default function PengaturanScreen() {
           </Pressable>
         </View>
 
-        <Modal
-          visible={modalTemaVisible}
-          onRequestClose={() => setModalTemaVisible(false)}
-          transparent
-          animationType="fade"
-        >
-          <Pressable
-            style={styles.modalOverlay}
-            onPress={() => setModalTemaVisible(false)}
-          >
-            <Pressable style={styles.modalBox} onPress={(e) => e.stopPropagation()}>
+        {modalTemaVisible && (
+          <View style={styles.stackAnak}>
+            <Pressable style={styles.stackOverlay} onPress={(_e: GestureResponderEvent) => setModalTemaVisible(false)} />
+            <Pressable style={styles.stackBox} onPress={(e) => e.stopPropagation()}>
               <ThemedText type="title">Pilih Tema</ThemedText>
-              <View style={styles.modalOpsi}>
+              <View style={styles.stackOpsi}>
                 <Pressable
                   style={[styles.tombolTema, mode === 'light' && styles.tombolAktif]}
                   onPress={() => pilihTema('light')}
@@ -61,31 +54,46 @@ export default function PengaturanScreen() {
                 </Pressable>
               </View>
             </Pressable>
-          </Pressable>
-        </Modal>
+          </View>
+        )}
       </SafeAreaView>
     </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
+  stack: {
+    flex: 1,
+    position: 'relative',
+  },
+  konten: {
+    flex: 1,
+  },
   pModeTema: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  modalOverlay: {
-    flex: 1,
+  stackAnak: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  modalBox: {
+  stackOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+  },
+  stackBox: {
     width: '80%',
     padding: 20,
     borderRadius: 12,
     alignItems: 'center',
   },
-  modalOpsi: {
+  stackOpsi: {
     flexDirection: 'row',
     justifyContent: 'space-around',
     width: '100%',
