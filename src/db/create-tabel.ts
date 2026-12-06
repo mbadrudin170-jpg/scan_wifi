@@ -1,13 +1,27 @@
 // src/db/create-tabel.ts
+import { SANDI_TABLE, SandiColumn, WIFI_TABLE, WifiColumn } from './schema';
 import { getDatabase } from './sqlite';
 
 const TABLE_SCHEMAS: Record<string, string> = {
-  wifi_networks: `
-    CREATE TABLE IF NOT EXISTS wifi_networks (
-      id TEXT PRIMARY KEY,
-      ssid TEXT NOT NULL,
-      bssid TEXT NOT NULL,
-      sandi TEXT
+  [WIFI_TABLE]: `
+    CREATE TABLE IF NOT EXISTS ${WIFI_TABLE} (
+      ${WifiColumn.ID} TEXT PRIMARY KEY,
+      ${WifiColumn.SSID} TEXT NOT NULL,
+      ${WifiColumn.BSSID} TEXT NOT NULL,
+      ${WifiColumn.SANDI} TEXT,
+      ${WifiColumn.CAPABILITIES} TEXT,
+      ${WifiColumn.FREQUENCY} INTEGER,
+      ${WifiColumn.LEVEL} INTEGER,
+      ${WifiColumn.TIMESTAMP} INTEGER NOT NULL DEFAULT (strftime('%s', 'now')),
+      UNIQUE(${WifiColumn.SSID}, ${WifiColumn.BSSID})
+    );
+  `,
+  [SANDI_TABLE]: `
+    CREATE TABLE IF NOT EXISTS ${SANDI_TABLE} (
+      ${SandiColumn.ID} TEXT PRIMARY KEY,
+      ${SandiColumn.ID_SSID} TEXT,
+      ${SandiColumn.SANDI} TEXT NOT NULL,
+      ${SandiColumn.STATUS} TEXT NOT NULL
     );
   `,
 };

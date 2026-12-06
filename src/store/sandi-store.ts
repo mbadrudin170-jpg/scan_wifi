@@ -8,13 +8,23 @@ import {
   simpanSandiGlobal,
 } from '@/lib/storage/candidate';
 
+enum StatusSandi {
+  Sukses = 'sukses',
+  Gagal = 'gagal',
+}
+interface SandiWifiModel {
+  id: string;
+  idSsid: string | null;
+  sandi: string;
+  status: StatusSandi;
+}
 export interface SandiState {
   ssid: string;
   sandiHasil: string[];
   daftarSandi: string[];
   daftarSandiHasil: string[];
-  daftarSandiGlobal: string[];
-  daftarSandiPerSsid: string[];
+  daftarSandiGlobal: SandiWifiModel[];
+  daftarSandiPerSsid: SandiWifiModel[];
 
   // Actions
   loadSandiStore: () => Promise<void>;
