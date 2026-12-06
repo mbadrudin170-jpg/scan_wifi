@@ -5,9 +5,8 @@ import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
-import { getCandidatePasswords } from '@/lib/storage';
-import { useSandiStore } from '@/store/sandi-store';
-import { useWifiStore } from '@/store/wifi-store';
+import { SandiWifiModel, TipeSandi, useSandiStore } from '@/store/sandi-store';
+import { useWifiStore, WifiModel } from '@/store/wifi-store';
 
 type TombolProps = {
   label: string;
@@ -25,20 +24,24 @@ const Tombol = memo(({ label, onPress, selected = false }: TombolProps) => {
 });
 
 export default function DaftarSandi() {
-  const [daftarSandi, setDaftarSandi] = useState<string[]>([]);
-  const [selectedSsid, setSelectedSsid] = useState<string | null>(null);
+  const [daftarSandi, setDaftarSandi] = useState<SandiWifiModel[] | null>(null);
+  const [selectedSsid, setSelectedSsid] = useState<WifiModel | null>(null);
+  const daftarWifi = useWifiStore((s) => s.daftarWifi);
   const loadSandiStore = useSandiStore((s) => s.loadSandiStore);
   const loadWifiStore = useWifiStore((s) => s.loadWifiStore);
 
-  const deletePassword = (ssid: string | null, password: string) => {
+  const ambilSandiByIdSsid = useSandiStore((s) => s.getSandiByIdSsid);
+  const getSandiByTipe = useSandiStore((s) => s.getSandiByTipe);
+
+  const deletePassword = (wifi: WifiModel | null, password: string) => {
     Alert.alert('Hapus sandi', `Hapus "${password}"?`, [
       { text: 'Batal', style: 'cancel' },
       {
         text: 'Hapus',
         style: 'destructive',
         onPress: async () => {
-          if (ssid) {
-            await hapusSatuSandiSsid(ssid, password);
+          if (wifi) {
+            await hapusSatuSandiSsid(wifi, password);
           } else {
             await setHapusSatuSandiGlobal(password);
           }
@@ -61,20 +64,20 @@ export default function DaftarSandi() {
       try {
         const daftar = selectedSsid;
         if (!daftar) {
-          setDaftarSandi(daftarSandiGlobal);
-          console.log({ daftarSandiGlobal });
+          const hasil = getSandiByTipe(TipeSandi.Global);
+          setDaftarSandi(hasil);
           return;
         }
-        const passwords = await getCandidatePasswords(daftar);
-        setDaftarSandi(passwords);
-        console.log({ passwords });
+        const hasil = ambilSandiByIdSsid(selectedSsid.id);
+        setDaftarSandi(hasil);
+        console.log({ hasil });
       } catch (error) {
         console.log('Gagal memuat sandi:', error);
       }
     };
 
     void init();
-  }, [selectedSsid, daftarSandiGlobal]);
+  }, [selectedSsid]);
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
@@ -91,13 +94,13 @@ export default function DaftarSandi() {
             setSelectedSsid(null);
           }}
         />
-        {daftarSsids.map((ssid) => (
+        {daftarWifi.map((wifi) => (
           <Tombol
-            key={ssid}
-            label={ssid}
-            selected={selectedSsid === ssid}
+            key={wifi.id}
+            label={wifi.ssid}
+            selected={selectedSsid === wifi}
             onPress={() => {
-              setSelectedSsid(ssid);
+              setSelectedSsid(wifi);
             }}
           />
         ))}
@@ -111,7 +114,7 @@ export default function DaftarSandi() {
         }
         renderItem={({ item }) => (
           <View style={styles.itemCard}>
-            <ThemedText style={styles.itemText}>{item}</ThemedText>
+            <ThemedText style={styles.itemText}>{item.sandi}</ThemedText>
             <TouchableOpacity
               onPress={() => deletePassword(selectedSsid, item)}
               style={styles.deleteButton}

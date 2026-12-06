@@ -7,24 +7,31 @@ export enum StatusSandi {
   Sukses = 'sukses',
   Gagal = 'gagal',
 }
+export enum TipeSandi {
+  Global = 'global',
+  Ssid = 'ssid',
+}
 export interface SandiWifiModel {
   id: string;
   idSsid: string | null;
   sandi: string;
   status: StatusSandi;
+  tipe: TipeSandi;
 }
-export interface SandiState {
+interface SandiState {
   ssid: string;
   sandiHasil: string[];
-  daftarSandi: string[];
   daftarSandiHasil: string[];
-  daftarSandiPerSsid: SandiWifiModel[];
+  daftarSandi: SandiWifiModel[];
 
   // Actions
   loadSandiStore: () => Promise<void>;
-  tambahSandi: (sandi: SandiWifiModel) => void;
   generateSandi: () => void;
   generateDaftarSandi: () => void;
+  getSandiByTipe: (tipe: TipeSandi) => SandiWifiModel[] | null;
+  getSandiByIdSsid: (idSsid: string) => SandiWifiModel[] | null;
+  tambahSandi: (sandi: SandiWifiModel) => void;
+  hapusSandiById: (id: string) => void;
 }
 
 export const useSandiStore = create<SandiState>((set, get) => ({
@@ -33,7 +40,6 @@ export const useSandiStore = create<SandiState>((set, get) => ({
   daftarSandi: [],
   daftarSandiHasil: [],
   daftarWifi: [],
-  daftarSandiPerSsid: [],
 
   tambahSandi(sandi) {
     const daftarSandi = get().daftarSandi;
@@ -52,4 +58,16 @@ export const useSandiStore = create<SandiState>((set, get) => ({
   },
 
   loadSandiStore: async () => {},
+
+  getSandiByTipe(tipe) {
+    const hasil = get().daftarSandi.filter((sandi) => sandi.tipe === tipe);
+    return hasil.length > 0 ? hasil : null;
+  },
+
+  getSandiByIdSsid(idSsid) {
+    const hasil = get().daftarSandi.filter((sandi) => sandi.idSsid === idSsid);
+    return hasil.length > 0 ? hasil : null;
+  },
+
+  hapusSandiById(id) {},
 }));
