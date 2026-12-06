@@ -1,20 +1,64 @@
 import { useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 
+type TemaMode = 'light' | 'dark' | 'auto';
+
 export default function PengaturanScreen() {
-  const [tema, settema] = useState('');
+  const [tema, settema] = useState<TemaMode>('auto');
+  const [modalTemaVisible, setModalTemaVisible] = useState(false);
+
+  const pilihTema = (mode: TemaMode) => {
+    settema(mode);
+    setModalTemaVisible(false);
+  };
+
   return (
     <SafeAreaView>
       <View>
         <ThemedText>Pengaturan</ThemedText>
       </View>
-      <View>
+      <View style={styles.pModeTema}>
         <ThemedText>Mode Tema</ThemedText>
-        <Switch />
+        <Pressable onPress={() => setModalTemaVisible(true)}>
+          <Text>{tema}</Text>
+        </Pressable>
       </View>
+
+      <Modal
+        visible={modalTemaVisible}
+        onRequestClose={() => setModalTemaVisible(false)}
+        transparent
+        animationType="fade"
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalBox}>
+            <ThemedText type="title">Pilih Tema</ThemedText>
+            <View style={styles.modalOpsi}>
+              <Pressable
+                style={[styles.tombolTema, tema === 'light' && styles.tombolAktif]}
+                onPress={() => pilihTema('light')}
+              >
+                <ThemedText>Light</ThemedText>
+              </Pressable>
+              <Pressable
+                style={[styles.tombolTema, tema === 'dark' && styles.tombolAktif]}
+                onPress={() => pilihTema('dark')}
+              >
+                <ThemedText>Dark</ThemedText>
+              </Pressable>
+              <Pressable
+                style={[styles.tombolTema, tema === 'auto' && styles.tombolAktif]}
+                onPress={() => pilihTema('auto')}
+              >
+                <ThemedText>Auto</ThemedText>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -22,5 +66,35 @@ export default function PengaturanScreen() {
 const styles = StyleSheet.create({
   pModeTema: {
     flexDirection: 'row',
+    alignItems: 'center',
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+  modalBox: {
+    width: '80%',
+    backgroundColor: '#fff',
+    padding: 20,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  modalOpsi: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    width: '100%',
+    marginTop: 16,
+  },
+  tombolTema: {
+    padding: 8,
+    borderWidth: 1,
+    borderRadius: 8,
+    minWidth: 70,
+    alignItems: 'center',
+  },
+  tombolAktif: {
+    backgroundColor: '#e0e0e0',
   },
 });
