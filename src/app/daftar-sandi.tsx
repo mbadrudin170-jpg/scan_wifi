@@ -59,8 +59,8 @@ export default function DaftarSandi() {
   useEffect(() => {
     const init = async () => {
       try {
-        const daftar = selectedSsid;
-        if (!daftar) {
+        const ssid = selectedSsid;
+        if (!ssid) {
           const hasil = getSandiByTipe(TipeSandi.Global);
           setDaftarSandi(hasil);
           return;
