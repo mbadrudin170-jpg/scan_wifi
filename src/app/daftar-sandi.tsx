@@ -28,7 +28,7 @@ export default function DaftarSandi() {
   const [daftarSandi, setDaftarSandi] = useState<string[]>([]);
   const [selectedSsid, setSelectedSsid] = useState<string | null>(null);
   const loadSandiStore = useSandiStore((s) => s.loadSandiStore);
-  const setLoadWifi = useWifiStore((s) => s.setLoadWifi);
+  const loadWifiStore = useWifiStore((s) => s.loadWifiStore);
 
   const deletePassword = (ssid: string | null, password: string) => {
     Alert.alert('Hapus sandi', `Hapus "${password}"?`, [
@@ -49,8 +49,8 @@ export default function DaftarSandi() {
   console.log({ daftarSandi });
 
   useEffect(() => {
-    setLoadWifi;
-  }, [setLoadWifi]);
+    loadWifiStore;
+  }, [loadWifiStore]);
 
   useEffect(() => {
     loadSandiStore;
