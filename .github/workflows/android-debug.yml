@@ -48,6 +48,8 @@ jobs:
             ${{ runner.os }}-gradle-debug-
 
       - name: Expo Prebuild
+        env:
+          APP_VARIANT: development
         run: CI=1 npx expo prebuild --platform android
 
       - name: Build APK debug arm64-v8a

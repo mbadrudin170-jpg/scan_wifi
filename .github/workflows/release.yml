@@ -55,6 +55,8 @@ jobs:
             ${{ runner.os }}-gradle-release-
 
       - name: Expo Prebuild
+        env:
+          APP_VARIANT: production
         run: CI=1 npx expo prebuild --platform android
 
       - name: Build APK release arm64-v8a
