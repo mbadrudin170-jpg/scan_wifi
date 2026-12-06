@@ -81,6 +81,7 @@ export default function BackupScreen() {
   const [jsonText, setJsonText] = useState('');
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
+  
   const getSandiByTipe = useSandiStore((s) => s.getSandiByTipe);
 
   const contentPlatformStyle = Platform.select({
@@ -361,7 +362,6 @@ export default function BackupScreen() {
     </SafeAreaView>
   );
 }
-
 const styles = StyleSheet.create({
   scrollView: {
     flex: 1,

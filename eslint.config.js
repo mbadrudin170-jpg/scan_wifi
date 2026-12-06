@@ -1,1 +1,1 @@
-docs/react_expo/eslint.config.js
+/home/warkopalic35/scan_wifi/docs/react_expo/eslint.config.js
