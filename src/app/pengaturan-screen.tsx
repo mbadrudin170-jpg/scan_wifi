@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -24,7 +24,7 @@ export default function PengaturanScreen() {
         <View style={styles.pModeTema}>
           <ThemedText>Mode Tema</ThemedText>
           <Pressable onPress={() => setModalTemaVisible(true)}>
-            <Text>{mode}</Text>
+            <ThemedText>{mode}</ThemedText>
           </Pressable>
         </View>
 
