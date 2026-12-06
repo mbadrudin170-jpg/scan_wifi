@@ -69,5 +69,8 @@ export const useSandiStore = create<SandiState>((set, get) => ({
     return hasil.length > 0 ? hasil : null;
   },
 
-  hapusSandiById(id) {},
+  hapusSandiById(id) {
+
+    
+  },
 }));

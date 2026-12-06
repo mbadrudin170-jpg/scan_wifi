@@ -24,6 +24,7 @@ export const SandiColumn = {
   ID_SSID: 'id_ssid',
   SANDI: 'sandi',
   STATUS: 'status',
+  TIPE: 'tipe',
 } as const;
 
 export type SandiColumn = (typeof SandiColumn)[keyof typeof SandiColumn];

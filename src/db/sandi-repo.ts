@@ -9,14 +9,14 @@ import {
 } from './schema';
 import { getDatabase } from './sqlite';
 
-import type { SandiWifiModel } from '@/store/sandi-store';
-import { StatusSandi } from '@/store/sandi-store';
+import { SandiWifiModel, StatusSandi, TipeSandi } from '@/store/sandi-store';
 
 const SANDI_COLUMNS = [
   SandiColumn.ID,
   SandiColumn.ID_SSID,
   SandiColumn.SANDI,
   SandiColumn.STATUS,
+  SandiColumn.TIPE,
 ] as const;
 
 function isValidSandiRow(row: unknown): row is Record<string, unknown> {
@@ -33,6 +33,9 @@ function isValidSandiRow(row: unknown): row is Record<string, unknown> {
 function isValidStatus(value: unknown): value is StatusSandi {
   return value === StatusSandi.Sukses || value === StatusSandi.Gagal;
 }
+function isValidTipe(value: unknown): value is TipeSandi {
+  return value === TipeSandi.Global || value === TipeSandi.Ssid;
+}
 
 function buatSandiDariBaris(row: unknown): SandiWifiModel | null {
   if (!isValidSandiRow(row)) {
@@ -43,12 +46,13 @@ function buatSandiDariBaris(row: unknown): SandiWifiModel | null {
   const idSsid = row[SandiColumn.ID_SSID];
   const sandi = row[SandiColumn.SANDI];
   const status = row[SandiColumn.STATUS];
-
+  const tipe = row[SandiColumn.TIPE];
   if (
     typeof id !== 'string' ||
     (idSsid !== null && typeof idSsid !== 'string') ||
     typeof sandi !== 'string' ||
-    !isValidStatus(status)
+    !isValidStatus(status) ||
+    !isValidTipe(tipe)
   ) {
     return null;
   }
@@ -58,6 +62,7 @@ function buatSandiDariBaris(row: unknown): SandiWifiModel | null {
     idSsid,
     sandi,
     status,
+    tipe,
   };
 }
 
