@@ -1,5 +1,12 @@
 // src/db/wifi-repo.ts
-import { WIFI_TABLE, WifiColumn, selectColumns, insertColumns, deleteWhere, deleteAll } from './schema';
+import {
+  WIFI_TABLE,
+  WifiColumn,
+  deleteAll,
+  deleteWhere,
+  insertColumns,
+  selectColumns,
+} from './schema';
 import { getDatabase } from './sqlite';
 
 import type { WifiModel } from '@/store/wifi-store';
@@ -11,25 +18,38 @@ const WIFI_COLUMNS = [
   WifiColumn.SANDI,
 ] as const;
 
-function rowToWifiModel(row: unknown): WifiModel | null {
-  if (
+function isValidWifiRow(row: unknown): row is Record<string, unknown> {
+  return (
     row !== null &&
     typeof row === 'object' &&
-    WifiColumn.ID in row && typeof (row as Record<string, unknown>)[WifiColumn.ID] === 'string' &&
-    WifiColumn.SSID in row && typeof (row as Record<string, unknown>)[WifiColumn.SSID] === 'string' &&
-    WifiColumn.BSSID in row && typeof (row as Record<string, unknown>)[WifiColumn.BSSID] === 'string' &&
-    WifiColumn.SANDI in row && ((row as Record<string, unknown>)[WifiColumn.SANDI] === null || typeof (row as Record<string, unknown>)[WifiColumn.SANDI] === 'string')
-  ) {
-    return {
-      id: (row as Record<string, unknown>)[WifiColumn.ID] as string,
-      ssid: (row as Record<string, unknown>)[WifiColumn.SSID] as string,
-      bssid: (row as Record<string, unknown>)[WifiColumn.BSSID] as string,
-      sandi: (row as Record<string, unknown>)[WifiColumn.SANDI] as string | null,
-    };
-  }
-  return null;
+    WifiColumn.ID in row &&
+    WifiColumn.SSID in row &&
+    WifiColumn.BSSID in row &&
+    WifiColumn.SANDI in row
+  );
 }
 
+function rowToWifiModel(row: unknown): WifiModel | null {
+  if (!isValidWifiRow(row)) return null;
+
+  // Tidak perlu as Record<string, unknown> — type guard sudah menyanjurin
+  const id = row[WifiColumn.ID];
+  const ssid = row[WifiColumn.SSID];
+  const bssid = row[WifiColumn.BSSID];
+  const sandi = row[WifiColumn.SANDI];
+
+  if (typeof id !== 'string') return null;
+  if (typeof ssid !== 'string') return null;
+  if (typeof bssid !== 'string') return null;
+  if (sandi !== null && typeof sandi !== 'string') return null;
+
+  return {
+    id,
+    ssid,
+    bssid,
+    sandi,
+  };
+}
 export function ambilWifiTersimpan(): WifiModel[] {
   const db = getDatabase();
   try {
