@@ -30,9 +30,6 @@ export default function DaftarSandi() {
   const loadSandiStore = useSandiStore((s) => s.loadSandiStore);
   const setLoadWifi = useWifiStore((s) => s.setLoadWifi);
 
-  const setHapusSatuSandiGlobal = useSandiStore((s) => s.setHapusSatuSandiGlobal);
-  const hapusSatuSandiSsid = useSandiStore((s) => s.hapusSatuSandiSsid);
-
   const deletePassword = (ssid: string | null, password: string) => {
     Alert.alert('Hapus sandi', `Hapus "${password}"?`, [
       { text: 'Batal', style: 'cancel' },
