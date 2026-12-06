@@ -3,7 +3,14 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  Platform,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -71,13 +78,10 @@ export default function BackupScreen() {
     bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
   };
   const theme = useTheme();
-
   const [jsonText, setJsonText] = useState('');
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const daftarSandiGlobal = useSandiStore((s) => s.daftarSandiGlobal);
-  const setTambahSandiGlobal = useSandiStore((s) => s.tambahSandiGlobal);
-  console.log({ daftarSandiGlobal });
+  const getSandiByTipe = useSandiStore((s) => s.getSandiByTipe);
 
   const contentPlatformStyle = Platform.select({
     android: {
@@ -131,7 +135,6 @@ export default function BackupScreen() {
 
     if (Array.isArray(parsed) && parsed.every((item) => typeof item === 'string')) {
       const valid = filterSandiMinPanjang(parsed);
-      await setTambahSandiGlobal(valid);
       return;
     }
 
@@ -140,7 +143,6 @@ export default function BackupScreen() {
     }
 
     const validGlobal = filterSandiMinPanjang(parsed.global);
-    await setTambahSandiGlobal(validGlobal);
 
     const importedSsids = new Set<string>([
       ...Object.keys(parsed.candidatesBySsid),
@@ -188,7 +190,9 @@ export default function BackupScreen() {
       const raw = await buatCadanganSemuaData();
       const fileName = `cadangan-sandi-${new Date().toISOString().slice(0, 10)}.json`;
       const fileUri = `${FileSystem.documentDirectory}${fileName}`;
-      await FileSystem.writeAsStringAsync(fileUri, raw, { encoding: FileSystem.EncodingType.UTF8 });
+      await FileSystem.writeAsStringAsync(fileUri, raw, {
+        encoding: FileSystem.EncodingType.UTF8,
+      });
       const isAvailable = await Sharing.isAvailableAsync();
       if (!isAvailable) {
         return;
@@ -252,7 +256,11 @@ export default function BackupScreen() {
       style={{ flex: 1, paddingHorizontal: Spacing.one }}
     >
       <ScrollView
-        style={[styles.scrollView, { backgroundColor: theme.background }, contentPlatformStyle]}
+        style={[
+          styles.scrollView,
+          { backgroundColor: theme.background },
+          contentPlatformStyle,
+        ]}
         contentInset={insets}
         contentContainerStyle={styles.contentContainer}
       >
@@ -266,7 +274,7 @@ export default function BackupScreen() {
 
           <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
             <ThemedText type="smallBold" style={styles.sectionTitle}>
-              Jumlah sandi tersimpan: {daftarSandiGlobal.length}
+              Jumlah sandi tersimpan:
             </ThemedText>
             <View style={styles.buttonRow}>
               <TouchableOpacity
@@ -298,7 +306,10 @@ export default function BackupScreen() {
               Tempelkan JSON cadangan yang sebelumnya disalin
             </ThemedText>
             <TextInput
-              style={[styles.textInput, { backgroundColor: theme.background, color: theme.text }]}
+              style={[
+                styles.textInput,
+                { backgroundColor: theme.background, color: theme.text },
+              ]}
               placeholder="['sandi1', 'sandi2', 'sandi3']"
               value={jsonText}
               onChangeText={setJsonText}
@@ -341,8 +352,8 @@ export default function BackupScreen() {
               Peringatan Keamanan
             </ThemedText>
             <ThemedText type="small" style={styles.warningText}>
-              Cadangan berisi sandi dalam teks biasa (plain text). Jangan membagikannya kepada siapa
-              pun dan segera hapus dari clipboard setelah digunakan.
+              Cadangan berisi sandi dalam teks biasa (plain text). Jangan membagikannya
+              kepada siapa pun dan segera hapus dari clipboard setelah digunakan.
             </ThemedText>
           </View>
         </View>
