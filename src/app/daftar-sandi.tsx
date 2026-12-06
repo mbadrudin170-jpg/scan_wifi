@@ -28,7 +28,6 @@ export default function DaftarSandi() {
   const [daftarSsids, setDaftarSsids] = useState<string[]>([]);
   const [daftarSandi, setDaftarSandi] = useState<string[]>([]);
   const [selectedSsid, setSelectedSsid] = useState<string | null>(null);
-  const daftarSandiGlobal = useSandiStore((s) => s.daftarSandiGlobal);
   const loadWifi = useWifiStore((s) => s.load);
   const loadSandiStore = useSandiStore((s) => s.loadSandiStore);
   const setHapusSatuSandiGlobal = useSandiStore((s) => s.setHapusSatuSandiGlobal);

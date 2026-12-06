@@ -1,7 +1,8 @@
 // src/db/wifi-repo.ts
-import type { WifiModel } from '@/store/wifi-store';
-import { getDatabase } from './sqlite';
 import { WIFI_TABLE, WifiColumn, selectColumns, insertColumns, deleteWhere, deleteAll } from './schema';
+import { getDatabase } from './sqlite';
+
+import type { WifiModel } from '@/store/wifi-store';
 
 const WIFI_COLUMNS = [
   WifiColumn.ID,
