@@ -17,5 +17,10 @@
     }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
-  "exclude": ["referensi_github/**", "node_modules/**"]
+  "exclude": [
+    "referensi_github",
+    "referensi_github/**",
+    "node_modules",
+    "node_modules/**"
+  ]
 }

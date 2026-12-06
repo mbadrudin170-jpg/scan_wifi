@@ -243,7 +243,7 @@ export function startScan(options?: ScanOptions): void {
   validateScanOptions(options)
   MunimWifi.startScan(
     options ?? {},
-    (networks, info) => {
+    (networks: WifiNetwork[], info: ScanResultInfo) => {
       if (info.throttled) {
         throttledListeners.forEach((listener) => listener(info))
       }
@@ -253,7 +253,7 @@ export function startScan(options?: ScanOptions): void {
         networkListeners.forEach((listener) => listener(network))
       }
     },
-    (message) => errorListeners.forEach((listener) => listener(message))
+    (message: string) => errorListeners.forEach((listener) => listener(message))
   )
 }
 
@@ -500,7 +500,7 @@ export function addNetworkObserverListener(
 ): () => void {
   diagnosticsListeners.add(callback)
   if (diagnosticsListeners.size === 1) {
-    MunimWifi.startNetworkObserver((diagnostics) => {
+    MunimWifi.startNetworkObserver((diagnostics: NetworkDiagnostics) => {
       diagnosticsListeners.forEach((listener) => listener(diagnostics))
     })
   }
@@ -541,7 +541,7 @@ export function addWifiStateListener(
   wifiStateListeners.add(callback)
   if (wifiStateListeners.size === 1) {
     lastWifiState = null
-    MunimWifi.startWifiStateObserver((event) => {
+    MunimWifi.startWifiStateObserver((event: WifiStateEvent | null) => {
       lastWifiState = event
       wifiStateListeners.forEach((listener) => listener(event))
     })
