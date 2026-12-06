@@ -18,7 +18,9 @@ const Tombol = memo(({ label, onPress, selected = false }: TombolProps) => {
   const tombolStyle = selected ? styles.tombolSelected : styles.tombol;
   return (
     <TouchableOpacity style={tombolStyle} onPress={onPress}>
-      <ThemedText style={[styles.teks, selected && styles.teksSelected]}>{label}</ThemedText>
+      <ThemedText style={[styles.teks, selected && styles.teksSelected]}>
+        {label}
+      </ThemedText>
     </TouchableOpacity>
   );
 });
@@ -28,7 +30,7 @@ export default function DaftarSandi() {
   const [selectedSsid, setSelectedSsid] = useState<WifiModel | null>(null);
   const daftarWifi = useWifiStore((s) => s.daftarWifi);
   const loadSandiStore = useSandiStore((s) => s.loadSandiStore);
-  const loadWifiStore = useWifiStore((s) => s.loadWifiStore);
+  const loadWifiStore = useWifiStore((s) => s.setloadWifiStore);
 
   const ambilSandiByIdSsid = useSandiStore((s) => s.getSandiByIdSsid);
   const getSandiByTipe = useSandiStore((s) => s.getSandiByTipe);
@@ -112,7 +114,10 @@ export default function DaftarSandi() {
         renderItem={({ item }) => (
           <View style={styles.itemCard}>
             <ThemedText style={styles.itemText}>{item.sandi}</ThemedText>
-            <TouchableOpacity onPress={() => deletePassword(item)} style={styles.deleteButton}>
+            <TouchableOpacity
+              onPress={() => deletePassword(item)}
+              style={styles.deleteButton}
+            >
               <MaterialIcons name="delete" size={24} color="#dc3545" />
             </TouchableOpacity>
           </View>

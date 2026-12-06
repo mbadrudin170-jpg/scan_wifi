@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Platform,
   ScrollView,
@@ -19,16 +19,15 @@ import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { filterSandiMinPanjang } from '@/lib/pembuat-sandi';
 import {
-  getAllCandidateSsids,
   getCandidatePasswords,
   getFailedPasswords,
-  getGlobalCandidatePasswords,
   saveCandidatePasswords,
   saveCandidateSsid,
   saveFailedPasswords,
 } from '@/lib/storage';
 import { showToast } from '@/lib/toast';
 import { useSandiStore } from '@/store/sandi-store';
+import { useWifiStore } from '@/store/wifi-store';
 
 type BackupSemuaData = {
   version: number;
@@ -81,7 +80,9 @@ export default function BackupScreen() {
   const [jsonText, setJsonText] = useState('');
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
-  
+  const setloadWifiStore = useWifiStore((s) => s.setloadWifiStore);
+  const loadSandiStoread = useSandiStore((s) => s.loadSandiStore);
+  const daftarSandi = useSandiStore((s) => s.daftarSandi);
   const getSandiByTipe = useSandiStore((s) => s.getSandiByTipe);
 
   const contentPlatformStyle = Platform.select({
@@ -97,28 +98,14 @@ export default function BackupScreen() {
     },
   });
 
+  useEffect(() => {
+    loadSandiStoread;
+    setloadWifiStore;
+  }, [loadSandiStoread, setloadWifiStore]);
+
   const buatCadanganSemuaData = async (): Promise<string> => {
-    const global = await getGlobalCandidatePasswords();
-    const ssids = await getAllCandidateSsids();
-    const candidatesBySsid: Record<string, string[]> = {};
-    const failedBySsid: Record<string, string[]> = {};
-
-    for (const ssid of ssids) {
-      candidatesBySsid[ssid] = await getCandidatePasswords(ssid);
-      failedBySsid[ssid] = await getFailedPasswords(ssid);
-    }
-
-    const backup: BackupSemuaData = {
-      version: 2,
-      global,
-      candidatesBySsid,
-      failedBySsid,
-      ssids,
-    };
-
-    return JSON.stringify(backup, null, 2);
+    return JSON.stringify({ daftarSandi }, null, 2);
   };
-
   const handleExport = async () => {
     setExporting(true);
     try {
@@ -170,7 +157,6 @@ export default function BackupScreen() {
       await saveFailedPasswords(ssid, merged);
     }
   };
-
   const handleImport = async () => {
     if (!jsonText.trim()) {
       return;
@@ -250,6 +236,7 @@ export default function BackupScreen() {
       setImporting(false);
     }
   };
+
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
