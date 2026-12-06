@@ -33,8 +33,8 @@ export default function PengaturanScreen() {
         transparent
         animationType="fade"
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalBox}>
+        <Pressable style={styles.modalOverlay} onPress={() => setModalTemaVisible(false)}>
+          <Pressable style={styles.modalBox} onPress={e => e.stopPropagation()}>
             <ThemedText type="title">Pilih Tema</ThemedText>
             <View style={styles.modalOpsi}>
               <Pressable
@@ -56,8 +56,8 @@ export default function PengaturanScreen() {
                 <ThemedText>Auto</ThemedText>
               </Pressable>
             </View>
-          </View>
-        </View>
+          </Pressable>
+        </Pressable>
       </Modal>
     </SafeAreaView>
   );
