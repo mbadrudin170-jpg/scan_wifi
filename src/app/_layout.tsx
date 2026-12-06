@@ -10,11 +10,18 @@ import { Toaster } from 'sonner-native';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
 import { subscribeNativeLogs } from '@/lib/wifi-scanner';
+import { useTemaStore } from '@/store/tema-store';
 
 void SplashScreen.preventAutoHideAsync();
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
+  const { mode, loadMode } = useTemaStore();
+  console.log({ colorScheme, mode, loadMode });
+
+  useEffect(() => {
+    void loadMode();
+  }, [loadMode]);
 
   useEffect(() => {
     const subscription = subscribeNativeLogs((log) => {
@@ -37,12 +44,13 @@ export default function TabLayout() {
     return () => subscription?.remove();
   }, []);
 
-  void SystemUI.setBackgroundColorAsync('#ffffff');
+  void SystemUI.setBackgroundColorAsync(mode === 'dark' ? '#000000' : '#ffffff');
+
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <StatusBar barStyle="dark-content" />
-        <NavigationBar style="dark" />
+        <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} />
+        <NavigationBar style={mode === 'dark' ? 'light' : 'dark'} />
         <AnimatedSplashOverlay />
         <AppTabs />
         <Toaster position="top-center" richColors />

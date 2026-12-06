@@ -81,9 +81,11 @@ export default function BackupScreen() {
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const setloadWifiStore = useWifiStore((s) => s.setloadWifiStore);
-  const loadSandiStoread = useSandiStore((s) => s.loadSandiStore);
-  const daftarSandi = useSandiStore((s) => s.daftarSandi);
-  const getSandiByTipe = useSandiStore((s) => s.getSandiByTipe);
+  const { loadSandiStore, daftarSandi, getSandiByTipe } = useSandiStore((s) => ({
+    loadSandiStore: s.loadSandiStore,
+    daftarSandi: s.daftarSandi,
+    getSandiByTipe: s.getSandiByTipe,
+  }));
 
   const contentPlatformStyle = Platform.select({
     android: {
@@ -99,9 +101,9 @@ export default function BackupScreen() {
   });
 
   useEffect(() => {
-    void loadSandiStoread();
+    void loadSandiStore();
     setloadWifiStore();
-  }, [loadSandiStoread, setloadWifiStore]);
+  }, [loadSandiStore, setloadWifiStore]);
 
   const buatCadanganSemuaData = async (): Promise<string> => {
     const hasil = JSON.stringify({ daftarSandi }, null, 2);

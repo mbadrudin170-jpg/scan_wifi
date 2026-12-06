@@ -3,12 +3,16 @@
  * https://docs.expo.dev/guides/color-schemes/
  */
 
+import { useColorScheme } from 'react-native';
+
 import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useTemaStore } from '@/store/tema-store';
 
 export function useTheme() {
-  const scheme = useColorScheme();
-  const theme = scheme === 'dark' ? 'dark' : 'light';
-
-  return Colors[theme];
+  const { mode } = useTemaStore();
+  const systemScheme = useColorScheme();
+  if (mode === 'auto') {
+    return systemScheme === 'dark' ? Colors.dark : Colors.light;
+  }
+  return Colors[mode];
 }

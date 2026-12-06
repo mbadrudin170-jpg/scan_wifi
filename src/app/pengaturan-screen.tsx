@@ -6,11 +6,11 @@ import { ThemedText } from '@/components/themed-text';
 import { useTemaStore, type ThemeMode } from '@/store/tema-store';
 
 export default function PengaturanScreen() {
-  const { mode: tema, setMode: settema } = useTemaStore();
+  const { mode, setMode } = useTemaStore();
   const [modalTemaVisible, setModalTemaVisible] = useState(false);
 
   const pilihTema = (mode: ThemeMode) => {
-    settema(mode);
+    setMode(mode);
     setModalTemaVisible(false);
   };
 
@@ -22,7 +22,7 @@ export default function PengaturanScreen() {
       <View style={styles.pModeTema}>
         <ThemedText>Mode Tema</ThemedText>
         <Pressable onPress={() => setModalTemaVisible(true)}>
-          <Text>{tema}</Text>
+          <Text>{mode}</Text>
         </Pressable>
       </View>
 
@@ -33,23 +33,23 @@ export default function PengaturanScreen() {
         animationType="fade"
       >
         <Pressable style={styles.modalOverlay} onPress={() => setModalTemaVisible(false)}>
-          <Pressable style={styles.modalBox} onPress={e => e.stopPropagation()}>
+          <Pressable style={styles.modalBox} onPress={(e) => e.stopPropagation()}>
             <ThemedText type="title">Pilih Tema</ThemedText>
             <View style={styles.modalOpsi}>
               <Pressable
-                style={[styles.tombolTema, tema === 'light' && styles.tombolAktif]}
+                style={[styles.tombolTema, mode === 'light' && styles.tombolAktif]}
                 onPress={() => pilihTema('light')}
               >
                 <ThemedText>Light</ThemedText>
               </Pressable>
               <Pressable
-                style={[styles.tombolTema, tema === 'dark' && styles.tombolAktif]}
+                style={[styles.tombolTema, mode === 'dark' && styles.tombolAktif]}
                 onPress={() => pilihTema('dark')}
               >
                 <ThemedText>Dark</ThemedText>
               </Pressable>
               <Pressable
-                style={[styles.tombolTema, tema === 'auto' && styles.tombolAktif]}
+                style={[styles.tombolTema, mode === 'auto' && styles.tombolAktif]}
                 onPress={() => pilihTema('auto')}
               >
                 <ThemedText>Auto</ThemedText>
