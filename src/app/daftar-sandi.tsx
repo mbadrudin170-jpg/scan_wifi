@@ -25,11 +25,11 @@ const Tombol = memo(({ label, onPress, selected = false }: TombolProps) => {
 });
 
 export default function DaftarSandi() {
-  const [daftarSsids, setDaftarSsids] = useState<string[]>([]);
   const [daftarSandi, setDaftarSandi] = useState<string[]>([]);
   const [selectedSsid, setSelectedSsid] = useState<string | null>(null);
-  const loadWifi = useWifiStore((s) => s.load);
   const loadSandiStore = useSandiStore((s) => s.loadSandiStore);
+  const setLoadWifi = useWifiStore((s) => s.setLoadWifi);
+
   const setHapusSatuSandiGlobal = useSandiStore((s) => s.setHapusSatuSandiGlobal);
   const hapusSatuSandiSsid = useSandiStore((s) => s.hapusSatuSandiSsid);
 
@@ -49,17 +49,14 @@ export default function DaftarSandi() {
       },
     ]);
   };
-  console.log({ daftarSandiGlobal, daftarSandi, daftarSsids });
+  console.log({ daftarSandi });
 
   useEffect(() => {
-    loadWifi;
-  }, [loadWifi]);
+    setLoadWifi;
+  }, [setLoadWifi]);
 
   useEffect(() => {
-    const init = async () => {
-      await loadSandiStore();
-    };
-    void init();
+    loadSandiStore;
   }, [loadSandiStore]);
 
   useEffect(() => {

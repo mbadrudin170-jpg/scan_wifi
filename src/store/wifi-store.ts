@@ -1,6 +1,7 @@
 // src/store/wifi-store.ts
-import { ambilWifiTersimpan, hapusSatuWifi, tambahWifiTerdaftar } from '@/db/wifi-repo';
 import { create } from 'zustand';
+
+import { ambilWifiTersimpan, hapusSatuWifi, tambahWifiTerdaftar } from '@/db/wifi-repo';
 
 export interface WifiModel {
   id: string;
@@ -12,7 +13,7 @@ export interface WifiModel {
 interface WifiState {
   load: boolean;
   daftarWifi: WifiModel[];
-  loadWifi: () => void;
+  setLoadWifi: () => void;
   tambahWifi: (wifi: WifiModel) => void;
   hapusSatuWifi: (id: string) => void;
 }
@@ -38,7 +39,7 @@ export const useWifiStore = create<WifiState>((set, get) => ({
     hapusSatuWifi(id); // hapus dari DB
     set({ daftarWifi: updated }); // update store
   },
-  loadWifi: () => {
+  setLoadWifi: () => {
     if (get().load) return;
     try {
       const networks = ambilWifiTersimpan();
