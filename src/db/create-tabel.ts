@@ -1,6 +1,6 @@
 // src/db/create-tabel.ts
+import { SANDI_TABLE, SandiColumn, WIFI_TABLE, WifiColumn } from './schema';
 import { getDatabase } from './sqlite';
-import { WIFI_TABLE, WifiColumn, SANDI_TABLE, SandiColumn } from './schema';
 
 const TABLE_SCHEMAS: Record<string, string> = {
   [WIFI_TABLE]: `
@@ -69,7 +69,7 @@ export function tableExists(tableName: string): boolean {
   const db = getDatabase();
   try {
     const row = db.getFirstSync<{ count: number }>(
-      `SELECT COUNT(*) as count FROM sqlite_master WHERE type='table' AND name=?`,
+      "SELECT COUNT(*) as count FROM sqlite_master WHERE type='table' AND name=?",
       [tableName]
     );
     return (row?.count ?? 0) > 0;

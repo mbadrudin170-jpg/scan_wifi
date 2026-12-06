@@ -1,5 +1,6 @@
 // src/db/sqlite.ts
 import * as SQLite from 'expo-sqlite';
+
 import { createTables } from './create-tabel';
 
 let _db: SQLite.SQLiteDatabase | null = null;
