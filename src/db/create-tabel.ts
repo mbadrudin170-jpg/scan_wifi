@@ -1,6 +1,6 @@
 // src/db/create-tabel.ts
-import { SANDI_TABLE, SandiColumn, WIFI_TABLE, WifiColumn } from './schema';
 import { getDatabase } from './sqlite';
+import { WIFI_TABLE, WifiColumn, SANDI_TABLE, SandiColumn } from './schema';
 
 const TABLE_SCHEMAS: Record<string, string> = {
   [WIFI_TABLE]: `
@@ -26,6 +26,10 @@ const TABLE_SCHEMAS: Record<string, string> = {
   `,
 };
 
+/**
+ * Jalankan semua CREATE TABLE.
+ * Dipanggil sekali saat inisialisasi database (lihat sqlite.ts).
+ */
 export function createTables(): void {
   const db = getDatabase();
 
@@ -40,10 +44,14 @@ export function createTables(): void {
   }
 }
 
+/**
+ * Hapus semua tabel (untuk testing/reset).
+ * Hati-hati: menghapus semua data!
+ */
 export function dropAllTables(): void {
   const db = getDatabase();
 
-  const tables = Object.keys(TABLE_SCHEMAS).reverse();
+  const tables = Object.keys(TABLE_SCHEMAS).reverse(); // child dulu jika ada FK
   for (const tableName of tables) {
     try {
       db.execSync(`DROP TABLE IF EXISTS ${tableName};`);
@@ -54,6 +62,9 @@ export function dropAllTables(): void {
   }
 }
 
+/**
+ * Cek apakah tabel sudah ada.
+ */
 export function tableExists(tableName: string): boolean {
   const db = getDatabase();
   try {
@@ -67,6 +78,9 @@ export function tableExists(tableName: string): boolean {
   }
 }
 
+/**
+ * Dapatkan info kolom tabel (PRAGMA table_info).
+ */
 export function getTableInfo(tableName: string): Array<{
   cid: number;
   name: string;

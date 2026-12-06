@@ -1,69 +1,72 @@
-// src/db/wifi-repo.ts
-import type { WifiModel } from '@/store/wifi-store';
+// src/db/sandi-repo.ts
+import type { SandiWifiModel } from '@/store/sandi-store';
+import { StatusSandi } from '@/store/sandi-store';
 import { getDatabase } from './sqlite';
+import { SANDI_TABLE, SandiColumn, selectColumns, insertColumns, deleteWhere, deleteAll } from './schema';
 
-function rowSandiModel(row: unknown): SandiWifiModel | null {
+const SANDI_COLUMNS = [
+  SandiColumn.ID,
+  SandiColumn.ID_SSID,
+  SandiColumn.SANDI,
+  SandiColumn.STATUS,
+] as const;
+
+function rowToSandiModel(row: unknown): SandiWifiModel | null {
   if (
     row !== null &&
     typeof row === 'object' &&
-    'id' in row &&
-    typeof (row as Record<string, unknown>).id === 'string' &&
-    'idSsid' in row &&
-    typeof (row as Record<string, unknown>).ssid === 'string' &&
-    'sandi' in row &&
-    ((row as Record<string, unknown>).sandi === null ||
-      typeof (row as Record<string, unknown>).sandi === 'string')
+    SandiColumn.ID in row && typeof (row as Record<string, unknown>)[SandiColumn.ID] === 'string' &&
+    SandiColumn.ID_SSID in row && ((row as Record<string, unknown>)[SandiColumn.ID_SSID] === null || typeof (row as Record<string, unknown>)[SandiColumn.ID_SSID] === 'string') &&
+    SandiColumn.SANDI in row && typeof (row as Record<string, unknown>)[SandiColumn.SANDI] === 'string' &&
+    SandiColumn.STATUS in row && Object.values(StatusSandi).includes((row as Record<string, unknown>)[SandiColumn.STATUS] as StatusSandi)
   ) {
     return {
-      id: (row as Record<string, unknown>).id as string,
-      idSsid: (row as Record<string, unknown>).ssid as string,
-      sandi: (row as Record<string, unknown>).sandi as string | null,
-      sttaus,
+      id: (row as Record<string, unknown>)[SandiColumn.ID] as string,
+      idSsid: (row as Record<string, unknown>)[SandiColumn.ID_SSID] as string | null,
+      sandi: (row as Record<string, unknown>)[SandiColumn.SANDI] as string,
+      status: (row as Record<string, unknown>)[SandiColumn.STATUS] as StatusSandi,
     };
   }
   return null;
 }
-export function ambilSemuaSandi(): WifiModel[] {
+
+export function ambilSemuaSandi(): SandiWifiModel[] {
   const db = getDatabase();
   try {
-    const rows: unknown = db.getAllSync(
-      'SELECT id, ssid, bssid, sandi FROM wifi_networks ORDER BY ssid'
-    );
+    const sql = selectColumns(SANDI_TABLE, SANDI_COLUMNS) + ' ORDER BY id';
+    const rows: unknown = db.getAllSync(sql);
     if (!Array.isArray(rows)) return [];
-    return rows.map(rowToWifiModel).filter((w): w is WifiModel => w !== null);
+    return rows.map(rowToSandiModel).filter((w): w is SandiWifiModel => w !== null);
   } catch (error) {
-    console.error('[wifi-repo] Gagal getAllWifiNetworks:', error);
+    console.error('[sandi-repo] Gagal ambilSemuaSandi:', error);
     return [];
   }
 }
 
-export function tambahSandi(wifi: WifiModel): void {
+export function tambahSandi(sandi: SandiWifiModel): void {
   const db = getDatabase();
   try {
-    db.runSync(`INSERT OR REPLACE INTO wifi_networks (id, ssid, bssid,sandi) VALUES (?, ?, ?, ?)`, [
-      wifi.id,
-      wifi.ssid,
-      wifi.bssid,
-      wifi.sandi,
-    ]);
+    const sql = insertColumns(SANDI_TABLE, SANDI_COLUMNS);
+    db.runSync(sql, [sandi.id, sandi.idSsid, sandi.sandi, sandi.status]);
   } catch (error) {
-    console.error('[wifi-repo] Gagal insertWifiNetwork:', error);
+    console.error('[sandi-repo] Gagal tambahSandi:', error);
   }
 }
 
 export function hapusSatuSandi(id: string): void {
   const db = getDatabase();
   try {
-    db.runSync('DELETE FROM wifi_networks WHERE id = ?', [id]);
+    db.runSync(deleteWhere(SANDI_TABLE, SandiColumn.ID), [id]);
   } catch (error) {
-    console.error('[wifi-repo] Gagal hapusSatuWifi:', error);
+    console.error('[sandi-repo] Gagal hapusSatuSandi:', error);
   }
 }
+
 export function hapusSemuaSandi(): void {
   const db = getDatabase();
   try {
-    db.runSync('DELETE FROM wifi_networks');
+    db.runSync(deleteAll(SANDI_TABLE));
   } catch (error) {
-    console.error('[wifi-repo] Gagal clearWifiNetworks:', error);
+    console.error('[sandi-repo] Gagal hapusSemuaSandi:', error);
   }
 }

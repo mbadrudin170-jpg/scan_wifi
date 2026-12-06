@@ -8,11 +8,11 @@ import {
   simpanSandiGlobal,
 } from '@/lib/storage/candidate';
 
-enum StatusSandi {
+export enum StatusSandi {
   Sukses = 'sukses',
   Gagal = 'gagal',
 }
-interface SandiWifiModel {
+export interface SandiWifiModel {
   id: string;
   idSsid: string | null;
   sandi: string;
