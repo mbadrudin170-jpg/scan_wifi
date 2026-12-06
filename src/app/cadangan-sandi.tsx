@@ -99,8 +99,8 @@ export default function BackupScreen() {
   });
 
   useEffect(() => {
-    loadSandiStoread;
-    setloadWifiStore;
+    void loadSandiStoread();
+    setloadWifiStore();
   }, [loadSandiStoread, setloadWifiStore]);
 
   const buatCadanganSemuaData = async (): Promise<string> => {
